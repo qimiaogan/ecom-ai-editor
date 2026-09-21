@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     max_batch: int = 50                          # 单次批量最大图片数
     max_zip_bytes: int = 20 * 1024 * 1024        # 打包结果体积上限（20MB）
 
+    # 背景素材库（bg-asset-library）：单素材体积上限（@b4 — 10MB）
+    max_asset_bytes: int = 10 * 1024 * 1024
+
     @property
     def effective_provider(self) -> str:
         if self.force_mock:

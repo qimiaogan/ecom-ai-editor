@@ -12,6 +12,7 @@ from app.edits import fusion, mask as mask_ops, pixels, segment
 from app.edits.fusion import deai
 from app.providers.base import FillRequest
 from app.providers.router import resolve_provider
+from app.core.store import get_asset_image
 from app.ratios import Ratio, size_of
 from app.tools.base import ToolParam, ToolResult, ToolSpec, register
 
@@ -37,8 +38,27 @@ def _build_mask(img: Image.Image, p: dict) -> Image.Image:
 
 # ─────────────────────────── 换背景 ───────────────────────────
 def _background_replace(img: Image.Image, p: dict) -> ToolResult:
-    prompt = p.get("prompt") or "干净的白色摄影棚背景，柔和顶光"
     m = _build_mask(img, p)
+    asset_id = p.get("bg_asset_id")
+    if asset_id:
+        # 素材模式：不调生成模型（省成本 / 可离线，@s5），直接以素材图作背景
+        bg = p.get("_bg_asset_image")  # 路由层已校验存在 + 授权并注入
+        if bg is None:
+            bg = get_asset_image(asset_id)
+        if bg is None:
+            # 不应触达（路由已拦截）；兜底显式失败，绝不静默降级（@b1）
+            raise ValueError("背景素材不可用")
+        # @b6 比例不匹配自动 cover resize 成画布，不报错
+        bg_canvas = pixels.resize_to(bg, img.size, mode="cover")
+        out = deai(
+            img, bg_canvas, m,
+            lighting=float(p.get("lighting", 1.0)),
+            grain=float(p.get("grain", 0.6)),
+        )
+        return ToolResult(out, {"mode": "asset", "asset_id": asset_id, "provider": "asset"})
+
+    # prompt 模式（@s4 向后兼容：模型生成背景）
+    prompt = p.get("prompt") or "干净的白色摄影棚背景，柔和顶光"
     provider = resolve_provider("background_replace", p.get("provider"))
     filled = provider.fill(
         FillRequest(image=img, mask=m, prompt=prompt, seed=p.get("seed"),
@@ -145,6 +165,7 @@ register(ToolSpec(
         ToolParam("grain", type="float", default=0.6, description="颗粒匹配强度 0~1"),
         ToolParam("provider", description="模型 provider（默认取配置）"),
         ToolParam("seed", type="int", description="随机种子，保证可复现"),
+        ToolParam("bg_asset_id", description="背景素材ID：不调模型，用素材图作背景（与 prompt 二选一）"),
     ],
 ))
 

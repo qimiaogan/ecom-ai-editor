@@ -16,7 +16,15 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
 from app.core.config import get_settings
-from app.core.store import get_bytes, get_image, owner_of, put_bytes, put_image
+from app.core.store import (
+    asset_owner,
+    get_asset_image,
+    get_bytes,
+    get_image,
+    owner_of,
+    put_bytes,
+    put_image,
+)
 from app.ratios import parse_many, size_of
 from app.tools import describe, get_tool
 from app.tools.base import ToolSpec
@@ -60,6 +68,19 @@ def _run_tool(spec: ToolSpec, img, params: dict):
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "工具执行失败，请稍后重试")
 
 
+def _check_bg_asset(params: dict, user: str):
+    """background_replace 的 bg_asset_id 边界（@b1 存在 / @b2 越权统一 404）。
+
+    校验通过后把「已授权的素材图」注入 params，避免 handler 重复加载或越权访问。
+    """
+    aid = params.get("bg_asset_id")
+    if not aid:
+        return
+    if asset_owner(aid) not in (None, user) or get_asset_image(aid) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
+    params["_bg_asset_image"] = get_asset_image(aid)
+
+
 @router.get("/tools")
 def list_tools_api(user: str = Depends(get_current_user)):
     return {"tools": describe()}
@@ -72,6 +93,11 @@ def run_tool(name: str, body: RunIn, user: str = Depends(get_current_user)):
     except KeyError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "工具不存在")
     img = _load(body.image_id, user)
+    if name == "background_replace":
+        _check_bg_asset(body.params, user)  # @b1 存在 / @b2 越权统一 404
+        # @b5 既无 bg_asset_id 也无 prompt → 400（必须给背景来源）
+        if not body.params.get("bg_asset_id") and not (body.params.get("prompt") or "").strip():
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "background_replace 必须提供 bg_asset_id 或 prompt")
     res = _run_tool(spec, img, body.params)
 
     result_id = uuid.uuid4().hex
@@ -95,6 +121,11 @@ def run_batch(body: BatchIn, user: str = Depends(get_current_user)):
         spec = get_tool(body.tool)
     except KeyError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "未知工具")
+
+    if body.tool == "background_replace":
+        _check_bg_asset(body.params, user)  # @b1 / @b2 边界
+        if not body.params.get("bg_asset_id") and not (body.params.get("prompt") or "").strip():
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "background_replace 必须提供 bg_asset_id 或 prompt")
 
     ratios = parse_many(body.ratios)
     per_image: dict[str, dict] = {}

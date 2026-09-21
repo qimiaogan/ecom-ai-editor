@@ -50,6 +50,8 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resultId, setResultId] = useState<string | null>(null);
+  const [assets, setAssets] = useState<api.BgAsset[]>([]);
+  const [assetBusy, setAssetBusy] = useState(false);
 
   // @s1 工具清单来自后端
   useEffect(() => {
@@ -61,6 +63,18 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
       })
       .catch((e) => setLoadErr(String(e?.message || e)));
   }, []);
+
+  // 背景素材库（仅 background_replace 需要）：加载本人素材
+  useEffect(() => {
+    if (current?.name !== "background_replace") {
+      setAssets([]);
+      return;
+    }
+    api
+      .listBgAssets()
+      .then(setAssets)
+      .catch(() => setAssets([]));
+  }, [current?.name]);
 
   const current = useMemo(() => tools.find((t) => t.name === selected) || null, [tools, selected]);
 
@@ -139,9 +153,64 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
         <div className="tc-form">
           <div className="tc-form-title">{current.label}</div>
           {current.params.length === 0 && <div className="tc-empty">该工具无需参数</div>}
-          {current.params.map((p) => (
-            <ParamField key={p.name} param={p} value={params[p.name]} onChange={(v) => setParam(p.name, v)} />
-          ))}
+
+          {/* 背景素材库选卡：background_replace 专用（@s1/@s2/@s3/@s6） */}
+          {current.name === "background_replace" && (
+            <div className="tc-assets">
+              <div className="tc-group-title">背景素材库（不调模型，用素材图作背景）</div>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                disabled={assetBusy}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  setAssetBusy(true);
+                  try {
+                    await api.uploadBgAsset(f);
+                    setAssets(await api.listBgAssets());
+                  } catch (err: any) {
+                    setError(err?.message || String(err));
+                  } finally {
+                    setAssetBusy(false);
+                  }
+                }}
+              />
+              {assetBusy && <div className="tc-hint">上传中…</div>}
+              <div className="tc-asset-list">
+                {assets.map((a) => (
+                  <div
+                    key={a.asset_id}
+                    className={`tc-asset ${params.bg_asset_id === a.asset_id ? "active" : ""}`}
+                    onClick={() => setParam("bg_asset_id", a.asset_id)}
+                    title={a.asset_id}
+                  >
+                    <img src={a.url} alt={a.asset_id} width={64} height={64} />
+                    <button
+                      className="tc-asset-del"
+                      onClick={async (ev) => {
+                        ev.stopPropagation();
+                        await api.deleteBgAsset(a.asset_id);
+                        setAssets(await api.listBgAssets());
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {assets.length === 0 && <div className="tc-hint">暂无素材，可上传 PNG/JPG/WEBP（≤10MB）</div>}
+              {params.bg_asset_id && (
+                <div className="tc-hint">已选素材：{String(params.bg_asset_id)}（留空则用 prompt 生成）</div>
+              )}
+            </div>
+          )}
+
+          {current.params.map((p) =>
+            current.name === "background_replace" && p.name === "bg_asset_id" ? null : (
+              <ParamField key={p.name} param={p} value={params[p.name]} onChange={(v) => setParam(p.name, v)} />
+            )
+          )}
 
           {/* @s4 queued 工具：执行期间按钮禁用 + 显示处理中 */}
           <button className="btn tc-run" disabled={running || !imageId} onClick={run}>

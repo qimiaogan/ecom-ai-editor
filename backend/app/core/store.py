@@ -105,3 +105,54 @@ def get_image(key: str) -> Optional[Image.Image]:
     if not data:
         return None
     return Image.open(io.BytesIO(data)).convert("RGB")
+
+
+# ---------- 背景素材库（bg-asset） ----------
+_BG_PREFIX = "bg-asset:"
+
+
+def put_asset(asset_id: str, data: bytes, owner: str) -> str:
+    """上传背景素材；记录 owner（IDOR 防护基础）。"""
+    return put_bytes(_BG_PREFIX + asset_id, data, owner=owner)
+
+
+def get_asset_image(asset_id: str) -> Optional[Image.Image]:
+    return get_image(_BG_PREFIX + asset_id)
+
+
+def asset_owner(asset_id: str) -> Optional[str]:
+    """返回素材 owner；未记录则返回 None（向后兼容，不强制校验）。"""
+    return owner_of(_BG_PREFIX + asset_id)
+
+
+def delete_asset(asset_id: str, user: str) -> bool:
+    """删除本人素材；存在与否 / 授权统一返回 False（防 IDOR 探测，@b7）。"""
+    key = _BG_PREFIX + asset_id
+    if owner_of(key) not in (None, user):
+        return False
+    if get_bytes(key) is None:
+        return False
+    _MEM.pop(key, None)
+    _OWNERS.pop(key, None)
+    c = _minio()
+    if c:
+        try:
+            s = get_settings()
+            c.remove_object(s.minio_bucket, _object_name(key))
+        except Exception as e:
+            logger.warning("删除 MinIO 素材对象失败：%s", e)
+    return True
+
+
+def list_assets(user: str) -> list[dict]:
+    """列举本人素材（含尺寸）；owner 隔离，他人素材不可见。"""
+    out: list[dict] = []
+    for key, o in _OWNERS.items():
+        if not key.startswith(_BG_PREFIX) or o != user:
+            continue
+        aid = key[len(_BG_PREFIX):]
+        img = get_asset_image(aid)
+        if img is None:
+            continue
+        out.append({"asset_id": aid, "width": img.width, "height": img.height})
+    return out

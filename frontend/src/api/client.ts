@@ -80,3 +80,29 @@ export async function fetchBatchZip(zip_id: string): Promise<Blob> {
   if (!res.ok) throw new Error(`下载失败：${res.status}`);
   return res.blob();
 }
+
+/** 背景素材库条目（来自后端 /api/assets/background）。 */
+export interface BgAsset {
+  asset_id: string;
+  url: string;
+  width: number;
+  height: number;
+}
+
+/** 背景素材库：上传（@s1；格式 / 大小校验在服务端）。 */
+export async function uploadBgAsset(file: File): Promise<BgAsset> {
+  const fd = new FormData();
+  fd.append("file", file);
+  return req<BgAsset>("/assets/background", { method: "POST", body: fd });
+}
+
+/** 背景素材库：列举本人素材（@s2）。 */
+export async function listBgAssets(): Promise<BgAsset[]> {
+  const data = await req<{ assets: BgAsset[] }>("/assets/background");
+  return data.assets;
+}
+
+/** 背景素材库：删除本人素材（@s6）。 */
+export async function deleteBgAsset(asset_id: string): Promise<void> {
+  await req<void>(`/assets/background/${encodeURIComponent(asset_id)}`, { method: "DELETE" });
+}
