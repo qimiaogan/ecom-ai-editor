@@ -66,14 +66,24 @@
 - `ParamField.tsx` / `ToolConsole.tsx` 新增；`types.ts` / `client.ts` / `App.tsx` / `app.css` 调整；删 `AgentDock.tsx`。
 - judge 7 条全过，纯前端，未改后端。详见 `docs/specs/tool-console/contract.md`。
 
+## bg-asset-library（本 MF，已完成）
+- `backend/app/core/store.py` — 增 `put_asset`/`get_asset_image`/`asset_owner`/`delete_asset`/`list_assets`，复用 `_OWNERS` + `put_bytes`，owner 隔离
+- `backend/app/api/routes_assets.py`（新增）— `POST/GET /api/assets/background`（上传/列举/访问）、`DELETE /api/assets/background/{id}`（删除）；格式@b3 白名单、大小@b4 10MB、越权@b2/@b7 统一 404
+- `backend/app/tools/builtin.py` — `background_replace` 加 `bg_asset_id` 素材模式（不调模型，`resize_to(cover)` + `deai` 融合）+ 保留 `prompt` 模式；`bg_asset_id` 暴露为 ToolParam
+- `backend/app/api/routes_tools.py` — `run_tool`/`run_batch` 加 `_check_bg_asset`（@b1 存在/@b2 越权统一 404）+ 无来源@b5 400 校验
+- `backend/app/core/config.py` — 增 `max_asset_bytes=10MB`；`backend/app/main.py` 注册 `assets_router`
+- `frontend/src/api/client.ts` — 增 `uploadBgAsset`/`listBgAssets`/`deleteBgAsset`；`frontend/src/components/ToolConsole.tsx` — `background_replace` 渲染素材库选卡（上传/列表/选中传 bg_asset_id）
+- `backend/tests/test_bg_asset_library.py`（新增）— 13 项覆盖 @s1–@s6 + @b1–@b7
+- **judge 0 blocker / security 0 moderate**（详见 `docs/specs/bg-asset-library/progress.md`）
+
 ## 现在的状态
-- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），6 工具，44 测试全绿
+- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），6 工具，**57 测试全绿**
 - 前端 `npm run build` 通过（21 modules）；`http://127.0.0.1:5173` 启动即工具控制台 + 批量面板
 - 前端单测基座就绪：`npm test`（vitest）实跑 **3 passed**（`BatchConsole` 守卫 @s2/@s3/@b1/@b2/@s4）
 - 端到端已验证：上传 / 单图执行 / 导出 PNG / **多图批量×多尺寸 ZIP（4 PNG 入包）/ 失败与过期显式报错**
 
 ## 下一步（下次会话从这里开始）
-1. 真实背景素材库 + 去痕效果调优（provider-flux 已接模型，效果待真图校准）
+1. 真实素材库效果校准（素材库已建，待真图调优 `deai` 光照/颗粒参数；provider-flux 已接模型）
 2. 配额 / 订阅 / 计费；撤销重做 / 会话历史 / 审计
 3. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
 

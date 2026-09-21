@@ -14,9 +14,11 @@
       （契约：HANDOFF ⑥ 三 moderate；M1 所有权 / M2 错误脱敏 / M3 批量与 ZIP 上限；44 测试全绿）
 - [x] `frontend-vitest-base` 前端单测基座 — ✅ Gate 1 已批准 + judge @s1–@s4 + @b1–@b3 全过 + security 0 issue
       （契约：`docs/specs/frontend-vitest-base/contract.md`；加 vitest + BatchConsole 守卫单测，`npm test` 实跑 3 passed）
+- [x] `bg-asset-library` 背景素材库 — ✅ Gate 1 已批准 + judge 0 blocker + security 0 moderate
+      （契约：`docs/specs/bg-asset-library/contract.md`；新增素材上传/列举/删除端点 + `background_replace` 双模式 + owner 隔离；pytest 57 passed）
 
 ## 排队（按七层流水线逐个跑，一次一个）
-- [ ] 真实背景素材库 + 去痕效果调优（provider-flux 已接模型，效果待真图校准）
+- [ ] 真实素材库效果校准（素材库已建，待真图调优 deai 参数；provider-flux 已接模型）
 - [ ] 配额 / 订阅 / 计费
 - [ ] 撤销重做、会话历史、审计
 - [ ] 文生图 / 营销图（对标 ai-picture-editor，仍缺）
