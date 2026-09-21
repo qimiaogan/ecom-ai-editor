@@ -41,7 +41,7 @@ async def upload_background(file: UploadFile = File(...), user: str = Depends(ge
     if len(data) > get_settings().max_asset_bytes:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "素材超过 10MB 上限")
     asset_id = uuid.uuid4().hex
-    put_asset(asset_id, data, user)
+    put_asset(asset_id, data, user, meta={"filename": file.filename, "content_type": ctype})
     img = get_asset_image(asset_id)
     return {
         "asset_id": asset_id,

@@ -36,6 +36,15 @@ def _build_mask(img: Image.Image, p: dict) -> Image.Image:
     return m
 
 
+def _blend_with_bg(out: Image.Image, bg: Image.Image, m: Image.Image, alpha: float) -> Image.Image:
+    """在 mask 区域把去痕结果与原始素材底按 alpha 混合（效果校准，降低 AI 伪影）。"""
+    o = np.asarray(out.convert("RGB")).astype(float)
+    b = np.asarray(bg.convert("RGB")).astype(float)
+    w = (np.asarray(m.convert("L")).astype(float) / 255.0) * alpha
+    mixed = o * (1 - w[..., None]) + b * w[..., None]
+    return Image.fromarray(mixed.astype(np.uint8), "RGB")
+
+
 # ─────────────────────────── 换背景 ───────────────────────────
 def _background_replace(img: Image.Image, p: dict) -> ToolResult:
     m = _build_mask(img, p)
@@ -50,12 +59,19 @@ def _background_replace(img: Image.Image, p: dict) -> ToolResult:
             raise ValueError("背景素材不可用")
         # @b6 比例不匹配自动 cover resize 成画布，不报错
         bg_canvas = pixels.resize_to(bg, img.size, mode="cover")
+        blend = float(p.get("blend", 1.0))
+        if blend < 0.0 or blend > 1.0:
+            blend = max(0.0, min(1.0, blend))  # @b1 越界 clamp，不报错
         out = deai(
             img, bg_canvas, m,
             lighting=float(p.get("lighting", 1.0)),
             grain=float(p.get("grain", 0.6)),
         )
-        return ToolResult(out, {"mode": "asset", "asset_id": asset_id, "provider": "asset"})
+        # 效果校准：blend<1 时在 mask 区域把素材底按 (1-blend) 回混，降低 AI 伪影
+        if blend < 1.0:
+            out = _blend_with_bg(out, bg_canvas, m, 1.0 - blend)
+        return ToolResult(out, {"mode": "asset", "asset_id": asset_id,
+                                "provider": "asset", "blend": blend})
 
     # prompt 模式（@s4 向后兼容：模型生成背景）
     prompt = p.get("prompt") or "干净的白色摄影棚背景，柔和顶光"
@@ -178,6 +194,7 @@ register(ToolSpec(
         ToolParam("feather", type="int", default=3, description="边缘羽化 px"),
         ToolParam("lighting", type="float", default=1.0, description="光照匹配强度 0~1"),
         ToolParam("grain", type="float", default=0.6, description="颗粒匹配强度 0~1"),
+        ToolParam("blend", type="float", default=1.0, description="素材底回混强度 0~1（<1 降低 AI 伪影）"),
         ToolParam("provider", description="模型 provider（默认取配置）"),
         ToolParam("seed", type="int", description="随机种子，保证可复现"),
         ToolParam("bg_asset_id", description="背景素材ID：不调模型，用素材图作背景（与 prompt 二选一）"),

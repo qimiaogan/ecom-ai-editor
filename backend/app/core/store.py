@@ -111,11 +111,15 @@ def get_image(key: str) -> Optional[Image.Image]:
 
 # ---------- 背景素材库（bg-asset） ----------
 _BG_PREFIX = "bg-asset:"
+_ASSET_META: dict[str, dict] = {}  # asset_id -> {filename, content_type}（校准用元信息）
 
 
-def put_asset(asset_id: str, data: bytes, owner: str) -> str:
-    """上传背景素材；记录 owner（IDOR 防护基础）。"""
-    return put_bytes(_BG_PREFIX + asset_id, data, owner=owner)
+def put_asset(asset_id: str, data: bytes, owner: str, meta: dict | None = None) -> str:
+    """上传背景素材；记录 owner（IDOR 防护基础）+ 可选元信息（校准用）。"""
+    put_bytes(_BG_PREFIX + asset_id, data, owner=owner)
+    if meta:
+        _ASSET_META[asset_id] = meta
+    return _BG_PREFIX + asset_id
 
 
 def get_asset_image(asset_id: str) -> Optional[Image.Image]:
@@ -156,7 +160,13 @@ def list_assets(user: str) -> list[dict]:
         img = get_asset_image(aid)
         if img is None:
             continue
-        out.append({"asset_id": aid, "width": img.width, "height": img.height})
+        out.append({
+            "asset_id": aid,
+            "width": img.width,
+            "height": img.height,
+            "filename": _ASSET_META.get(aid, {}).get("filename"),
+            "content_type": _ASSET_META.get(aid, {}).get("content_type"),
+        })
     return out
 
 
