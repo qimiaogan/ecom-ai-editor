@@ -1,0 +1,25 @@
+{
+  "feature": "bg-asset-library",
+  "rules": { "one_at_a_time": true, "require_approved_contract": true },
+  "mini_features": [
+    {
+      "id": 1,
+      "name": "bg-asset-library",
+      "scenarios": ["@s1", "@s2", "@s3", "@s4", "@s5", "@s6"],
+      "boundary": ["@b1", "@b2", "@b3", "@b4", "@b5", "@b6", "@b7"],
+      "max_files": 12,
+      "max_loc": 3000,
+      "status": "done",
+      "files": [
+        "backend/app/core/store.py (add bg-asset store + owner registry)",
+        "backend/app/api/routes_assets.py (new: upload/list/delete background)",
+        "backend/app/tools/builtin.py (background_replace: bg_asset_id mode)",
+        "backend/app/tools/__init__.py / registry (wire asset loader)",
+        "backend/tests/test_bg_asset_library.py (new)",
+        "frontend/src/components/ToolConsole.tsx (background asset tab)",
+        "frontend/src/api/client.ts (upload/list/delete asset)",
+        "docs/specs/bg-asset-library/{contract,spec,features.json,progress/*.md}"
+      ]
+    }
+  ]
+}
