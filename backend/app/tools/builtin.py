@@ -1,0 +1,222 @@
+"""内置编辑工具（自研实现，全部注册进 ToolSpec 注册表）。
+
+每个工具签名统一：(image, params) -> ToolResult，纯图进图出。
+模型调用统一走 Provider 抽象，去痕统一走 edits.fusion.deai。
+"""
+from __future__ import annotations
+
+import numpy as np
+from PIL import Image
+
+from app.edits import fusion, mask as mask_ops, pixels, segment
+from app.edits.fusion import deai
+from app.providers.base import FillRequest
+from app.providers.registry import get_provider
+from app.ratios import Ratio, size_of
+from app.tools.base import ToolParam, ToolResult, ToolSpec, register
+
+Stroke = tuple  # (x, y, radius, value)
+
+
+def _build_mask(img: Image.Image, p: dict) -> Image.Image:
+    """按参数生成选区：优先显式 mask 来源 > 点选 > 笔刷 > 自动背景。"""
+    if p.get("points"):
+        m = segment.point_mask(img, [(int(x), int(y), int(v)) for x, y, v in p["points"]])
+    else:
+        m = segment.auto_background_mask(img)
+
+    if p.get("strokes"):
+        m = mask_ops.paint_strokes(m, [(int(x), int(y), int(r), int(v)) for x, y, r, v in p["strokes"]])
+
+    m = mask_ops.normalize(m)
+    feather_px = int(p.get("feather", 3) or 0)
+    if feather_px > 0:
+        m = mask_ops.feather(m, feather_px)
+    return m
+
+
+# ─────────────────────────── 换背景 ───────────────────────────
+def _background_replace(img: Image.Image, p: dict) -> ToolResult:
+    prompt = p.get("prompt") or "干净的白色摄影棚背景，柔和顶光"
+    m = _build_mask(img, p)
+    provider = get_provider(p.get("provider"))
+    filled = provider.fill(
+        FillRequest(image=img, mask=m, prompt=prompt, seed=p.get("seed"),
+                    negative_prompt=p.get("negative_prompt", ""))
+    )
+    out = deai(
+        img, filled.image, m,
+        lighting=float(p.get("lighting", 1.0)),
+        grain=float(p.get("grain", 0.6)),
+    )
+    return ToolResult(out, {"provider": filled.provider, "coverage": mask_ops.coverage(m)})
+
+
+# ─────────────────────────── SKU 多色 ───────────────────────────
+def _recolor(img: Image.Image, p: dict) -> ToolResult:
+    """局部改色：只改选区内的色相/饱和度，保留明暗与纹理（不重拍）。"""
+    target = p.get("target_color") or "#C8102E"
+    strength = float(p.get("strength", 1.0))
+    m = _build_mask(img, p)
+
+    hexv = target.lstrip("#")
+    r, g, b = (int(hexv[i:i + 2], 16) for i in (0, 2, 4))
+    tgt_hsv = np.asarray(Image.new("RGB", (1, 1), (r, g, b)).convert("HSV")).astype(np.float32)[0, 0]
+    tgt_h, tgt_s = tgt_hsv[0], tgt_hsv[1]
+
+    base = pixels.to_rgb(img)
+    hsv = np.asarray(base.convert("HSV")).astype(np.float32)
+    sel = np.asarray(m.convert("L").resize(base.size)) >= 128
+
+    if sel.any():
+        cur_h = np.median(hsv[..., 0][sel])
+        delta = ((tgt_h - cur_h + 90) % 180) - 90     # 色相环最短路径
+        hsv[..., 0][sel] = (hsv[..., 0][sel] + delta * strength) % 180
+        hsv[..., 1][sel] = hsv[..., 1][sel] * (1 - strength) + tgt_s * strength
+
+    out = Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")
+    out = Image.composite(out, base, mask_ops.feather(m, 2).convert("L").resize(base.size))
+    return ToolResult(out, {"target_color": target, "coverage": mask_ops.coverage(m)})
+
+
+# ─────────────────────────── 去杂物 ───────────────────────────
+def _erase(img: Image.Image, p: dict) -> ToolResult:
+    prompt = p.get("prompt") or "干净的空白背景，无物体，延续周围纹理"
+    m = _build_mask(img, p)
+    provider = get_provider(p.get("provider"))
+    filled = provider.fill(FillRequest(image=img, mask=m, prompt=prompt, seed=p.get("seed")))
+    out = deai(img, filled.image, m, lighting=1.0, grain=float(p.get("grain", 0.5)))
+    return ToolResult(out, {"provider": filled.provider, "coverage": mask_ops.coverage(m)})
+
+
+# ─────────────────────────── 抠图 ───────────────────────────
+def _matting(img: Image.Image, p: dict) -> ToolResult:
+    """抠主体输出透明底 PNG（可选白底）。"""
+    fg = mask_ops.normalize(segment.auto_background_mask(img))
+    fg = Image.fromarray(255 - np.asarray(fg), "L")     # 反选：主体=255
+    fg = mask_ops.dilate(fg, int(p.get("expand", 2)))
+    fg = mask_ops.feather(fg, int(p.get("feather", 1)))
+
+    if p.get("white_bg", False):
+        canvas = Image.new("RGB", img.size, (255, 255, 255))
+        canvas.paste(pixels.to_rgb(img), (0, 0), fg)
+        return ToolResult(canvas, {"mode": "white_bg"})
+
+    rgba = pixels.to_rgb(img).convert("RGBA")
+    rgba.putalpha(fg)
+    return ToolResult(rgba, {"mode": "alpha", "coverage": mask_ops.coverage(fg)})
+
+
+# ─────────────────────────── 调色 ───────────────────────────
+def _adjust(img: Image.Image, p: dict) -> ToolResult:
+    out = pixels.adjust(
+        img,
+        brightness=float(p.get("brightness", 1.0)),
+        contrast=float(p.get("contrast", 1.0)),
+        saturation=float(p.get("saturation", 1.0)),
+        temperature=float(p.get("temperature", 0.0)),
+    )
+    return ToolResult(out, {"applied": {k: p.get(k) for k in
+                                        ("brightness", "contrast", "saturation", "temperature")}})
+
+
+# ─────────────────────────── 多尺寸交付 ───────────────────────────
+def _deliver(img: Image.Image, p: dict) -> ToolResult:
+    ratio = Ratio(p.get("ratio") or Ratio.SQUARE)
+    mode = "cover" if p.get("mode", "cover") == "cover" else "contain"
+    out = pixels.resize_to(img, size_of(ratio), mode=mode)
+    return ToolResult(out, {"ratio": str(ratio), "size": size_of(ratio), "mode": mode})
+
+
+register(ToolSpec(
+    name="background_replace",
+    label="换背景",
+    description="保留商品原像素，只重绘背景区域，并做无缝融合与光照匹配。",
+    handler=_background_replace,
+    category="region",
+    queued=True,
+    params=[
+        ToolParam("prompt", description="新背景描述"),
+        ToolParam("strokes", type="strokes", description="笔刷微调 [(x,y,r,255重绘/0保留)]"),
+        ToolParam("points", type="strokes", description="点选 [(x,y,1前景/0背景)]"),
+        ToolParam("feather", type="int", default=3, description="边缘羽化 px"),
+        ToolParam("lighting", type="float", default=1.0, description="光照匹配强度 0~1"),
+        ToolParam("grain", type="float", default=0.6, description="颗粒匹配强度 0~1"),
+        ToolParam("provider", description="模型 provider（默认取配置）"),
+        ToolParam("seed", type="int", description="随机种子，保证可复现"),
+    ],
+))
+
+register(ToolSpec(
+    name="recolor",
+    label="局部改色（SKU 多色）",
+    description="只改选区色相/饱和度，保留明暗纹理，用于同款多色不重拍。",
+    handler=_recolor,
+    category="region",
+    queued=False,
+    params=[
+        ToolParam("target_color", default="#C8102E", description="目标色 #RRGGBB"),
+        ToolParam("strength", type="float", default=1.0, description="改色强度 0~1"),
+        ToolParam("strokes", type="strokes", description="笔刷选区"),
+        ToolParam("points", type="strokes", description="点选"),
+    ],
+))
+
+register(ToolSpec(
+    name="erase",
+    label="去杂物",
+    description="消除选区内的物体并补齐背景，边缘做无缝融合。",
+    handler=_erase,
+    category="region",
+    queued=True,
+    params=[
+        ToolParam("prompt", description="消除后应如何补齐"),
+        ToolParam("strokes", type="strokes", description="笔刷选区"),
+        ToolParam("points", type="strokes", description="点选"),
+        ToolParam("seed", type="int", description="随机种子"),
+    ],
+))
+
+register(ToolSpec(
+    name="matting",
+    label="抠图",
+    description="抠出主体，输出透明底或白底图。",
+    handler=_matting,
+    category="retouch",
+    queued=False,
+    params=[
+        ToolParam("white_bg", type="bool", default=False, description="true=白底，false=透明底"),
+        ToolParam("expand", type="int", default=2, description="边缘外扩 px"),
+        ToolParam("feather", type="int", default=1, description="边缘羽化 px"),
+    ],
+))
+
+register(ToolSpec(
+    name="adjust",
+    label="调色",
+    description="亮度 / 对比度 / 饱和度 / 色温调整，即时预览。",
+    handler=_adjust,
+    category="retouch",
+    queued=False,
+    params=[
+        ToolParam("brightness", type="float", default=1.0),
+        ToolParam("contrast", type="float", default=1.0),
+        ToolParam("saturation", type="float", default=1.0),
+        ToolParam("temperature", type="float", default=0.0, description="色温 -0.2~0.2，正偏暖"),
+    ],
+))
+
+register(ToolSpec(
+    name="deliver",
+    label="多尺寸交付",
+    description="按电商投放比例输出指定尺寸（1:1 / 4:5 / 9:16 等）。",
+    handler=_deliver,
+    category="deliver",
+    queued=False,
+    params=[
+        ToolParam("ratio", default="1:1", type="enum",
+                  options=[str(r) for r in Ratio], description="投放比例"),
+        ToolParam("mode", default="cover", type="enum", options=["cover", "contain"],
+                  description="cover=裁切填满，contain=留白补齐"),
+    ],
+))
