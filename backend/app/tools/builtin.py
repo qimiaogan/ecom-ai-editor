@@ -11,7 +11,7 @@ from PIL import Image
 from app.edits import fusion, mask as mask_ops, pixels, segment
 from app.edits.fusion import deai
 from app.providers.base import FillRequest
-from app.providers.registry import get_provider
+from app.providers.router import resolve_provider
 from app.ratios import Ratio, size_of
 from app.tools.base import ToolParam, ToolResult, ToolSpec, register
 
@@ -39,7 +39,7 @@ def _build_mask(img: Image.Image, p: dict) -> Image.Image:
 def _background_replace(img: Image.Image, p: dict) -> ToolResult:
     prompt = p.get("prompt") or "干净的白色摄影棚背景，柔和顶光"
     m = _build_mask(img, p)
-    provider = get_provider(p.get("provider"))
+    provider = resolve_provider("background_replace", p.get("provider"))
     filled = provider.fill(
         FillRequest(image=img, mask=m, prompt=prompt, seed=p.get("seed"),
                     negative_prompt=p.get("negative_prompt", ""))
@@ -83,7 +83,7 @@ def _recolor(img: Image.Image, p: dict) -> ToolResult:
 def _erase(img: Image.Image, p: dict) -> ToolResult:
     prompt = p.get("prompt") or "干净的空白背景，无物体，延续周围纹理"
     m = _build_mask(img, p)
-    provider = get_provider(p.get("provider"))
+    provider = resolve_provider("erase", p.get("provider"))
     filled = provider.fill(FillRequest(image=img, mask=m, prompt=prompt, seed=p.get("seed")))
     out = deai(img, filled.image, m, lighting=1.0, grain=float(p.get("grain", 0.5)))
     return ToolResult(out, {"provider": filled.provider, "coverage": mask_ops.coverage(m)})
@@ -135,6 +135,7 @@ register(ToolSpec(
     handler=_background_replace,
     category="region",
     queued=True,
+    cost_tier="premium",
     params=[
         ToolParam("prompt", description="新背景描述"),
         ToolParam("strokes", type="strokes", description="笔刷微调 [(x,y,r,255重绘/0保留)]"),
@@ -169,6 +170,7 @@ register(ToolSpec(
     handler=_erase,
     category="region",
     queued=True,
+    cost_tier="premium",
     params=[
         ToolParam("prompt", description="消除后应如何补齐"),
         ToolParam("strokes", type="strokes", description="笔刷选区"),

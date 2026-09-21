@@ -32,6 +32,17 @@ class Settings(BaseSettings):
     flux_api_key: str = ""
     dashscope_api_key: str = ""
 
+    # provider-flux：质量 / 成本路由（force_mock=false 时按工具 cost_tier 选真实模型）
+    premium_provider: str = "flux_fill"      # cost_tier=premium 走 FLUX Fill
+    standard_provider: str = "dashscope"     # cost_tier=standard 走通义万相（降本）
+    flux_endpoint: str = "https://api.bfl.ai/v1/flux-pro-1.0-fill"
+    flux_result_endpoint: str = "https://api.bfl.ai/v1/get-result"
+    dashscope_endpoint: str = (
+        "https://dashscope.aliyuncs.com/api/v1/services/aigc/image-generation/generation"
+    )
+    dashscope_task_endpoint: str = "https://dashscope.aliyuncs.com/api/v1/tasks"
+    provider_timeout: int = 120
+
     @property
     def effective_provider(self) -> str:
         if self.force_mock:

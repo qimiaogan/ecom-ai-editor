@@ -1,42 +1,92 @@
-"""FLUX.1 Fill Provider（真实实现，lazy import，仅在生产/有 Key 时启用）。
+"""FLUX.1 Fill Provider（真实实现，lazy import，仅在生产 / 有 Key 时启用）。
 
-契约默认模型。调用 BFL / Replicate / 自建推理服务的 inpaint 接口。
-注：本文件只在 provider=flux_fill 且配置了 API Key 时被加载。
+调用 BFL FLUX Fill 接口：base64 编码原图 + mask，提交后按异步 result 轮询取结果图。
+失败时显式抛 ProviderError，绝不降级 mock（@b1-@b3）。
 """
 from __future__ import annotations
 
+import base64
 import io
+import time
 
 import requests
 from PIL import Image
 
 from app.core.config import get_settings
-from app.providers.base import BaseProvider, FillRequest, FillResult
-
-_settings = get_settings()
+from app.providers.base import BaseProvider, FillRequest, FillResult, ProviderError
 
 
 class FluxFillProvider(BaseProvider):
     name = "flux_fill"
 
+    @staticmethod
+    def _b64(img: Image.Image) -> str:
+        buf = io.BytesIO()
+        img.save(buf, "PNG")
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
     def fill(self, req: FillRequest) -> FillResult:
-        if not _settings.flux_api_key:
-            raise RuntimeError("FLUX_API_KEY 未配置，无法调用真实模型")
-        # 真实调用骨架（按所选托管方替换 endpoint / 鉴权）
-        buf_img, buf_mask = io.BytesIO(), io.BytesIO()
-        req.image.save(buf_img, "PNG")
-        req.mask.save(buf_mask, "PNG")
-        resp = requests.post(
-            "https://api.bfl.ai/v1/flux-pro-fill",
-            headers={"Authorization": f"Bearer {_settings.flux_api_key}"},
-            json={
-                "image": buf_img.getvalue(),
-                "mask": buf_mask.getvalue(),
-                "prompt": req.prompt,
-                "seed": req.seed,
-            },
-            timeout=120,
-        )
+        settings = get_settings()
+        if not settings.flux_api_key:
+            raise ProviderError("FLUX_API_KEY 未配置，无法调用真实模型")
+
+        payload = {
+            "image": self._b64(req.image),
+            "mask": self._b64(req.mask),
+            "prompt": req.prompt,
+            "seed": req.seed,
+            "num_images": 1,
+        }
+        headers = {
+            "Authorization": f"Bearer {settings.flux_api_key}",
+            "Content-Type": "application/json",
+        }
+        try:
+            resp = requests.post(
+                settings.flux_endpoint, headers=headers, json=payload,
+                timeout=settings.provider_timeout,
+            )
+        except requests.RequestException as e:
+            raise ProviderError(f"FLUX 调用失败（网络）: {e}") from e
+
+        if resp.status_code >= 500:
+            raise ProviderError(f"FLUX 模型返回 5xx: {resp.status_code}")
         resp.raise_for_status()
-        out = Image.open(io.BytesIO(requests.get(resp.json()["result_url"]).content))
+
+        data = resp.json()
+        result_id = data.get("id")
+        if not result_id:                      # 同步返回（部分托管方形态）
+            out = self._fetch(data)
+            return FillResult(image=out.convert("RGB"), provider=self.name, seed=req.seed)
+        out = self._poll(result_id, settings)  # 异步轮询
         return FillResult(image=out.convert("RGB"), provider=self.name, seed=req.seed)
+
+    def _fetch(self, data: dict) -> Image.Image:
+        url = (
+            data.get("result", {}).get("sample")
+            or data.get("sample")
+            or data.get("output")
+        )
+        if not url:
+            raise ProviderError("FLUX 返回缺少结果图 URL")
+        r = requests.get(url, timeout=get_settings().provider_timeout)
+        r.raise_for_status()
+        return Image.open(io.BytesIO(r.content))
+
+    def _poll(self, result_id: str, settings) -> Image.Image:
+        deadline = time.time() + settings.provider_timeout
+        while time.time() < deadline:
+            r = requests.get(
+                f"{settings.flux_result_endpoint}/{result_id}",
+                headers={"Authorization": f"Bearer {settings.flux_api_key}"},
+                timeout=settings.provider_timeout,
+            )
+            r.raise_for_status()
+            d = r.json()
+            status_ = d.get("status")
+            if status_ == "Ready":
+                return self._fetch(d)
+            if status_ in ("Error", "Failed"):
+                raise ProviderError(f"FLUX 任务失败: {d.get('error') or d}")
+            time.sleep(1)
+        raise ProviderError("FLUX 轮询超时")

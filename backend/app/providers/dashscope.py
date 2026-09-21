@@ -1,28 +1,85 @@
 """DashScope 通义万相 inpaint Provider（真实实现，lazy import）。
 
-作为 FLUX 的备选/降本路线。接口形态随官方 SDK 调整。
+通义万相 wanx 图像编辑（inpainting）：提交异步任务，轮询直到 SUCCEEDED 取结果图。
+失败显式抛 ProviderError，绝不降级 mock（@b2-@b3）。
 """
 from __future__ import annotations
 
+import base64
 import io
+import time
 
+import requests
 from PIL import Image
 
 from app.core.config import get_settings
-from app.providers.base import BaseProvider, FillRequest, FillResult
-
-_settings = get_settings()
+from app.providers.base import BaseProvider, FillRequest, FillResult, ProviderError
 
 
 class DashScopeProvider(BaseProvider):
     name = "dashscope"
 
+    @staticmethod
+    def _b64(img: Image.Image) -> str:
+        buf = io.BytesIO()
+        img.save(buf, "PNG")
+        return base64.b64encode(buf.getvalue()).decode()
+
     def fill(self, req: FillRequest) -> FillResult:
-        if not _settings.dashscope_api_key:
-            raise RuntimeError("DASHSCOPE_API_KEY 未配置")
-        # 真实调用骨架：dashscope.ImageSynthesis / inpainting
-        buf_img, buf_mask = io.BytesIO(), io.BytesIO()
-        req.image.save(buf_img, "PNG")
-        req.mask.save(buf_mask, "PNG")
-        # from dashscope import ImageSynthesis  # lazy
-        raise NotImplementedError("接入 DashScope inpaint SDK 后实现")
+        settings = get_settings()
+        if not settings.dashscope_api_key:
+            raise ProviderError("DASHSCOPE_API_KEY 未配置，无法调用真实模型")
+
+        payload = {
+            "model": "wanx-x-paid",
+            "input": {
+                "image": self._b64(req.image),
+                "mask_image": self._b64(req.mask),
+                "prompt": req.prompt,
+            },
+            "parameters": {"n": 1, "seed": req.seed} if req.seed is not None else {"n": 1},
+        }
+        headers = {
+            "Authorization": f"Bearer {settings.dashscope_api_key}",
+            "Content-Type": "application/json",
+            "X-DashScope-Async": "enable",
+        }
+        try:
+            resp = requests.post(
+                settings.dashscope_endpoint, headers=headers, json=payload,
+                timeout=settings.provider_timeout,
+            )
+        except requests.RequestException as e:
+            raise ProviderError(f"DashScope 调用失败（网络）: {e}") from e
+
+        if resp.status_code >= 500:
+            raise ProviderError(f"DashScope 返回 5xx: {resp.status_code}")
+        resp.raise_for_status()
+
+        data = resp.json()
+        task_id = data.get("output", {}).get("task_id") or data.get("task_id")
+        if not task_id:
+            raise ProviderError("DashScope 未返回 task_id")
+        out = self._poll(task_id, settings)
+        return FillResult(image=out.convert("RGB"), provider=self.name, seed=req.seed)
+
+    def _poll(self, task_id: str, settings) -> Image.Image:
+        deadline = time.time() + settings.provider_timeout
+        while time.time() < deadline:
+            r = requests.get(
+                f"{settings.dashscope_task_endpoint}/{task_id}",
+                headers={"Authorization": f"Bearer {settings.dashscope_api_key}"},
+                timeout=settings.provider_timeout,
+            )
+            r.raise_for_status()
+            d = r.json()
+            status_ = d.get("output", {}).get("task_status") or d.get("task_status")
+            if status_ == "SUCCEEDED":
+                url = d["output"]["results"][0]["url"]
+                img_resp = requests.get(url, timeout=settings.provider_timeout)
+                img_resp.raise_for_status()
+                return Image.open(io.BytesIO(img_resp.content))
+            if status_ in ("FAILED", "UNKNOWN"):
+                raise ProviderError(f"DashScope 任务失败: {d.get('output') or d}")
+            time.sleep(2)
+        raise ProviderError("DashScope 轮询超时")

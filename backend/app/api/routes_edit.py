@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
 from app.core.store import get_image, put_image
+from app.providers.base import ProviderError
 from app.tools import get_tool
 
 router = APIRouter(prefix="/api/edit", tags=["edit"])
@@ -59,7 +60,12 @@ def _params(inp: BackgroundReplaceIn) -> dict:
 def background_replace(inp: BackgroundReplaceIn, user: str = Depends(get_current_user)):
     spec = get_tool("background_replace")
     img = _load(inp.image_id)
-    res = spec.handler(img, _params(inp))
+    try:
+        res = spec.handler(img, _params(inp))
+    except ValueError as e:                       # 未知 provider（@s6）→ 400
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e))
+    except (ProviderError, RuntimeError) as e:    # 缺 Key / 模型 5xx / 超时（@b1-@b3）→ 502
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e))
     result_id = uuid.uuid4().hex
     put_image(f"res:{result_id}", res.image)
     return {"result_id": result_id, "meta": res.meta}

@@ -28,6 +28,11 @@ class FillResult:
     seed: Optional[int] = None
 
 
+class ProviderError(RuntimeError):
+    """模型调用失败（缺 Key / 5xx / 超时 / 任务失败）。必须显式抛出，绝不静默降级。"""
+    # 安全边界：message 中绝不拼接 API Key / 内部栈（@b7）
+
+
 class BaseProvider(ABC):
     name: str = "base"
 

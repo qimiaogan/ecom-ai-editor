@@ -38,6 +38,7 @@ class ToolSpec:
     params: list[ToolParam] = field(default_factory=list)
     queued: bool = True          # 是否耗时（需入队列 + SSE 进度）
     category: str = "retouch"    # retouch | region | generate | deliver | batch
+    cost_tier: str = "standard"  # standard | premium（provider-flux 成本/质量路由依据）
 
 
 REGISTRY: dict[str, ToolSpec] = {}
@@ -67,8 +68,9 @@ def describe() -> list[dict[str, Any]]:
             "name": s.name,
             "label": s.label,
             "description": s.description,
-            "category": s.category,
-            "queued": s.queued,
+                "category": s.category,
+                "queued": s.queued,
+                "cost_tier": s.cost_tier,
             "params": [
                 {
                     "name": p.name,
