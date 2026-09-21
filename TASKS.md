@@ -1,7 +1,7 @@
 # TASKS
 
 ## 进行中（七层流水线）
-- 无（frontend-vitest-base 已交付，待 commit；push 由用户执行）
+- 无（本轮 4 个 MF 已全部交付并 commit；push 已授权，由本会话直接推送）
 
 ## 已完成
 - [x] `tool-console` 前端工具控制台 — ✅ Gate 1 已批准 + judge 7 条全过
@@ -16,12 +16,19 @@
       （契约：`docs/specs/frontend-vitest-base/contract.md`；加 vitest + BatchConsole 守卫单测，`npm test` 实跑 3 passed）
 - [x] `bg-asset-library` 背景素材库 — ✅ Gate 1 已批准 + judge 0 blocker + security 0 moderate
       （契约：`docs/specs/bg-asset-library/contract.md`；新增素材上传/列举/删除端点 + `background_replace` 双模式 + owner 隔离；pytest 57 passed）
+- [x] `usage-quota` 配额基座 — ✅ 全自治（Gate 授权跳过）+ judge 0 blocker + security 0 moderate
+      （契约：`docs/specs/usage-quota/contract.md`；store 日配额计数 + run_tool/run_batch 超额 429；pytest 6 passed）
+- [x] `session-history-audit` 历史审计 — ✅ 全自治 + judge 0 blocker + security 0 moderate
+      （契约：`docs/specs/session-history-audit/contract.md`；编辑历史记录 + 结果检索 owner 隔离 + 撤销重做基线；pytest 6 passed）
+- [x] `text-to-image` 文生图 — ✅ 全自治 + judge 0 blocker + security 0 moderate
+      （契约：`docs/specs/text-to-image/contract.md`；Provider.generate 抽象 + text_to_image 工具（免 image_id）；pytest 5 passed）
+- [x] `bg-asset-calibration` 素材校准 — ✅ 全自治 + judge 0 blocker + security 0 moderate
+      （契约：`docs/specs/bg-asset-calibration/contract.md`；素材元信息持久化 + 素材模式 blend 校准 + cover 固化；pytest 5 passed）
 
 ## 排队（按七层流水线逐个跑，一次一个）
-- [ ] 真实素材库效果校准（素材库已建，待真图调优 deai 参数；provider-flux 已接模型）
-- [ ] 配额 / 订阅 / 计费
-- [ ] 撤销重做、会话历史、审计
-- [ ] 文生图 / 营销图（对标 ai-picture-editor，仍缺）
+- [ ] 真实模型接入验证（FORCE_MOCK=false + 配 Key 实跑）
+- [ ] 配额落库（PG）+ 订阅/计费套餐
+- [ ] 前端适配：文生图无图 UI + 历史面板 + 素材元信息展示
 - [ ] 私有化部署脚本 + 文档补全
 
 ## 已完成

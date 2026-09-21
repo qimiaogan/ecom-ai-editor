@@ -76,16 +76,23 @@
 - `backend/tests/test_bg_asset_library.py`（新增）— 13 项覆盖 @s1–@s6 + @b1–@b7
 - **judge 0 blocker / security 0 moderate**（详见 `docs/specs/bg-asset-library/progress.md`）
 
+## 本轮 4 个 MF（2026-09-21，全自治完成，judge 0 blocker / security 0 moderate）
+- `usage-quota` 配额基座 — `store` 增 `remaining_quota`/`consume_quota`（按自然日重置）+ `routes_tools` 超额 429；6 测试（@s1–@s4/@b1–@b2）
+- `session-history-audit` 历史审计 — `store` 增 `log_edit`/`list_history`/`result_owner` + 新 `routes_history`（GET /api/history、GET /api/results/{id} owner 隔离）；6 测试（@s1–@s4/@b1–@b2）
+- `text-to-image` 文生图 — `providers` 增 `generate` 抽象 + MockProvider 实现；`builtin` 注册 `text_to_image`（generate 类，免 image_id）；`routes_tools` 生成类跳过 `_load`；5 测试（@s1–@s3/@b1–@b2）
+- `bg-asset-calibration` 素材校准 — `store` 素材元信息 `_ASSET_META` 持久化 + `background_replace` 素材模式 `blend` 回混校准 + cover 固化；5 测试（@s1–@s3/@b1–@b2）
+
 ## 现在的状态
-- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），6 工具，**57 测试全绿**
+- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），**7 工具**（含 text_to_image），**79 测试全绿**
 - 前端 `npm run build` 通过（21 modules）；`http://127.0.0.1:5173` 启动即工具控制台 + 批量面板
 - 前端单测基座就绪：`npm test`（vitest）实跑 **3 passed**（`BatchConsole` 守卫 @s2/@s3/@b1/@b2/@s4）
 - 端到端已验证：上传 / 单图执行 / 导出 PNG / **多图批量×多尺寸 ZIP（4 PNG 入包）/ 失败与过期显式报错**
 
 ## 下一步（下次会话从这里开始）
-1. 真实素材库效果校准（素材库已建，待真图调优 `deai` 光照/颗粒参数；provider-flux 已接模型）
-2. 配额 / 订阅 / 计费；撤销重做 / 会话历史 / 审计
-3. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
+1. 真实模型接入验证（FORCE_MOCK=false + 配 Key 实跑 FLUX/DashScope；文生图真实 provider 仍待接入）
+2. 配额落库（PG 持久化，替代内存 `_QUOTA`）+ 订阅/计费套餐（多档 quota_daily）
+3. 前端适配：文生图「无图运行」UI + 历史面板（撤销重做）+ 素材库元信息展示
+4. 私有化部署脚本 + 文档补全
 
 ## 不许碰
 - `E:\project\ai-picture-editor` 原仓库（仅参考，不改动）

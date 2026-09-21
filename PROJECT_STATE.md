@@ -8,7 +8,7 @@
 ## 当前状态
 - 后端服务运行中：http://127.0.0.1:8000（health ok，provider=mock）
 - 前端：http://127.0.0.1:5173（`npm run build` 通过，21 modules）
-- 测试：**57 passed**（`test_tools.py` 24 + `test_provider_flux.py` 12 + `test_security_hardening.py` 8 + `test_bg_asset_library.py` 13）
+- 测试：**79 passed**（`test_tools.py` 24 + `test_provider_flux.py` 12 + `test_security_hardening.py` 8 + `test_bg_asset_library.py` 13 + `test_usage_quota.py` 6 + `test_session_history.py` 6 + `test_text_to_image.py` 5 + `test_bg_asset_calibration.py` 5）
 - 端到端：工具清单 / 单图执行 / 批量×多尺寸 ZIP / 失败与过期显式报错 均通过
 - 前端功能 `tool-console`：Gate 1 已批准，judge 7 条场景全过
 - 前端功能 `batch-console`：Gate 1 已批准，judge 16 条（@s1–@s7 + @b1–@b9）全过，纯前端复用 `POST /api/batches`
@@ -25,7 +25,10 @@
 - 工具层 `app/tools/`：换背景、SKU 多色、去杂物、抠图、调色、多尺寸交付
 - 编排 `app/agent/graph.py`：自然语言 → 工具序列
 - 接口 `app/api/routes_tools.py`：工具清单、单图执行、批量 ZIP 下载
-- 背景素材库 `app/api/routes_assets.py` + `store.list_assets`：上传/列举/删除 + owner 隔离；`background_replace` 支持 `bg_asset_id` 素材模式（不调模型，走 deai 融合）
+- 背景素材库 `app/api/routes_assets.py` + `store.list_assets`：上传/列举/删除 + owner 隔离；`background_replace` 支持 `bg_asset_id` 素材模式（不调模型，走 deai 融合）+ `blend` 去痕校准，素材元信息持久化
+- 用量配额 `app/core/store.py` + `routes_tools`：`consume_quota`/`remaining_quota` 按自然日重置，超额 429（订阅计费基座）
+- 编辑历史/审计 `app/api/routes_history.py`：`/api/history` 列举本人 + `/api/results/{id}` owner 隔离取回（撤销重做基线）
+- 文生图 `app/tools/builtin.py`：新增 `text_to_image`（generate 类，免 image_id），`providers` 增 `generate` 抽象 + MockProvider 实现（默认 mock 离线）
 - 存储/鉴权 `app/core/`：MinIO + PG + Redis + JWT
 
 ## 中间件（复用公共栈 D:\infra，不自建不拉镜像）
@@ -35,12 +38,12 @@
 - compose 以 `external: true` 加入网络 `infra`
 
 ## 下一步
-1. 真实素材库效果校准（素材库已建，待真图调优 deai 参数；provider-flux 已接模型）
-2. 配额 / 订阅 / 计费
-3. 撤销重做 / 会话历史 / 审计
-4. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
+1. 真实模型接入验证（FORCE_MOCK=false + 配 Key 实跑 FLUX/DashScope；文生图真实 provider 仍待接入）
+2. 配额落库（PG）+ 订阅/计费套餐（多档 quota_daily）
+3. 前端适配：文生图无图 UI + 历史面板（撤销重做）+ 素材元信息展示
+4. 私有化部署脚本 + 文档补全
 
 ## 待办 / 风险
 - 协议：参考项目无 LICENSE，商用前需落实授权或重写高风险模块
 - 前端当前用原生元素（网络受限未装 antd），后续可恢复
-- **mock 模式**：当前所有工具走 mock Provider，无真实 AI 推理；这是与 ai-picture-editor 的最大能力差距
+- **mock 模式**：当前工具走 mock Provider（含 text_to_image 确定性生成）；真实 AI 推理需 FORCE_MOCK=false + 配 Key（文生图真实 provider 仍待接入）
