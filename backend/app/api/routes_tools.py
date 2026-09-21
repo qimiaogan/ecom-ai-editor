@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import io
+import logging
 import uuid
 import zipfile
 
@@ -14,10 +15,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
-from app.core.store import get_bytes, get_image, put_bytes, put_image
+from app.core.config import get_settings
+from app.core.store import get_bytes, get_image, owner_of, put_bytes, put_image
 from app.ratios import parse_many, size_of
 from app.tools import describe, get_tool
 from app.tools.base import ToolSpec
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["tools"])
 
@@ -34,10 +38,14 @@ class BatchIn(BaseModel):
     ratios: list[str] | None = None      # 需要多尺寸交付时传
 
 
-def _load(image_id: str):
+def _load(image_id: str, user: str):
+    # M1（A01）：资源归属校验；未记录 owner 视为兼容放行。
+    # 存在与否与是否授权统一返回 404，避免泄露资源是否存在（IDOR 防护）。
+    if owner_of(image_id) not in (None, user):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     img = get_image(image_id)
     if img is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"image_id 不存在: {image_id}")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     return img
 
 
@@ -45,10 +53,11 @@ def _run_tool(spec: ToolSpec, img, params: dict):
     try:
         return spec.handler(img, params)
     except KeyError as e:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"参数缺失或非法: {e}")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "参数缺失或非法")
     except Exception as e:
-        # 契约要求：失败显式报错，绝不静默降级
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"工具执行失败: {e}")
+        # M2：失败显式报错（绝不静默降级），但内部细节仅记日志、不回显客户端
+        logger.exception("工具 %s 执行失败", spec.name)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "工具执行失败，请稍后重试")
 
 
 @router.get("/tools")
@@ -61,29 +70,42 @@ def run_tool(name: str, body: RunIn, user: str = Depends(get_current_user)):
     try:
         spec = get_tool(name)
     except KeyError:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"未注册的工具: {name}")
-    img = _load(body.image_id)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "工具不存在")
+    img = _load(body.image_id, user)
     res = _run_tool(spec, img, body.params)
 
     result_id = uuid.uuid4().hex
-    put_image(f"res:{result_id}", res.image)
+    put_image(f"res:{result_id}", res.image, owner=user)
     return {"result_id": result_id, "tool": name, "meta": res.meta}
 
 
 @router.post("/batches")
 def run_batch(body: BatchIn, user: str = Depends(get_current_user)):
-    """批量：对每张图跑工具；若指定 ratios，再输出各投放尺寸并打包 ZIP。"""
-    spec = get_tool(body.tool)
+    """批量：对每张图跑工具；若指定 ratios，再输出各投放尺寸并打包 ZIP。
+
+    M3（A04 滥用）：空批 / 超量 / 打包体积超限显式拒绝。
+    M1（A01）：每张图按 owner 校验归属。
+    """
+    settings = get_settings()
+    if not body.image_ids:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "批量图片不能为空")
+    if len(body.image_ids) > settings.max_batch:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "批量数量超过上限")
+    try:
+        spec = get_tool(body.tool)
+    except KeyError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "未知工具")
+
     ratios = parse_many(body.ratios)
     per_image: dict[str, dict] = {}
     zip_buf = io.BytesIO()
 
     with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for iid in body.image_ids:
-            img = _load(iid)
+            img = _load(iid, user)
             res = _run_tool(spec, img, body.params)
             entry: dict = {"result_id": uuid.uuid4().hex}
-            put_image(f"res:{entry['result_id']}", res.image)
+            put_image(f"res:{entry['result_id']}", res.image, owner=user)
             entry["meta"] = res.meta
             entry["sizes"] = {}
 
@@ -92,7 +114,7 @@ def run_batch(body: BatchIn, user: str = Depends(get_current_user)):
                 for r in ratios:
                     d = deliver.handler(res.image, {"ratio": str(r), "mode": "cover"})
                     rid = uuid.uuid4().hex
-                    put_image(f"res:{rid}", d.image)
+                    put_image(f"res:{rid}", d.image, owner=user)
                     entry["sizes"][str(r)] = {"result_id": rid, "size": size_of(r)}
                     buf = io.BytesIO()
                     d.image.save(buf, "PNG")
@@ -104,8 +126,11 @@ def run_batch(body: BatchIn, user: str = Depends(get_current_user)):
 
             per_image[iid] = entry
 
+    data = zip_buf.getvalue()
+    if len(data) > settings.max_zip_bytes:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "打包结果过大")
     zip_id = uuid.uuid4().hex
-    put_bytes(f"zip:{zip_id}", zip_buf.getvalue())
+    put_bytes(f"zip:{zip_id}", data, owner=user)
     return {"zip_id": zip_id, "tool": body.tool, "results": per_image,
             "ratios": [str(r) for r in ratios] if body.ratios is not None else None}
 
@@ -114,8 +139,11 @@ def run_batch(body: BatchIn, user: str = Depends(get_current_user)):
 def download_batch(zip_id: str, user: str = Depends(get_current_user)):
     from fastapi.responses import Response
 
+    # M1（A01）：ZIP 归属校验；存在与否与授权统一返回 404，避免泄露
+    if owner_of(f"zip:{zip_id}") not in (None, user):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     data = get_bytes(f"zip:{zip_id}")
     if not data:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "zip_id 不存在")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     return Response(content=data, media_type="application/zip",
                     headers={"Content-Disposition": f'attachment; filename="{zip_id}.zip"'})

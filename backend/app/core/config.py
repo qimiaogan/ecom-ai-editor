@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     dashscope_task_endpoint: str = "https://dashscope.aliyuncs.com/api/v1/tasks"
     provider_timeout: int = 120
 
+    # 安全护栏：批量端点上限（HANDOFF ⑥ M3 — A04 滥用）
+    max_batch: int = 50                          # 单次批量最大图片数
+    max_zip_bytes: int = 20 * 1024 * 1024        # 打包结果体积上限（20MB）
+
     @property
     def effective_provider(self) -> str:
         if self.force_mock:

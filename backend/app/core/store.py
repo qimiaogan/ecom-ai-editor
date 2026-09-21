@@ -19,6 +19,7 @@ from app.core.config import get_settings
 logger = logging.getLogger(__name__)
 
 _MEM: dict[str, bytes] = {}
+_OWNERS: dict[str, str] = {}   # 资源 owner（用户 sub）；向后兼容：未记录则不强制校验
 _client = None
 
 
@@ -52,8 +53,10 @@ def _object_name(key: str) -> str:
 
 
 # ---------- 字节 ----------
-def put_bytes(key: str, data: bytes) -> str:
+def put_bytes(key: str, data: bytes, owner: Optional[str] = None) -> str:
     _MEM[key] = data
+    if owner is not None:
+        _OWNERS[key] = owner
     c = _minio()
     if c:
         try:
@@ -65,6 +68,11 @@ def put_bytes(key: str, data: bytes) -> str:
         except Exception as e:
             logger.warning("写入 MinIO 失败，仅保留内存：%s", e)
     return key
+
+
+def owner_of(key: str) -> Optional[str]:
+    """返回资源 owner（用户 sub）；未记录则为 None（向后兼容，不强制校验）。"""
+    return _OWNERS.get(key)
 
 
 def get_bytes(key: str) -> Optional[bytes]:
@@ -86,10 +94,10 @@ def get_bytes(key: str) -> Optional[bytes]:
 
 
 # ---------- PIL ----------
-def put_image(key: str, img: Image.Image, fmt: str = "PNG") -> str:
+def put_image(key: str, img: Image.Image, fmt: str = "PNG", owner: Optional[str] = None) -> str:
     buf = io.BytesIO()
     img.save(buf, fmt)
-    return put_bytes(key, buf.getvalue())
+    return put_bytes(key, buf.getvalue(), owner=owner)
 
 
 def get_image(key: str) -> Optional[Image.Image]:

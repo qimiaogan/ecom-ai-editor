@@ -52,29 +52,30 @@
 
 ## ⑥ security-reviewer（批量触及上传/数据暴露/外部输入，按规则触发）
 
-**Stack:** React19 + FastAPI + JWT(Bearer)。**Found:** 0 critical · 0 serious · 3 moderate(后端侧, 本 MF 不修, 记待办) · 0 dependency CVE。
+**Stack:** React19 + FastAPI + JWT(Bearer)。首次扫描 Found: 0 critical · 0 serious · 3 moderate(后端侧, 记待办) · 0 dependency CVE。
 
-1. **M — 批量端点无资源所有权校验（A01）**：`routes_tools.run_batch` 按 `image_id` 加载图，未校验归属当前用户。id 为随机 UUID hex（不可猜），风险低，但建议后端加 ownership 校验。→ 后端 MF 处理。
-2. **M — 错误回显泄漏内部信息**：502 返回 `工具执行失败: {e}`、404 返回 `image_id 不存在: {id}`，可能泄露内部细节/被请求 id。建议后端返回通用文案。→ 后端 MF 处理。
-3. **M — 批量无限流/无大小上限（A04 滥用）**：前端 `MAX_BATCH=50` 拦截，但后端 `/api/batches` 无上限、无 ZIP 体积限制，可被大 N 触发大 ZIP/超时 DoS。建议后端加 `MAX_BATCH` + 体积上限。→ 后端 MF 处理。
+> ✅ **已修复**（mini-feature `backend-security-hardening`，模式 B 全自治，judge + security 双审 0 blocker / 0 moderate）。详见 `docs/specs/backend-security-hardening/progress/`。
 
-> 本 MF 为前端，上述均为后端侧观察，已记录待办，不在本次修改范围（遵守 Guardrails 红线：不动后端）。
+1. ~~**M — 批量端点无资源所有权校验（A01）**~~ → **已闭合**：`store` 增 owner 注册表，上传记 owner，`routes_tools._load`/`download_batch` 与 `routes_edit._load` 校验归属，存在与否/授权统一 404（IDOR 防护）。
+2. ~~**M — 错误回显泄漏内部信息**~~ → **已闭合**：`routes_tools._run_tool` 与 `routes_edit` 的 502 改通用文案 + 服务端 `logger.exception` 仅留痕；404 不回显 id。
+3. ~~**M — 批量无限流/无大小上限（A04 滥用）**~~ → **已闭合**：`config.max_batch=50` / `max_zip_bytes=20MB`，`run_batch` 空批 400 / 超量 400 / ZIP 超限 413。
+
+**残留（低危，非 blocker）**：owner 仅存内存（`_OWNERS`），进程重启后回落"不强制校验"；因 id 不可猜，实际越权风险仍低。多租户落地时移交 DB/对象元数据。建议网关层加 per-user 限流与月度 cost-cap（真实模型按次计费）。
 
 ## tool-console（上一 MF，已完成）
 - `ParamField.tsx` / `ToolConsole.tsx` 新增；`types.ts` / `client.ts` / `App.tsx` / `app.css` 调整；删 `AgentDock.tsx`。
 - judge 7 条全过，纯前端，未改后端。详见 `docs/specs/tool-console/contract.md`。
 
 ## 现在的状态
-- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），6 工具，36 测试全绿
+- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），6 工具，44 测试全绿
 - 前端 `npm run build` 通过（21 modules）；`http://127.0.0.1:5173` 启动即工具控制台 + 批量面板
 - 端到端已验证：上传 / 单图执行 / 导出 PNG / **多图批量×多尺寸 ZIP（4 PNG 入包）/ 失败与过期显式报错**
 
 ## 下一步（下次会话从这里开始）
 1. 前端补 `vitest` 基座 + 批量守卫单测（judge nit）
 2. 真实背景素材库 + 去痕效果调优（provider-flux 已接模型，效果待真图校准）
-3. 后端安全加固（所有权校验 / 限流 / 通用错误）——见 ⑥
-4. 配额 / 订阅 / 计费；撤销重做 / 会话历史 / 审计
-5. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
+3. 配额 / 订阅 / 计费；撤销重做 / 会话历史 / 审计
+4. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
 
 ## 不许碰
 - `E:\project\ai-picture-editor` 原仓库（仅参考，不改动）

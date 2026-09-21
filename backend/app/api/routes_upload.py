@@ -18,5 +18,5 @@ async def upload(file: UploadFile = File(...), user: str = Depends(get_current_u
     if not data:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "空文件")
     image_id = uuid.uuid4().hex
-    put_bytes(image_id, data)
+    put_bytes(image_id, data, owner=user)
     return {"image_id": image_id, "size": len(data)}

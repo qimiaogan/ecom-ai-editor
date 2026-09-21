@@ -1,7 +1,7 @@
 # TASKS
 
 ## 进行中（七层流水线）
-- 无（provider-flux 已交付，已 commit 到 master；push 由用户执行）
+- 无（backend-security-hardening 已交付，待测 commit；push 由用户执行）
 
 ## 已完成
 - [x] `tool-console` 前端工具控制台 — ✅ Gate 1 已批准 + judge 7 条全过
@@ -10,14 +10,15 @@
       （契约：`docs/specs/batch-console/contract.md`；新增 BatchConsole，复用 `POST /api/batches`，纯前端）
 - [x] `provider-flux` 接真实模型 — ✅ Gate 1 已批准 + judge @s1–@s8 + @b1–@b7 全过 + security 0 moderate
       （契约：`docs/specs/provider-flux/contract.md`；新增 router，修正 flux_fill，实现 dashscope，按 cost_tier 路由；默认仍 `FORCE_MOCK=true`）
+- [x] `backend-security-hardening` 安全加固 — ✅ 模式 B 全自治 + judge 0 blocker + security 0 moderate
+      （契约：HANDOFF ⑥ 三 moderate；M1 所有权 / M2 错误脱敏 / M3 批量与 ZIP 上限；44 测试全绿）
 
 ## 排队（按七层流水线逐个跑，一次一个）
+- [ ] 前端补 vitest 基座 + 批量守卫单测（judge nit）
 - [ ] 真实背景素材库 + 去痕效果调优（provider-flux 已接模型，效果待真图校准）
-- [ ] 前端补 vitest 基座 + 批量守卫单测
-- [ ] 后端安全加固（批量所有权校验 / 限流 / 通用错误，见 HANDOFF ⑥）
-- [ ] 真实背景素材库 + 去痕效果调优
 - [ ] 配额 / 订阅 / 计费
 - [ ] 撤销重做、会话历史、审计
+- [ ] 文生图 / 营销图（对标 ai-picture-editor，仍缺）
 - [ ] 私有化部署脚本 + 文档补全
 
 ## 已完成

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -14,11 +15,13 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
-from app.core.store import get_image, put_image
+from app.core.store import get_image, owner_of, put_image
 from app.providers.base import ProviderError
 from app.tools import get_tool
 
 router = APIRouter(prefix="/api/edit", tags=["edit"])
+
+logger = logging.getLogger(__name__)
 
 
 class BrushStrokeIn(BaseModel):
@@ -38,10 +41,13 @@ class BackgroundReplaceIn(BaseModel):
     grain: float = 0.6
 
 
-def _load(image_id: str):
+def _load(image_id: str, user: str):
+    # M1（A01）：资源归属校验；存在与否与授权统一返回 404（IDOR 防护）
+    if owner_of(image_id) not in (None, user):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     img = get_image(image_id)
     if img is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "image_id 不存在（请先上传）")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     return img
 
 
@@ -59,15 +65,17 @@ def _params(inp: BackgroundReplaceIn) -> dict:
 @router.post("/background-replace")
 def background_replace(inp: BackgroundReplaceIn, user: str = Depends(get_current_user)):
     spec = get_tool("background_replace")
-    img = _load(inp.image_id)
+    img = _load(inp.image_id, user)
     try:
         res = spec.handler(img, _params(inp))
-    except ValueError as e:                       # 未知 provider（@s6）→ 400
+    except ValueError as e:                       # 未知 provider（@s6）→ 400（安全文案，可回显）
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e))
     except (ProviderError, RuntimeError) as e:    # 缺 Key / 模型 5xx / 超时（@b1-@b3）→ 502
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e))
+        # M2：内部细节仅记日志，不回显客户端
+        logger.exception("background-replace 执行失败")
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "工具执行失败，请稍后重试")
     result_id = uuid.uuid4().hex
-    put_image(f"res:{result_id}", res.image)
+    put_image(f"res:{result_id}", res.image, owner=user)
     return {"result_id": result_id, "meta": res.meta}
 
 
@@ -82,7 +90,7 @@ async def background_replace_stream(
     queue: asyncio.Queue = asyncio.Queue()
 
     def _run():
-        img = _load(image_id)
+        img = _load(image_id, user)
         spec = get_tool("background_replace")
         queue.put_nowait(("select", "选区：自动/笔刷生成 mask"))
         res = spec.handler(img, {"prompt": prompt, "provider": provider})
@@ -103,7 +111,7 @@ async def background_replace_stream(
             yield f"data: {json.dumps({'step': step, 'msg': msg}, ensure_ascii=False)}\n\n"
         res = fut.result()
         result_id = uuid.uuid4().hex
-        put_image(f"res:{result_id}", res.image)
+        put_image(f"res:{result_id}", res.image, owner=user)
         yield f"data: {json.dumps({'step': 'done', 'result_id': result_id}, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(gen(), media_type="text/event-stream; charset=utf-8")
