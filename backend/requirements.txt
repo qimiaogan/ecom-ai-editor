@@ -1,0 +1,34 @@
+# --- web ---
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.9
+pydantic==2.9.2
+pydantic-settings==2.5.2
+
+# --- db / infra（连公共栈 D:\infra；本机原生/CI 可缺省自动降级）---
+sqlalchemy==2.0.35
+alembic==1.13.3
+psycopg[binary]==3.2.3   # PG 驱动（连 D:\infra 的 postgres:16）
+redis==5.1.1
+minio==7.2.7
+
+# --- agent ---
+langgraph==0.2.34
+langchain-core==0.3.9
+
+# --- auth ---
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==3.2.2  # passlib 1.7.4 与 bcrypt 4.x 不兼容，必须锁 <4
+
+# --- image (lazy import; 重/GPU 依赖) ---
+pillow==10.4.0
+numpy==1.26.4
+opencv-python-headless==4.10.0.84  # seamlessClone / Poisson 融合（lazy）
+
+# --- test ---
+pytest==8.3.2
+httpx==0.27.0
+
+# --- lint/format ---
+ruff==0.6.7
