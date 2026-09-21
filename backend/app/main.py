@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes_assets import router as assets_router
 from app.api.routes_auth import router as auth_router
+from app.api.routes_history import router as history_router
 from app.api.routes_edit import router as edit_router
 from app.api.routes_export import router as export_router
 from app.api.routes_tools import router as tools_router
@@ -38,7 +39,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    for r in (auth_router, upload_router, edit_router, tools_router, export_router, assets_router):
+    for r in (auth_router, upload_router, edit_router, tools_router, export_router, assets_router, history_router):
         app.include_router(r)
 
     @app.get("/health")

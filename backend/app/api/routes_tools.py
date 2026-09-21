@@ -22,6 +22,7 @@ from app.core.store import (
     get_asset_image,
     get_bytes,
     get_image,
+    log_edit,
     owner_of,
     put_bytes,
     put_image,
@@ -106,6 +107,7 @@ def run_tool(name: str, body: RunIn, user: str = Depends(get_current_user)):
 
     result_id = uuid.uuid4().hex
     put_image(f"res:{result_id}", res.image, owner=user)
+    log_edit(user, name, body.image_id, result_id, res.meta)  # 审计 + 撤销重做基线
     return {"result_id": result_id, "tool": name, "meta": res.meta}
 
 
@@ -144,6 +146,7 @@ def run_batch(body: BatchIn, user: str = Depends(get_current_user)):
             res = _run_tool(spec, img, body.params)
             entry: dict = {"result_id": uuid.uuid4().hex}
             put_image(f"res:{entry['result_id']}", res.image, owner=user)
+            log_edit(user, body.tool, iid, entry["result_id"], res.meta)
             entry["meta"] = res.meta
             entry["sizes"] = {}
 

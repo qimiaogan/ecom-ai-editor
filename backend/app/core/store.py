@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import logging
+import time
 from datetime import date
 from typing import Optional
 
@@ -185,3 +186,29 @@ def consume_quota(user: str, n: int = 1) -> bool:
         return False
     q["count"] += n
     return True
+
+
+# ---------- 编辑历史 / 审计（session-history-audit） ----------
+_HISTORY: dict[str, list[dict]] = {}  # user -> [{ts, tool, image_id, result_id, meta}]
+
+
+def log_edit(user: str, tool: str, image_id: str, result_id: str, meta: dict | None = None) -> None:
+    """记录一次编辑操作（审计 + 撤销重做基线）。"""
+    _HISTORY.setdefault(user, []).append({
+        "ts": time.time(),
+        "tool": tool,
+        "image_id": image_id,
+        "result_id": result_id,
+        "meta": meta or {},
+    })
+
+
+def list_history(user: str, limit: int = 50) -> list[dict]:
+    """列举本人编辑历史（最新在前）；limit 截断（≤200）。"""
+    items = _HISTORY.get(user, [])
+    return list(reversed(items[-limit:]))
+
+
+def result_owner(result_id: str) -> str | None:
+    """返回某结果图的 owner（撤销重做时校验归属，防 IDOR）。"""
+    return owner_of(f"res:{result_id}")
