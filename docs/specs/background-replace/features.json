@@ -1,0 +1,36 @@
+{
+  "feature": "background-replace",
+  "rules": { "one_at_a_time": true, "require_approved_contract": true },
+  "mini_features": [
+    {
+      "id": 1,
+      "name": "background-select",
+      "scenarios": ["@s1", "@s2", "@s3", "@s4"],
+      "max_files": 12,
+      "max_loc": 3000,
+      "status": "done",
+      "design_notes": "SAM2 封装为单调用点（app/services/selection.py）；mock 模式返回中心前景外背景 mask；前端 overlay 为 Konva Layer。",
+      "tests": "backend/tests/test_api.py::test_mf1_s1..s4"
+    },
+    {
+      "id": 2,
+      "name": "background-fill",
+      "scenarios": ["@s1", "@s2", "@s3", "@s4", "@s5"],
+      "max_files": 12,
+      "max_loc": 3000,
+      "status": "done",
+      "design_notes": "Provider 注册表（app/providers/registry.py）路由 mock / flux_fill / dashscope；LangGraph StateGraph 预留（build_graph）；SSE 流式进度（routes_edit.stream）；失败显式抛错非静默降级。",
+      "tests": "backend/tests/test_api.py::test_mf2_s1..s5"
+    },
+    {
+      "id": 3,
+      "name": "seamless-fuse",
+      "scenarios": ["@s1", "@s2", "@s3", "@s4"],
+      "max_files": 12,
+      "max_loc": 3000,
+      "status": "done",
+      "design_notes": "cv2.seamlessClone 流水线（app/services/fusion.py），缺 cv2 时降级直接贴回；前后对比由前端 BeforeAfterSlider 提供；PNG 导出 routes_export。",
+      "tests": "backend/tests/test_api.py::test_mf3_s1..s4"
+    }
+  ]
+}

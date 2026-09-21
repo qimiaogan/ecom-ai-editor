@@ -1,0 +1,18 @@
+{
+  "feature": "tool-console",
+  "rules": { "one_at_a_time": true, "require_approved_contract": true },
+  "mini_features": [
+    {
+      "id": 1,
+      "name": "tool-console",
+      "scenarios": ["@s1", "@s2", "@s3", "@s4", "@s5", "@s6", "@s7"],
+      "max_files": 12,
+      "max_loc": 3000,
+      "status": "in_progress",
+      "gate1": "approved",
+      "approved_at": "2026-09-21",
+      "design_notes": "ToolConsole.tsx（清单+执行）+ ParamField.tsx（按后端 type 渲染控件）；不新增依赖，不改后端。",
+      "tests": "frontend 手工验证清单 + vite 编译通过；后端已有 tests/test_tools.py 覆盖接口"
+    }
+  ]
+}
