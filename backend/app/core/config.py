@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     # 背景素材库（bg-asset-library）：单素材体积上限（@b4 — 10MB）
     max_asset_bytes: int = 10 * 1024 * 1024
 
+    # 用量配额（usage-quota）：免费层每日工具执行上限（A04 滥用防护，订阅计费基座）
+    quota_daily: int = 100
+
     @property
     def effective_provider(self) -> str:
         if self.force_mock:

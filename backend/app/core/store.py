@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import logging
+from datetime import date
 from typing import Optional
 
 from PIL import Image
@@ -156,3 +157,31 @@ def list_assets(user: str) -> list[dict]:
             continue
         out.append({"asset_id": aid, "width": img.width, "height": img.height})
     return out
+
+
+# ---------- 用量配额（usage-quota） ----------
+_QUOTA: dict[str, dict] = {}  # user -> {"date": "YYYY-MM-DD", "count": int}
+
+
+def _quota_record(user: str) -> dict:
+    """取/建今日配额记录；跨日自动重置。"""
+    today = date.today().isoformat()
+    q = _QUOTA.get(user)
+    if q is None or q["date"] != today:
+        q = {"date": today, "count": 0}
+        _QUOTA[user] = q
+    return q
+
+
+def remaining_quota(user: str) -> int:
+    """返回用户今日剩余配额（跨日自动重置）。"""
+    return get_settings().quota_daily - _quota_record(user)["count"]
+
+
+def consume_quota(user: str, n: int = 1) -> bool:
+    """尝试消耗 n 单位配额；不足则不改变状态并返回 False（调用方应返回 429）。"""
+    q = _quota_record(user)
+    if get_settings().quota_daily - q["count"] < n:
+        return False
+    q["count"] += n
+    return True

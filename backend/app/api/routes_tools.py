@@ -18,12 +18,14 @@ from app.api.deps import get_current_user
 from app.core.config import get_settings
 from app.core.store import (
     asset_owner,
+    consume_quota,
     get_asset_image,
     get_bytes,
     get_image,
     owner_of,
     put_bytes,
     put_image,
+    remaining_quota,
 )
 from app.ratios import parse_many, size_of
 from app.tools import describe, get_tool
@@ -93,6 +95,8 @@ def run_tool(name: str, body: RunIn, user: str = Depends(get_current_user)):
     except KeyError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "工具不存在")
     img = _load(body.image_id, user)
+    if not consume_quota(user, 1):  # usage-quota：单图执行消耗 1 单位，超额 429
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     if name == "background_replace":
         _check_bg_asset(body.params, user)  # @b1 存在 / @b2 越权统一 404
         # @b5 既无 bg_asset_id 也无 prompt → 400（必须给背景来源）
@@ -121,6 +125,9 @@ def run_batch(body: BatchIn, user: str = Depends(get_current_user)):
         spec = get_tool(body.tool)
     except KeyError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "未知工具")
+
+    if not consume_quota(user, len(body.image_ids)):  # usage-quota：批量按张消耗，超额 429
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
 
     if body.tool == "background_replace":
         _check_bg_asset(body.params, user)  # @b1 / @b2 边界
