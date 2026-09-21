@@ -208,8 +208,8 @@ export default function BatchConsole({ images }: Props) {
             </div>
           </div>
 
-          {/* @s7 执行期间防重复提交 */}
-          <button className="btn tc-run" disabled={!canRun} onClick={run}>
+          {/* @s7 执行期间防重复提交；空选/超量/未选工具由 run() 内守卫显式拦截并提示（@b1/@b2/@b4） */}
+          <button className="btn tc-run" disabled={running} onClick={run}>
             {running ? "批量处理中…" : "批量执行"}
           </button>
           {images.length > 0 && selectedIds.size === 0 && <div className="tc-hint">请在上方勾选要处理的图片</div>}
