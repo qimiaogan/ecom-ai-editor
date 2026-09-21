@@ -8,10 +8,11 @@
 ## 当前状态
 - 后端服务运行中：http://127.0.0.1:8000（health ok，provider=mock）
 - 前端：http://127.0.0.1:5173（`npm run build` 通过，21 modules）
-- 测试：**24 passed**（`backend/tests/test_tools.py`）
+- 测试：**36 passed**（`backend/tests/test_tools.py` 24 + `backend/tests/test_provider_flux.py` 12）
 - 端到端：工具清单 / 单图执行 / 批量×多尺寸 ZIP / 失败与过期显式报错 均通过
 - 前端功能 `tool-console`：Gate 1 已批准，judge 7 条场景全过
 - 前端功能 `batch-console`：Gate 1 已批准，judge 16 条（@s1–@s7 + @b1–@b9）全过，纯前端复用 `POST /api/batches`
+- 后端功能 `provider-flux`：Gate 1 已批准，judge @s1–@s8 + @b1–@b7 全过，security 0 moderate；接 FLUX Fill / 通义万相真实模型（默认仍 `FORCE_MOCK=true`）
 
 ## 已具备能力
 - 图像算子 `app/edits/pixels.py`：缩放裁切、亮度对比饱和色温、合成
@@ -30,7 +31,7 @@
 - compose 以 `external: true` 加入网络 `infra`
 
 ## 下一步
-1. 接 FLUX Fill / DashScope 真实模型（provider-flux，P1，最大能力缺口）
+1. 前端补 vitest 基座 + 批量守卫单测（judge nit）
 2. 前端补 vitest 基座 + 批量守卫单测
 3. 后端安全加固（批量所有权校验 / 限流 / 通用错误，见 HANDOFF ⑥）
 4. 真实素材库 + 去痕调优

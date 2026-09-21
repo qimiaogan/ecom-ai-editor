@@ -1,16 +1,18 @@
 # TASKS
 
 ## 进行中（七层流水线）
-- 无（batch-console 已交付，待 commit + 推远程）
+- 无（provider-flux 已交付，已 commit 到 master；push 由用户执行）
 
 ## 已完成
 - [x] `tool-console` 前端工具控制台 — ✅ Gate 1 已批准 + judge 7 条全过
       （契约：`docs/specs/tool-console/contract.md`；新增 ToolConsole/ParamField，前端构建通过）
 - [x] `batch-console` 批量面板 — ✅ Gate 1 已批准 + judge 16 条（@s1–@s7 + @b1–@b9）全过
       （契约：`docs/specs/batch-console/contract.md`；新增 BatchConsole，复用 `POST /api/batches`，纯前端）
+- [x] `provider-flux` 接真实模型 — ✅ Gate 1 已批准 + judge @s1–@s8 + @b1–@b7 全过 + security 0 moderate
+      （契约：`docs/specs/provider-flux/contract.md`；新增 router，修正 flux_fill，实现 dashscope，按 cost_tier 路由；默认仍 `FORCE_MOCK=true`）
 
 ## 排队（按七层流水线逐个跑，一次一个）
-- [ ] `provider-flux` 接 FLUX Fill / DashScope 真实模型（**最大能力缺口：当前全 mock**）
+- [ ] 真实背景素材库 + 去痕效果调优（provider-flux 已接模型，效果待真图校准）
 - [ ] 前端补 vitest 基座 + 批量守卫单测
 - [ ] 后端安全加固（批量所有权校验 / 限流 / 通用错误，见 HANDOFF ⑥）
 - [ ] 真实背景素材库 + 去痕效果调优

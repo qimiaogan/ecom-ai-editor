@@ -2,7 +2,7 @@
 
 更新时间：2026-09-21
 
-当前里程碑：M2 — 前端工具控制台 + 批量面板（batch-console 已交付）
+当前里程碑：M3 — 接真实模型（provider-flux 已交付）+ 前端工具控制台 + 批量面板
 
 ## 这次做了什么（batch-console，纯前端，含边界情况）
 
@@ -15,6 +15,21 @@
 - 契约四件套：`docs/specs/batch-console/{spec,contract,features.json,progress/batch-console.judge.md}`
 
 > 未碰后端：本 MF 纯前端，复用既有 `POST /api/batches` + `GET /api/batches/{zip}/download`。
+
+## 这次做了什么（provider-flux，后端，接真实模型替换 mock）
+
+按七层流程完成 `provider-flux` mini-feature（**Gate 1 已批准**，judge @s1–@s8 + @b1–@b7 全过，security 0 moderate）：
+- `backend/app/providers/router.py`（新增）— `resolve_provider(tool_name, explicit)`：显式优先；force_mock→MockProvider；否则按工具 `cost_tier` 路由（premium→flux_fill / standard→dashscope）；未知名→ValueError；force_mock+真实请求→ProviderError（@b4 不静默降级）
+- `backend/app/providers/flux_fill.py` — 修正真实调用（base64 编码 + 异步 result 轮询 + 5xx/超时→ProviderError，不再把 PNG 字节塞进 JSON）
+- `backend/app/providers/dashscope.py` — 实现通义万相 inpaint（提交任务 + 轮询 SUCCEEDED 取图），废除 `NotImplementedError`
+- `backend/app/providers/base.py` — 新增 `ProviderError(RuntimeError)`（缺 Key/5xx/超时/任务失败统一错误，绝不降级）
+- `backend/app/core/config.py` — 新增 `premium_provider`/`standard_provider`/`flux_endpoint`/`dashscope_endpoint`/`provider_timeout` 等可配项；`FORCE_MOCK=true` 默认保离线可跑
+- `backend/app/tools/base.py` — ToolSpec 增加 `cost_tier`（standard|premium），`describe()` 暴露给前端/Agent
+- `backend/app/tools/builtin.py` — `background_replace`/`erase` 标记 `cost_tier="premium"`，两处调用改走 `resolve_provider`
+- `backend/app/api/routes_edit.py` — 未知 provider→400、模型失败→502（@s6/@b1-@b3 边界显式映射）
+- `backend/tests/test_provider_flux.py`（新增）— 12 项覆盖 @s1–@s8 + @b4
+
+> 默认仍 `FORCE_MOCK=true`：CI/离线全链路走 mock，真实模型仅在 `FORCE_MOCK=false` 且配 Key 时启用，且不静默降级。
 
 ## 边界情况（用户明确要求「明确边界情况」）
 
@@ -50,16 +65,16 @@
 - judge 7 条全过，纯前端，未改后端。详见 `docs/specs/tool-console/contract.md`。
 
 ## 现在的状态
-- 后端 `http://127.0.0.1:8000` 运行中（provider=mock），6 工具，24 测试全绿
+- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），6 工具，36 测试全绿
 - 前端 `npm run build` 通过（21 modules）；`http://127.0.0.1:5173` 启动即工具控制台 + 批量面板
 - 端到端已验证：上传 / 单图执行 / 导出 PNG / **多图批量×多尺寸 ZIP（4 PNG 入包）/ 失败与过期显式报错**
 
 ## 下一步（下次会话从这里开始）
-1. `provider-flux`：接 FLUX Fill / DashScope 真实模型替换 mock（**最大能力缺口**）
-2. 前端补 `vitest` 基座 + 批量守卫单测
-3. 真实背景素材库 + 去痕效果调优
-4. 后端安全加固（所有权校验 / 限流 / 通用错误）——见 ⑥
-5. 配额 / 订阅 / 计费；撤销重做 / 会话历史 / 审计
+1. 前端补 `vitest` 基座 + 批量守卫单测（judge nit）
+2. 真实背景素材库 + 去痕效果调优（provider-flux 已接模型，效果待真图校准）
+3. 后端安全加固（所有权校验 / 限流 / 通用错误）——见 ⑥
+4. 配额 / 订阅 / 计费；撤销重做 / 会话历史 / 审计
+5. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
 
 ## 不许碰
 - `E:\project\ai-picture-editor` 原仓库（仅参考，不改动）

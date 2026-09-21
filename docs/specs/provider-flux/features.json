@@ -1,0 +1,36 @@
+{
+  "feature": "provider-flux",
+  "title": "接真实模型（FLUX Fill / 通义万相）+ 质量成本路由",
+  "priority": "P2",
+  "status": "done",
+  "contract_owner": "backend",
+  "scenarios": [
+    {"id": "@s1", "desc": "FORCE_MOCK=false + DEFAULT_PROVIDER=flux_fill + Key → 真实 FLUX 调用返回合成结果", "verify": "pytest", "owner": "backend-dev"},
+    {"id": "@s2", "desc": "FORCE_MOCK=true → 强制 MockProvider，不触真实 API", "verify": "pytest", "owner": "backend-dev"},
+    {"id": "@s3", "desc": "路由按工具 cost_tier 选 provider（premium→flux_fill, standard→dashscope）", "verify": "pytest", "owner": "backend-dev"},
+    {"id": "@s4", "desc": "缺 FLUX_API_KEY 且选中 flux_fill → 明确错误，不降级 mock", "verify": "pytest", "owner": "backend-dev"},
+    {"id": "@s5", "desc": "模型 5xx / 超时 → 抛错，由 edit 任务映射 SSE error，不返回半成品", "verify": "pytest", "owner": "backend-dev"},
+    {"id": "@s6", "desc": "未知 provider 名 → 400 级错误，不静默默认", "verify": "pytest", "owner": "backend-dev"},
+    {"id": "@s7", "desc": "已配 DASHSCOPE_API_KEY → 走 dashscope 路由真实调用通义万相 inpaint", "verify": "pytest", "owner": "backend-dev"},
+    {"id": "@s8", "desc": "validate_product_preserved：mask=0 区 diff≤2（产品不变）", "verify": "pytest", "owner": "backend-dev"}
+  ],
+  "boundaries": [
+    {"id": "@b1", "desc": "缺 FLUX_API_KEY 选中 flux_fill → 明确错误不降级"},
+    {"id": "@b2", "desc": "缺 DASHSCOPE_API_KEY 选中 dashscope → 明确错误不降级"},
+    {"id": "@b3", "desc": "模型 5xx/超时 → 抛错映射 error，不返回半成品"},
+    {"id": "@b4", "desc": "FORCE_MOCK=true 强制 mock；显式真实请求返回明确错误"},
+    {"id": "@b5", "desc": "未知 provider 名 → 400 级，不静默默认"},
+    {"id": "@b6", "desc": "FORCE_MOCK=false 且全缺 Key → 明确错误不降级"},
+    {"id": "@b7", "desc": "API Key 仅 env，不进日志/响应（安全边界）"}
+  ],
+  "files_budget": [
+    "backend/app/core/config.py",
+    "backend/app/providers/router.py (new)",
+    "backend/app/providers/registry.py",
+    "backend/app/providers/flux_fill.py",
+    "backend/app/providers/dashscope.py",
+    "backend/app/tools/builtin.py",
+    "backend/tests/test_provider_flux.py (new)",
+    "docs/specs/provider-flux/{spec,contract,features.json}"
+  ]
+}
