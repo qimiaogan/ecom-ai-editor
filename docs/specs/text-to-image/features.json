@@ -1,0 +1,14 @@
+{
+  "feature": "text-to-image",
+  "rules": { "one_at_a_time": true, "require_approved_contract": true },
+  "mini_features": [
+    {
+      "id": 1,
+      "name": "text-to-image",
+      "scenarios": ["@s1", "@s2", "@s3", "@b1", "@b2"],
+      "max_files": 12,
+      "max_loc": 3000,
+      "status": "done"
+    }
+  ]
+}
