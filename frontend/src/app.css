@@ -1,0 +1,77 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; color: #1f2329; background: #f0f2f5; }
+
+.app { display: flex; flex-direction: column; height: 100vh; }
+.app-header {
+  height: 52px; display: flex; align-items: center; padding: 0 20px;
+  background: #141414; color: #fff; font-size: 16px; font-weight: 600; flex: none;
+}
+.app-body { display: flex; flex: 1; min-height: 0; }
+
+.app-sider {
+  width: 300px; flex: none; background: #fff; border-right: 1px solid #e5e6eb; overflow-y: auto;
+}
+.panel { padding: 16px; }
+.app-content { flex: 1; padding: 16px; display: flex; gap: 16px; overflow: auto; }
+
+.btn {
+  display: inline-block; padding: 5px 14px; border: 1px solid #d9d9d9; border-radius: 6px;
+  background: #fff; cursor: pointer; font-size: 14px; color: #1f2329; text-decoration: none;
+}
+.btn:hover { border-color: #1677ff; color: #1677ff; }
+.btn[disabled] { opacity: .6; cursor: not-allowed; }
+
+.brush-row { margin-top: 12px; font-size: 13px; color: #555; }
+.brush-row input { width: 100%; margin-top: 6px; }
+
+.toast {
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,.75); color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 14px; z-index: 99;
+}
+
+/* ── 工具控制台（tool-console）── */
+.tc { padding: 12px 16px; }
+.tc-tools { display: flex; flex-direction: column; gap: 6px; }
+.tc-group-title {
+  font-size: 12px; color: #8a8f99; margin: 10px 0 4px;
+  text-transform: uppercase; letter-spacing: .5px;
+}
+.tc-tool {
+  display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left;
+  padding: 8px 10px; border: 1px solid #e5e6eb; border-radius: 8px; background: #fff; cursor: pointer;
+  margin-bottom: 6px;
+}
+.tc-tool.active { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,.12); }
+.tc-tool-label { font-size: 14px; font-weight: 600; color: #1f2329; }
+.tc-tool-desc { font-size: 12px; color: #8a8f99; margin-top: 2px; }
+
+.tc-form { padding: 12px 16px; border-top: 1px solid #eef0f3; }
+.tc-form-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+.tc-empty { color: #999; font-size: 13px; padding: 8px 0; }
+.tc-run { width: 100%; margin-top: 8px; text-align: center; }
+.tc-hint { color: #8a8f99; font-size: 12px; margin-top: 6px; }
+.tc-error {
+  color: #d4380d; background: #fff1f0; border: 1px solid #ffccc7; border-radius: 6px;
+  padding: 8px 10px; font-size: 13px; margin-top: 8px;
+}
+.tc-result { margin-top: 12px; }
+
+/* ── 参数控件（ParamField，按后端 type 渲染）── */
+.pf { margin-bottom: 12px; }
+.pf-label { display: flex; flex-direction: column; font-size: 13px; color: #1f2329; margin-bottom: 4px; }
+.pf-name { font-weight: 600; }
+.pf-req { color: #f5222d; margin-left: 4px; }
+.pf-desc { color: #8a8f99; font-size: 12px; font-weight: 400; margin-top: 2px; }
+.pf-input {
+  width: 100%; padding: 6px 8px; border: 1px solid #d9d9d9; border-radius: 6px;
+  font-size: 14px; box-sizing: border-box;
+}
+.pf-area {
+  width: 100%; padding: 6px 8px; border: 1px solid #d9d9d9; border-radius: 6px;
+  font-size: 13px; font-family: ui-monospace, monospace; box-sizing: border-box; resize: vertical;
+}
+.pf-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.pf-slider { display: flex; align-items: center; gap: 10px; }
+.pf-range { flex: 1; }
+.pf-val { font-size: 12px; color: #555; min-width: 38px; text-align: right; }
+.pf-hint { color: #8a8f99; font-size: 11px; display: block; margin-top: 2px; }
