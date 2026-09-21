@@ -14,6 +14,7 @@
 - 前端功能 `batch-console`：Gate 1 已批准，judge 16 条（@s1–@s7 + @b1–@b9）全过，纯前端复用 `POST /api/batches`
 - 后端功能 `provider-flux`：Gate 1 已批准，judge @s1–@s8 + @b1–@b7 全过，security 0 moderate；接 FLUX Fill / 通义万相真实模型（默认仍 `FORCE_MOCK=true`）
 - 后端安全加固 `backend-security-hardening`：模式 B 全自治，闭合 HANDOFF ⑥ 三个 moderate（M1 所有权 / M2 错误脱敏 / M3 批量与 ZIP 上限），judge + security 双审 0 blocker / 0 moderate
+- 前端测试基座 `frontend-vitest-base`：Gate 1 已批准，judge @s1–@s4 + @b1–@b3 全过，security 0 issue；`npm test` 实跑 3 passed（BatchConsole 守卫单测）
 
 ## 已具备能力
 - 图像算子 `app/edits/pixels.py`：缩放裁切、亮度对比饱和色温、合成
@@ -32,11 +33,10 @@
 - compose 以 `external: true` 加入网络 `infra`
 
 ## 下一步
-1. 前端补 vitest 基座 + 批量守卫单测（judge nit）
-2. 真实素材库 + 去痕调优
-3. 配额 / 订阅 / 计费
-4. 撤销重做 / 会话历史 / 审计
-5. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
+1. 真实素材库 + 去痕调优
+2. 配额 / 订阅 / 计费
+3. 撤销重做 / 会话历史 / 审计
+4. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
 
 ## 待办 / 风险
 - 协议：参考项目无 LICENSE，商用前需落实授权或重写高风险模块

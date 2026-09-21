@@ -1,0 +1,20 @@
+{
+  "feature": "frontend-vitest-base",
+  "rules": { "one_at_a_time": true, "require_approved_contract": true },
+  "mini_features": [
+    {
+      "id": 1,
+      "name": "vitest-base",
+      "scenarios": ["@s1", "@s2", "@s3", "@s4"],
+      "boundary": ["@b1", "@b2", "@b3"],
+      "max_files": 12,
+      "max_loc": 3000,
+      "status": "done",
+      "files": [
+        "package.json (add vitest@^3 + @testing-library/react + @testing-library/dom + @testing-library/jest-dom + jsdom devDeps + test script)",
+        "vitest.config.ts (new, jsdom env, globals)",
+        "src/components/BatchConsole.test.tsx (new, @s2/@s3/@b1/@b2/@s4 守卫用例)"
+      ]
+    }
+  ]
+}

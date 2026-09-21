@@ -48,7 +48,7 @@
 ## judge 评审结论（对照 contract.md 16 条）
 - 全部可验证：核心 @s3/@s4/@s5 端到端实测通过；边界 @b3/@b5/@b6 端到端实测通过；其余由代码 + `npm run build`（21 模块）覆盖。
 - **prune 结果**：无契约外代码；新增依赖 0；文件 12（含文档）≤ 红线 12。
-- **Nit**：前端无 vitest 基座，守卫逻辑以 build + e2e 覆盖；建议后续补 `vitest` 将 @b1/@b2/@b4 改单测（非本 MF）。
+- **Nit（已闭环）**：前端 vitest 基座已补（mini-feature `frontend-vitest-base`），`@b1/@b2/@b4` 守卫改单测覆盖，`npm test` 实跑 3 passed。详见 `docs/specs/frontend-vitest-base/`。
 
 ## ⑥ security-reviewer（批量触及上传/数据暴露/外部输入，按规则触发）
 
@@ -69,13 +69,13 @@
 ## 现在的状态
 - 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），6 工具，44 测试全绿
 - 前端 `npm run build` 通过（21 modules）；`http://127.0.0.1:5173` 启动即工具控制台 + 批量面板
+- 前端单测基座就绪：`npm test`（vitest）实跑 **3 passed**（`BatchConsole` 守卫 @s2/@s3/@b1/@b2/@s4）
 - 端到端已验证：上传 / 单图执行 / 导出 PNG / **多图批量×多尺寸 ZIP（4 PNG 入包）/ 失败与过期显式报错**
 
 ## 下一步（下次会话从这里开始）
-1. 前端补 `vitest` 基座 + 批量守卫单测（judge nit）
-2. 真实背景素材库 + 去痕效果调优（provider-flux 已接模型，效果待真图校准）
-3. 配额 / 订阅 / 计费；撤销重做 / 会话历史 / 审计
-4. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
+1. 真实背景素材库 + 去痕效果调优（provider-flux 已接模型，效果待真图校准）
+2. 配额 / 订阅 / 计费；撤销重做 / 会话历史 / 审计
+3. 文生图 / 营销图（对标 ai-picture-editor，仍缺的能力）
 
 ## 不许碰
 - `E:\project\ai-picture-editor` 原仓库（仅参考，不改动）

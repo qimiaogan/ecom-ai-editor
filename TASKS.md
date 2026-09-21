@@ -1,7 +1,7 @@
 # TASKS
 
 ## 进行中（七层流水线）
-- 无（backend-security-hardening 已交付，待测 commit；push 由用户执行）
+- 无（frontend-vitest-base 已交付，待 commit；push 由用户执行）
 
 ## 已完成
 - [x] `tool-console` 前端工具控制台 — ✅ Gate 1 已批准 + judge 7 条全过
@@ -12,9 +12,10 @@
       （契约：`docs/specs/provider-flux/contract.md`；新增 router，修正 flux_fill，实现 dashscope，按 cost_tier 路由；默认仍 `FORCE_MOCK=true`）
 - [x] `backend-security-hardening` 安全加固 — ✅ 模式 B 全自治 + judge 0 blocker + security 0 moderate
       （契约：HANDOFF ⑥ 三 moderate；M1 所有权 / M2 错误脱敏 / M3 批量与 ZIP 上限；44 测试全绿）
+- [x] `frontend-vitest-base` 前端单测基座 — ✅ Gate 1 已批准 + judge @s1–@s4 + @b1–@b3 全过 + security 0 issue
+      （契约：`docs/specs/frontend-vitest-base/contract.md`；加 vitest + BatchConsole 守卫单测，`npm test` 实跑 3 passed）
 
 ## 排队（按七层流水线逐个跑，一次一个）
-- [ ] 前端补 vitest 基座 + 批量守卫单测（judge nit）
 - [ ] 真实背景素材库 + 去痕效果调优（provider-flux 已接模型，效果待真图校准）
 - [ ] 配额 / 订阅 / 计费
 - [ ] 撤销重做、会话历史、审计
