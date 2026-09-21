@@ -1,0 +1,103 @@
+"""换背景编辑路由（保留对外接口形状，内部委托工具注册表，避免重复实现）。
+
+- POST /api/edit/background-replace        ：同步执行
+- GET  /api/edit/background-replace/stream  ：SSE 流式进度
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from app.api.deps import get_current_user
+from app.core.store import get_image, put_image
+from app.tools import get_tool
+
+router = APIRouter(prefix="/api/edit", tags=["edit"])
+
+
+class BrushStrokeIn(BaseModel):
+    x: int
+    y: int
+    radius: int
+    value: int = Field(255, ge=0, le=255)
+
+
+class BackgroundReplaceIn(BaseModel):
+    image_id: str
+    prompt: str
+    brush_strokes: list[BrushStrokeIn] = Field(default_factory=list)
+    provider: str | None = None
+    seed: int | None = None
+    lighting: float = 1.0
+    grain: float = 0.6
+
+
+def _load(image_id: str):
+    img = get_image(image_id)
+    if img is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "image_id 不存在（请先上传）")
+    return img
+
+
+def _params(inp: BackgroundReplaceIn) -> dict:
+    return {
+        "prompt": inp.prompt,
+        "provider": inp.provider,
+        "seed": inp.seed,
+        "lighting": inp.lighting,
+        "grain": inp.grain,
+        "strokes": [(s.x, s.y, s.radius, s.value) for s in inp.brush_strokes] or None,
+    }
+
+
+@router.post("/background-replace")
+def background_replace(inp: BackgroundReplaceIn, user: str = Depends(get_current_user)):
+    spec = get_tool("background_replace")
+    img = _load(inp.image_id)
+    res = spec.handler(img, _params(inp))
+    result_id = uuid.uuid4().hex
+    put_image(f"res:{result_id}", res.image)
+    return {"result_id": result_id, "meta": res.meta}
+
+
+@router.get("/background-replace/stream")
+async def background_replace_stream(
+    image_id: str = Query(...),
+    prompt: str = Query(...),
+    provider: str | None = Query(None),
+    user: str = Depends(get_current_user),
+):
+    """SSE：select → fill → fuse → done，结束带 result_id。"""
+    queue: asyncio.Queue = asyncio.Queue()
+
+    def _run():
+        img = _load(image_id)
+        spec = get_tool("background_replace")
+        queue.put_nowait(("select", "选区：自动/笔刷生成 mask"))
+        res = spec.handler(img, {"prompt": prompt, "provider": provider})
+        queue.put_nowait(("fill", "填充：模型 inpaint 完成"))
+        queue.put_nowait(("fuse", "融合：去痕处理完成"))
+        return res
+
+    async def gen():
+        loop = asyncio.get_event_loop()
+        fut = loop.run_in_executor(None, _run)
+        while True:
+            try:
+                step, msg = await asyncio.wait_for(queue.get(), timeout=0.05)
+            except asyncio.TimeoutError:
+                if fut.done():
+                    break
+                continue
+            yield f"data: {json.dumps({'step': step, 'msg': msg}, ensure_ascii=False)}\n\n"
+        res = fut.result()
+        result_id = uuid.uuid4().hex
+        put_image(f"res:{result_id}", res.image)
+        yield f"data: {json.dumps({'step': 'done', 'result_id': result_id}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream; charset=utf-8")
