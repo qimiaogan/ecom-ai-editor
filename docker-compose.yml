@@ -1,0 +1,46 @@
+# =====================================================================
+# 电商 AI 修图工作台 —— 业务服务（不含任何中间件）
+# 中间件一律复用公共栈 D:\infra（postgres / redis / minio），本文件不再定义
+# 也不再拉取任何中间件镜像。
+# 容器网络：加入公共栈的 external 网络 `infra`，用服务名访问中间件：
+#   postgres:5432 / redis:6379 / minio:9000
+# 本机原生运行（uvicorn / npm dev）时：连 127.0.0.1:5433 / 6379 / 9000
+# =====================================================================
+
+name: ecom-ai-editor
+
+networks:
+  infra:
+    external: true
+    name: infra
+
+services:
+  backend:
+    build: ./backend
+    container_name: ecom-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=prod
+      - FORCE_MOCK=${FORCE_MOCK:-true}
+      - DEFAULT_PROVIDER=${DEFAULT_PROVIDER:-mock}
+      - DATABASE_URL=postgresql+psycopg://postgres:postgres@postgres:5432/ecom
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET=ecom-ai-editor
+      - FLUX_API_KEY=${FLUX_API_KEY:-}
+      - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY:-}
+    networks: [infra]
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: ecom-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks: [infra]
+    restart: unless-stopped
