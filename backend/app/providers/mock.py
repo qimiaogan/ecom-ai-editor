@@ -9,7 +9,7 @@ import hashlib
 
 from PIL import Image
 
-from app.providers.base import BaseProvider, FillRequest, FillResult
+from app.providers.base import BaseProvider, FillRequest, FillResult, GenerateRequest, GenerateResult
 
 
 class MockProvider(BaseProvider):
@@ -26,3 +26,10 @@ class MockProvider(BaseProvider):
         arr[region] = color
         out = Image.fromarray(arr, "RGB")
         return FillResult(image=out, provider=self.name, seed=req.seed)
+
+    def generate(self, req: GenerateRequest) -> GenerateResult:
+        # 用 prompt 派生稳定底色 + 尺寸，模拟文生图结果（确定性、可验证）
+        h = hashlib.md5(req.prompt.encode()).hexdigest()
+        color = tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
+        img = Image.new("RGB", (req.width, req.height), color)
+        return GenerateResult(image=img, provider=self.name, seed=req.seed)

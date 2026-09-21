@@ -10,7 +10,7 @@ from PIL import Image
 
 from app.edits import fusion, mask as mask_ops, pixels, segment
 from app.edits.fusion import deai
-from app.providers.base import FillRequest
+from app.providers.base import FillRequest, GenerateRequest
 from app.providers.router import resolve_provider
 from app.core.store import get_asset_image
 from app.ratios import Ratio, size_of
@@ -148,6 +148,21 @@ def _deliver(img: Image.Image, p: dict) -> ToolResult:
     return ToolResult(out, {"ratio": str(ratio), "size": size_of(ratio), "mode": mode})
 
 
+# ─────────────────────────── 文生图 ───────────────────────────
+def _text_to_image(img: Image.Image | None, p: dict) -> ToolResult:
+    """文本生成商品主图/营销图（generate 类工具，无需源图）。"""
+    prompt = p.get("prompt") or "电商产品主图，白色背景，专业摄影"
+    provider = resolve_provider("text_to_image", p.get("provider"))
+    out = provider.generate(GenerateRequest(
+        prompt=prompt,
+        negative_prompt=p.get("negative_prompt", ""),
+        seed=p.get("seed"),
+        width=int(p.get("width", 1024)),
+        height=int(p.get("height", 1024)),
+    ))
+    return ToolResult(out.image, {"provider": out.provider, "mode": "generate"})
+
+
 register(ToolSpec(
     name="background_replace",
     label="换背景",
@@ -241,5 +256,23 @@ register(ToolSpec(
                   options=[str(r) for r in Ratio], description="投放比例"),
         ToolParam("mode", default="cover", type="enum", options=["cover", "contain"],
                   description="cover=裁切填满，contain=留白补齐"),
+    ],
+))
+
+register(ToolSpec(
+    name="text_to_image",
+    label="文生图 / 营销图",
+    description="按文本描述生成商品主图或营销图，无需源图。",
+    handler=_text_to_image,
+    category="generate",
+    queued=True,
+    cost_tier="premium",
+    params=[
+        ToolParam("prompt", description="生成描述（如『白色背景的运动鞋主图』）"),
+        ToolParam("negative_prompt", description="不希望出现的元素"),
+        ToolParam("seed", type="int", description="随机种子，保证可复现"),
+        ToolParam("width", type="int", default=1024, description="输出宽"),
+        ToolParam("height", type="int", default=1024, description="输出高"),
+        ToolParam("provider", description="模型 provider（默认取配置）"),
     ],
 ))

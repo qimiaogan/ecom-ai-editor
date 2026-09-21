@@ -38,7 +38,7 @@ router = APIRouter(prefix="/api", tags=["tools"])
 
 
 class RunIn(BaseModel):
-    image_id: str
+    image_id: str | None = None
     params: dict = Field(default_factory=dict)
 
 
@@ -95,7 +95,13 @@ def run_tool(name: str, body: RunIn, user: str = Depends(get_current_user)):
         spec = get_tool(name)
     except KeyError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "工具不存在")
-    img = _load(body.image_id, user)
+    # generate 类工具（文生图）无需源图；其余工具必须提供 image_id
+    if spec.category == "generate":
+        img = None
+    else:
+        if not body.image_id:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "该工具需要 image_id")
+        img = _load(body.image_id, user)
     if not consume_quota(user, 1):  # usage-quota：单图执行消耗 1 单位，超额 429
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     if name == "background_replace":

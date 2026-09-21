@@ -28,6 +28,22 @@ class FillResult:
     seed: Optional[int] = None
 
 
+@dataclass
+class GenerateRequest:
+    prompt: str                 # 文生图描述
+    negative_prompt: str = ""
+    seed: Optional[int] = None
+    width: int = 1024
+    height: int = 1024
+
+
+@dataclass
+class GenerateResult:
+    image: Image.Image          # 生成的整图
+    provider: str
+    seed: Optional[int] = None
+
+
 class ProviderError(RuntimeError):
     """模型调用失败（缺 Key / 5xx / 超时 / 任务失败）。必须显式抛出，绝不静默降级。"""
     # 安全边界：message 中绝不拼接 API Key / 内部栈（@b7）
@@ -52,3 +68,7 @@ class BaseProvider(ABC):
             return True
         diff = np.abs(o[keep] - r[keep]).max()
         return diff <= 2  # 容忍 JPEG 级噪声
+
+    def generate(self, req: GenerateRequest) -> GenerateResult:
+        """文生图：默认不支持，真实 provider 需各自实现（绝不静默降级）。"""
+        raise ProviderError(f"provider {self.name} 不支持文生图")
