@@ -75,3 +75,36 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", san
 .pf-range { flex: 1; }
 .pf-val { font-size: 12px; color: #555; min-width: 38px; text-align: right; }
 .pf-hint { color: #8a8f99; font-size: 11px; display: block; margin-top: 2px; }
+
+/* ── 图库缩略图条（单图 active 选择）── */
+.gallery { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; }
+.thumb {
+  width: 46px; height: 46px; padding: 0; border: 2px solid transparent; border-radius: 6px;
+  overflow: hidden; cursor: pointer; background: #f5f5f5;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb.active { border-color: #1677ff; }
+
+/* ── 批量面板（batch-console）── */
+.bc { padding: 12px 16px; border-top: 1px solid #eef0f3; }
+.bc-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.bc-section { font-size: 12px; color: #8a8f99; margin-bottom: 8px; }
+.bc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+.bc-cell {
+  position: relative; aspect-ratio: 1; padding: 0; border: 2px solid #e5e6eb; border-radius: 6px;
+  overflow: hidden; cursor: pointer; background: #f5f5f5;
+}
+.bc-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bc-cell.active { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,.15); }
+.bc-check {
+  position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #1677ff; color: #fff; font-size: 12px; line-height: 18px; text-align: center;
+}
+.bc-tools { margin-bottom: 8px; }
+.bc-ratios { margin-top: 12px; }
+.bc-ratio-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.bc-ratio {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 1px solid #d9d9d9;
+  border-radius: 6px; font-size: 13px; cursor: pointer; background: #fff;
+}
+.bc-ratio.active { border-color: #1677ff; color: #1677ff; background: rgba(22,119,255,.06); }

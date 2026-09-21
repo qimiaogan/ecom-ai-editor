@@ -1,4 +1,4 @@
-import type { RunToolResp, Tool } from "../types";
+import type { BatchIn, BatchOut, RunToolResp, Tool } from "../types";
 
 const BASE = "/api";
 
@@ -54,4 +54,29 @@ export async function runTool(name: string, imageId: string, params: Record<stri
 
 export function resultUrl(result_id: string) {
   return `${BASE}/export/${result_id}`;
+}
+
+/** 投放尺寸产品常量（非工具专属表单；仅后端支持的 ratio）。 */
+export const DELIVERY_RATIOS = ["1:1", "3:4", "4:5", "9:16", "16:9"];
+
+/** 批量执行：POST /api/batches（@s3 / @s4 / @b3 / @b5 / @b8）。 */
+export async function createBatch(inp: BatchIn): Promise<BatchOut> {
+  return req<BatchOut>("/batches", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(inp),
+  });
+}
+
+export function batchDownloadUrl(zip_id: string) {
+  return `${BASE}/batches/${encodeURIComponent(zip_id)}/download`;
+}
+
+/** 下载 ZIP（fetch 以便捕获 404 过期，@b6 / @b9）。 */
+export async function fetchBatchZip(zip_id: string): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const res = await fetch(`${BASE}/batches/${encodeURIComponent(zip_id)}/download`, { headers });
+  if (!res.ok) throw new Error(`下载失败：${res.status}`);
+  return res.blob();
 }

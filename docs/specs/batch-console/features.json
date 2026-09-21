@@ -1,0 +1,19 @@
+{
+  "feature": "batch-console",
+  "rules": { "one_at_a_time": true, "require_approved_contract": true },
+  "mini_features": [
+    {
+      "id": 1,
+      "name": "batch-console",
+      "scenarios": [
+        "@s1", "@s2", "@s3", "@s4", "@s5", "@s6", "@s7",
+        "@b1", "@b2", "@b3", "@b4", "@b5", "@b6", "@b7", "@b8", "@b9"
+      ],
+      "max_files": 12,
+      "max_loc": 3000,
+      "status": "in_progress",
+      "design_notes": "no pattern — 单端点编排；复用 listTools + ParamField；新增对 POST /api/batches 的调用与 ZIP 下载。",
+      "tests": "frontend 构建通过 + 后端 /api/batches 端到端实测（多图 / 多尺寸 / 空选 / 超量 / 非法 id / 下载过期）"
+    }
+  ]
+}
