@@ -81,19 +81,21 @@ FORCE_MOCK=false DEFAULT_PROVIDER=flux_fill FLUX_API_KEY=xxx docker compose up -
 - `AGENTS.md` — 团队 + 产品简报 + 安全铁律
 - `docs/adr/` — 架构决策记录
 - `docs/specs/<slug>/` — 功能契约（contract.md = Gate 1 审批对象）
-- `docs/00-architecture.md`、`docs/10-infrastructure.md` — 技术总纲 / 部署（待补）
+- `docs/00-architecture.md`、`docs/10-infrastructure.md` — 技术总纲 / 部署（已补 2026-11-30）
 
-## 现状
+## 现状（更新至 2026-11-30）
 
-- [x] 七层 Agent 框架已移植到本仓库（Python/React-Konva 栈）
-- [x] Gate 1 批准并实现：`docs/specs/background-replace/`（换背景，**13 条场景 pytest 全绿**）
-  - `background-select` SAM2 选区 + 笔刷微调（mock 可跑）
-  - `background-fill` Provider 注册表 + inpaint + SSE + 产品像素不变校验 + 失败不静默降级
-  - `seamless-fuse` Poisson 无缝融合 + 前后对比 + PNG 导出
-- [x] 后端骨架：FastAPI + JWT + Provider 抽象 + 内存/MinIO 存储 + SSE
-- [x] 前端编辑器：react-konva 画布 + 选区叠加 + 笔刷 + 对比滑杆 + Agent 坞
-- [x] 部署：docker-compose（backend/frontend/db/redis/minio）
-- [ ] 切真实模型（FLUX Fill / DashScope）端到端调参
-- [ ] 局部改色（recolor）/ 去杂物（remove）/ 抠图（matting）
-- [ ] 批量引擎 + 多尺寸导出 + 打包
-- [ ] 账号云存储 / 订阅计费（变现层）
+- [x] 七层 Agent 框架 + 换背景契约（`docs/specs/background-replace/`，13 条场景）
+- [x] 后端骨架：FastAPI + JWT + Provider 路由（FLUX Fill / 通义万相，代码就绪）+ Poisson 去痕 + SSE 端点
+- [x] 前端：Konva 画布 + 选区/笔刷 + 对比滑杆 + 工具控制台 + 批量面板（7 工具）
+- [x] 批量引擎 + 多尺寸 ZIP（1:1 / 3:4 / 4:5 / 9:16 / 16:9）、背景素材库、日配额、历史审计、文生图（mock）
+- [x] 配额 / owner / 素材元信息落 PG（重启保留，行锁 + 进程锁防超发）
+- [x] 前端适配：文生图无图执行、历史面板、素材元信息、SSE 四步进度、结果图带 JWT 取回
+- [x] 测试：后端 **90 passed**、前端 **15 passed**、脚本 4 passed，逐次记录见 `docs/test-report.md`
+- [x] 真机视觉验证：`scripts/visual_check.mjs`（Chrome CDP 1440×900，console 0 错误），截图见 `docs/evidence/`
+- [ ] 真实模型端到端调参（需 `FORCE_MOCK=false` + Key；文生图真实 provider 未接）
+- [ ] 订阅计费套餐与多档配额
+- [ ] 图层系统 / 撤销重做（参照项目有，本产品未做）
+- [ ] 私有化部署脚本与 compose 真机验收
+
+> 默认 `FORCE_MOCK=true`，离线全链路可跑；真实推理需配置 Key 后切换，失败显式报错、不静默降级。

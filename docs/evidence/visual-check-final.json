@@ -1,0 +1,34 @@
+﻿{
+  "pass": true,
+  "render": {
+    "title": "电商 AI 修图工作台",
+    "rootChildren": 1,
+    "tools": 14,
+    "hasBatchPanel": true,
+    "text": "电商 AI 修图工作台\n上传图片\n上传图片后出现在此，可多选批量\nREGION\n换背景\n保留商品原像素，只重绘背景区域，并做无缝融合与光照匹配。\n局部改色（SKU 多色）\n只改选区色相/饱和度，保留明暗纹理，用于同款多色不重拍。\n去杂物\n消除选区内的物体并补齐背景，边缘做无缝融合。\nRETOUCH\n抠图\n抠出主体，输出透明底或白底图。\n调色\n亮度 / 对比度 / 饱和度 / 色温调整，即时预览。\nDELIVER\n多尺寸交付\n按电商投放比例输出指定尺寸（1:1 / 4:5 / 9:16 等）。\nGENERATE\n文生图 / 营销图\n按文本描述生成商品主图或营销图，无需源图。\n批量面板（多图 × ",
+    "boxes": [
+      {
+        "cls": "app-header",
+        "w": 1440,
+        "h": 52
+      },
+      {
+        "cls": "app-sider",
+        "w": 300,
+        "h": 848
+      },
+      {
+        "cls": "tc-tools",
+        "w": 252,
+        "h": 681
+      },
+      {
+        "cls": "app-content",
+        "w": 1140,
+        "h": 848
+      }
+    ]
+  },
+  "errors": [],
+  "screenshot": "docs/evidence/visual-check-final.png"
+}
