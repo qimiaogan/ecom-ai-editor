@@ -23,7 +23,7 @@ class DashScopeProvider(BaseProvider):
     def _b64(img: Image.Image) -> str:
         buf = io.BytesIO()
         img.save(buf, "PNG")
-        return base64.b64encode(buf.getvalue()).decode()
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
     def fill(self, req: FillRequest) -> FillResult:
         settings = get_settings()
@@ -31,13 +31,14 @@ class DashScopeProvider(BaseProvider):
             raise ProviderError("DASHSCOPE_API_KEY 未配置，无法调用真实模型")
 
         payload = {
-            "model": "wanx-x-paid",
+            "model": "wanx2.1-imageedit",
             "input": {
-                "image": self._b64(req.image),
-                "mask_image": self._b64(req.mask),
+                "function": "description_edit_with_mask",
                 "prompt": req.prompt,
+                "base_image_url": self._b64(req.image),
+                "mask_image_url": self._b64(req.mask),
             },
-            "parameters": {"n": 1, "seed": req.seed} if req.seed is not None else {"n": 1},
+            "parameters": {"n": 1},
         }
         headers = {
             "Authorization": f"Bearer {settings.dashscope_api_key}",

@@ -1,7 +1,7 @@
 # TASKS
 
 ## 进行中（七层流水线）
-- 无（P0–P5 已全部完成，最终验证通过；本地分批 commit，未 push）
+- 无（P0–P5 已完成；真实模型 DashScope 已真机跑通；本轮接口/融合修复待提交）
 
 ## 已完成（2026-11-30 process 批次）
 - [x] `P0 补齐` — 汇总 `docs/test-report.md`、归档真机截图、刷新 README 现状与文档索引
@@ -13,7 +13,8 @@
 - [x] 初代 10 个 mini-feature（tool-console / batch-console / provider-flux / security-hardening / vitest-base / bg-asset-library / usage-quota / session-history / text-to-image / bg-asset-calibration）
 
 ## 排队（下一轮）
-- [ ] 真实模型端到端调参（需 Key；文生图真实 provider 未接）
+- [ ] **SAM2 主体分割接入**（当前自动选区是中心矩形启发式，深色原底残留，达不到全自动白底主图；真机证据 `docs/evidence/live-asset-whitebg-fixed.png`）
+- [ ] 真实模型端到端调参（DashScope 已跑通但 prompt 遵循白底不足；FLUX Fill 未跑；文生图真实 provider 未接）
 - [ ] 订阅计费套餐（多档 quota_daily）
 - [ ] 图层系统 / 撤销重做（参照项目有，本产品未做）
 - [ ] compose 真机部署验收（本轮只验证 compose 配置与本机 dev 服务）

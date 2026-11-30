@@ -9,11 +9,15 @@ cv2 缺失时降级为「直接贴回 + 羽化」，保证链路不中断。
 """
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 from PIL import Image
 
 from app.edits.mask import feather
 from app.edits.pixels import to_rgb
+
+logger = logging.getLogger(__name__)
 
 
 def poisson_blend(
@@ -137,6 +141,19 @@ def deai(
     mask      重绘区域（255）
     """
     fused = poisson_blend(base, generated, mask)
-    fused = match_lighting(fused, base, mask, strength=lighting)
-    fused = match_grain(fused, base, mask, strength=grain)
+    # 光照/颗粒匹配只消除接缝，不得改变整块新背景的色相（电商白底主图）。
+    # 限制在 mask 边缘 8px 过渡带；区域内部保持生成/素材色，原像素区不动。
+    try:
+        from PIL import ImageFilter
+
+        m = mask.convert("L").resize(base.size)
+        inner = m.filter(ImageFilter.MinFilter(17))
+        edge_mask = Image.fromarray(
+            ((np.asarray(m) >= 128) & (np.asarray(inner) < 128)).astype(np.uint8) * 255
+        )
+        if np.any(np.asarray(edge_mask)):
+            fused = match_lighting(fused, base, edge_mask, strength=lighting)
+            fused = match_grain(fused, base, edge_mask, strength=grain)
+    except Exception:
+        logger.debug("边缘匹配降级：直接使用融合结果", exc_info=True)
     return fused

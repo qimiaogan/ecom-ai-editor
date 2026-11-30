@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     flux_endpoint: str = "https://api.bfl.ai/v1/flux-pro-1.0-fill"
     flux_result_endpoint: str = "https://api.bfl.ai/v1/get-result"
     dashscope_endpoint: str = (
-        "https://dashscope.aliyuncs.com/api/v1/services/aigc/image-generation/generation"
+        "https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis"
     )
     dashscope_task_endpoint: str = "https://dashscope.aliyuncs.com/api/v1/tasks"
     provider_timeout: int = 120

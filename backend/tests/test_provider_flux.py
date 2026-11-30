@@ -33,8 +33,9 @@ def real_no_key(monkeypatch):
     monkeypatch.setenv("FORCE_MOCK", "false")
     monkeypatch.setenv("PREMIUM_PROVIDER", "flux_fill")
     monkeypatch.setenv("STANDARD_PROVIDER", "dashscope")
-    monkeypatch.delenv("FLUX_API_KEY", raising=False)
-    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
+    # 显式空值覆盖 .env 中开发者真实填入的 Key，确保“缺 Key”场景可复现。
+    monkeypatch.setenv("FLUX_API_KEY", "")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

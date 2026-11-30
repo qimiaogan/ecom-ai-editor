@@ -28,9 +28,20 @@
 - 结果：`pass=true`、`errors=[]`；header 1440×52、侧栏 300×848、工具区 252×681；截图 `docs/evidence/visual-check-baseline.png`、`docs/evidence/visual-check-p3.png`。
 - 历史背景：此前只看 HTTP 200 漏掉 React TDZ 白屏与 401 竞态，两者已修复并加回归锁（见 `docs/evidence/home-verified-20261130.png`）。
 
+## 真实模型真机验证（2026-11-30，已跑通）
+
+- 配置：`FORCE_MOCK=false`、`PREMIUM_PROVIDER=dashscope`（环境变量覆盖，`.env` 未改），`/health` → `provider=dashscope`。
+- 修复1：DashScope provider 从已下线的 `wanx-x-paid` 升级为 `wanx2.1-imageedit` + `description_edit_with_mask`（`wanx2.1-imageedit` 真机返回 task_id 并产出 1080×1080 图）。回归测试 `tests/test_provider_wanx21.py`。
+- 修复2：`deai()` 的光照/颗粒回匹配原来作用于整块新背景，把白色素材拉回深色（实测角点 `(42,52,73)`）。现限制在 mask 边缘 8px 过渡带；回归测试 `tests/test_background_fusion_color.py` 先红后绿。
+- 真机证据：
+  - prompt 模式（深色影棚原图 + 白底提示词）：`docs/evidence/live-draw-bailian*.png`；模型出图成功，但对“纯白底”遵循度不足，仍为深色影棚。
+  - 素材模式（纯白背景素材）：`docs/evidence/live-asset-whitebg-fixed.png` 四角 `(255,255,255)`，主体像素保留，但中心矩形内的深色底仍保留（SAM2 未部署）。
+  - 笔刷“指哪改哪”：`docs/evidence/live-asset-whitebg-brush.png`；请求体已确认 `strokes` 下发到 `/api/tools/background_replace/run`，白色缺口精确出现在标注位置，控制台 0 错误。
+- 结论：**真机跑通真实模型与指哪改哪链路**；达到“电商白底主图全自动”仍差 SAM2 主体分割（当前启发式保留中心矩形，深色底残留），已登记下一轮。
+
 ## 尚未验证 / 已知限制
 
-- 真实模型（FLUX Fill / DashScope）未实跑：需 `FORCE_MOCK=false` + API Key；文生图真实 provider 未接。
+- 真实模型 FLUX Fill 未实跑（仅 DashScope 实跑）；文生图真实 provider 未接。
 - DB 故障降级为内存配额时，多进程各持一份计数；生产建议 fail-closed 或 Redis 原子计数（P5 记录为部署约束）。
 - 私有化 compose 部署尚未做真机验收。
 - 浏览器点击交互由单测覆盖；CDP 验证覆盖首屏渲染与控制台，不替代人工点击验收。

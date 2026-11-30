@@ -2,6 +2,13 @@
 
 更新时间：2026-11-30
 
+## 真实模型真机跑通（2026-11-30 下午）
+- DashScope provider 从下线模型 `wanx-x-paid` 升级到 `wanx2.1-imageedit` + `description_edit_with_mask`，真机返回 1080×1080 图（证据 `docs/evidence/live-draw-bailian*.png`）。
+- 修复 `deai()` 光照回匹配整块新背景导致白底变深色的缺陷（回归 `tests/test_background_fusion_color.py`，白底角点从 `(42,52,73)` → `(255,255,255)`）。
+- 笔刷“指哪改哪”真机验证：请求体确认 `strokes` 下发，白色缺口精确出现在标注位置，主体像素保留，控制台 0 错误（`docs/evidence/live-asset-whitebg-brush.png`）。
+- 未达标：自动选区为中心矩形启发式（SAM2 未部署），深色原底仍残留在中心区域；prompt 模式对“纯白底”遵循度不足。全自动电商白底主图需接入 SAM2，已登记 TASKS.md 下一轮首位。
+- 验证：后端 pytest 97 passed；前端未改动；临时探测脚本已清理。未 push。
+
 当前里程碑：M3 — 接真实模型（provider-flux 已交付）+ 前端工具控制台 + 批量面板
 
 ## 本次修复（2026-11-30，模式 B / fix 技能）：首页白屏 + 首屏鉴权竞态 401
