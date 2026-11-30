@@ -53,6 +53,8 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
   const [assets, setAssets] = useState<api.BgAsset[]>([]);
   const [assetBusy, setAssetBusy] = useState(false);
 
+  const current = useMemo(() => tools.find((t) => t.name === selected) || null, [tools, selected]);
+
   // @s1 工具清单来自后端
   useEffect(() => {
     api
@@ -75,8 +77,6 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
       .then(setAssets)
       .catch(() => setAssets([]));
   }, [current?.name]);
-
-  const current = useMemo(() => tools.find((t) => t.name === selected) || null, [tools, selected]);
 
   // @s7 切换工具时按后端 default 重建表单初值
   useEffect(() => {

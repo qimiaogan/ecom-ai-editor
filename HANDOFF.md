@@ -1,8 +1,14 @@
 # HANDOFF
 
-更新时间：2026-09-21
+更新时间：2026-11-30
 
 当前里程碑：M3 — 接真实模型（provider-flux 已交付）+ 前端工具控制台 + 批量面板
+
+## 本次修复（2026-11-30，模式 B / fix 技能）：首页白屏 + 首屏鉴权竞态 401
+- 根因1（白屏）：`ToolConsole.tsx` 的素材 useEffect 依赖 `current?.name`，但 `current` 用 `const` 声明在其后，首帧触发 TDZ `Cannot access 'current' before initialization`，React 整棵树渲染失败，`#root` 为空；HTTP 200 与 Vite 模块 200 均不能发现，靠真机浏览器控制台抓到。
+- 根因2（401）：`App.tsx` 启动异步登录与子面板 `listTools()` 并发，token 写入前已发请求 → 401「工具清单加载失败」。改为 `authReady` 后再挂载面板。
+- 回归锁：`frontend/src/components/ToolConsole.test.tsx`（首屏不抛错）、`frontend/src/App.test.tsx`（登录前不请求工具清单），先红后绿，永久保留。
+- 验证：CDP 真机 Chrome 1440×900 无痕配置，渲染出 7 工具 + 批量面板，`getBoundingClientRect` 正常（header 1440×52、sider 300×848、tc-tools 252×681），控制台仅剩浏览器默认 `/favicon.ico` 404（`index.html` 未声明图标，非功能错误）；`npm test` 5 passed、`npm run build` 通过。
 
 ## 这次做了什么（batch-console，纯前端，含边界情况）
 

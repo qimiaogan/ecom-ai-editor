@@ -12,6 +12,7 @@ export default function App() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [resultId, setResultId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const notify = useCallback((m: string) => {
@@ -21,8 +22,14 @@ export default function App() {
 
   // 启动时用演示账号自动登录（本地开发；生产改为正式登录页）
   useEffect(() => {
-    if (localStorage.getItem("token")) return;
-    api.login("demo", "demo1234").catch(() => notify("自动登录失败，请检查后端"));
+    if (localStorage.getItem("token")) {
+      setAuthReady(true);
+      return;
+    }
+    api
+      .login("demo", "demo1234")
+      .catch(() => notify("自动登录失败，请检查后端"))
+      .finally(() => setAuthReady(true));
   }, [notify]);
 
   const onUpload = useCallback(
@@ -76,8 +83,12 @@ export default function App() {
             ))}
           </div>
 
-          <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={setResultId} />
-          <BatchConsole images={images} />
+          {authReady && (
+            <>
+              <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={setResultId} />
+              <BatchConsole images={images} />
+            </>
+          )}
         </aside>
 
         <main className="app-content">

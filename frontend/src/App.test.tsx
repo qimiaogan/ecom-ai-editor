@@ -1,0 +1,49 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor, act } from "@testing-library/react";
+import App from "./App";
+
+// 首屏竞态回归：登录写入 token 前不得发起需要鉴权的工具清单请求。
+vi.mock("./api/client", () => ({
+  login: vi.fn(),
+  listTools: vi.fn(),
+  listBgAssets: vi.fn(async () => []),
+  uploadBgAsset: vi.fn(),
+  deleteBgAsset: vi.fn(),
+  runTool: vi.fn(),
+  createBatch: vi.fn(),
+  fetchBatchZip: vi.fn(),
+  resultUrl: vi.fn(() => ""),
+  DELIVERY_RATIOS: ["1:1"],
+}));
+
+import * as api from "./api/client";
+
+const login = api.login as unknown as ReturnType<typeof vi.fn>;
+const listTools = api.listTools as unknown as ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  listTools.mockResolvedValue([]);
+});
+
+describe("App 首屏鉴权顺序（401 回归）", () => {
+  it("登录完成前不调用工具清单，登录后再加载", async () => {
+    let resolveLogin!: () => void;
+    login.mockReturnValue(
+      new Promise((resolve) => {
+        resolveLogin = () => resolve({ access_token: "token-1", token_type: "bearer" });
+      })
+    );
+
+    render(<App />);
+    await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
+    expect(listTools).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveLogin();
+    });
+    await waitFor(() => expect(listTools).toHaveBeenCalled());
+    expect(screen.getByText(/批量面板/)).toBeTruthy();
+  });
+});
