@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -54,8 +54,18 @@ class Settings(BaseSettings):
     # 用量配额（usage-quota）：免费层每日工具执行上限（A04 滥用防护，订阅计费基座）
     quota_daily: int = 100
 
+    # 主体分割（sam-segmentation）：auto=尝试 rembg/SAM 失败回退；rembg=严格；corner=强制启发式
+    matting_provider: str = "auto"  # auto | rembg | corner
+
     # 生产部署时设为逗号分隔的前端域名；dev 默认 * 便于本机联调。
     cors_origins: str = "*"
+
+    @field_validator("matting_provider")
+    @classmethod
+    def _validate_matting_provider(cls, v: str) -> str:
+        if v not in {"auto", "rembg", "corner"}:
+            raise ValueError("matting_provider 必须是 auto / rembg / corner")
+        return v
 
     @model_validator(mode="after")
     def _prod_guard(self):

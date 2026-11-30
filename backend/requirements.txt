@@ -25,6 +25,7 @@ bcrypt==3.2.2  # passlib 1.7.4 与 bcrypt 4.x 不兼容，必须锁 <4
 pillow==10.4.0
 numpy==1.26.4
 opencv-python-headless==4.10.0.84  # seamlessClone / Poisson 融合（lazy）
+rembg==2.0.57  # SAM/u2net 主体分割（lazy；onnxruntime 已在环境）
 
 # --- test ---
 pytest==8.3.2

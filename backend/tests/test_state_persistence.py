@@ -43,12 +43,15 @@ def _upload(client: TestClient, user: str) -> str:
 def pg_store(tmp_path, monkeypatch, request):
     """切到临时 SQLite 并重新导入 store（清空内存 = 模拟进程重启）。"""
     url = f"sqlite:///{tmp_path / 'state.sqlite3'}"
+    db._get_engine().dispose()  # 切库前释放常规测试库句柄
     monkeypatch.setenv("DATABASE_URL", url)
     get_settings.cache_clear()
     db.init_db()
     fresh = importlib.reload(store)
 
     def _restore() -> None:
+        # 换 URL 前先释放旧 engine，否则旧 SQLite 文件句柄悬挂（Windows 下删不掉临时库）
+        db._get_engine().dispose()
         # 先恢复 URL 再清配置缓存，最后把 store 内存镜像切回常规测试库，避免污染后续模块
         os.environ["DATABASE_URL"] = _OLD_DATABASE_URL
         get_settings.cache_clear()

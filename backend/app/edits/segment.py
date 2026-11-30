@@ -1,30 +1,62 @@
-"""主体分割 / 选区生成（自研封装）。
+"""主体分割 / 选区生成。
 
-真实模式调用 SAM2（点选 / 框选 / 自动），无模型时降级为启发式前景估计，
-保证离线链路可跑通。统一返回归一化 mask（255=可重绘）。
+auto 模式优先用 rembg 的真实主体分割（自动）与 SAM 点选；
+模型不可用或强制 corner 时回退中心矩形/圆形启发式（离线可跑）。
 """
 from __future__ import annotations
 
+import hashlib
 import logging
+from collections import OrderedDict
+from threading import Lock
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
+
+from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+_CACHE_LIMIT = 4
+_lock = Lock()
+_embeddings: OrderedDict[str, object] = OrderedDict()
+_sam = None
+_sam_failed = False
+_rembg_sess = None
+_rembg_failed = False
+
 
 def auto_background_mask(img: Image.Image) -> Image.Image:
-    """自动估计背景区域（含主体外的整片区域）。
+    """自动背景选区：255=可重绘背景，主体内部 0。"""
+    mode = get_settings().matting_provider
+    if mode != "corner":
+        try:
+            return _sam_auto(img)
+        except Exception as e:
+            if mode == "rembg":
+                raise
+            logger.debug("rembg 自动分割不可用，回退启发式：%s", e)
+    return _corner_background(img)
 
-    真实实现：SAM2 自动掩码 + 取面积最大的背景连通域。
-    降级实现：以画面中心矩形为主体，其余为背景（仅供离线/测试）。
-    """
+
+def point_mask(img: Image.Image, points: list[tuple[int, int, int]]) -> Image.Image:
+    """点选生成 mask。points = [(x, y, label)]，label: 1=前景(保留) 0=背景(重绘)。"""
+    if not points:
+        return Image.new("L", img.size, 0)
+    mode = get_settings().matting_provider
+    if mode != "corner":
+        try:
+            return _sam_point_mask(img, points)
+        except Exception as e:
+            if mode == "rembg":
+                raise
+            logger.debug("SAM 点选不可用，回退圆形近似：%s", e)
+    return _corner_points(img, points)
+
+
+def _corner_background(img: Image.Image) -> Image.Image:
+    """降级实现：中心矩形为主体，其余为背景（仅供离线/测试）。"""
     w, h = img.size
-    try:
-        return _sam_auto(img)
-    except Exception as e:  # 模型不可用
-        logger.debug("SAM2 不可用，使用启发式选区：%s", e)
-
     m = np.full((h, w), 255, dtype=np.uint8)
     x0, y0 = int(w * 0.18), int(h * 0.12)
     x1, y1 = int(w * 0.82), int(h * 0.96)
@@ -32,27 +64,143 @@ def auto_background_mask(img: Image.Image) -> Image.Image:
     return Image.fromarray(m, "L")
 
 
-def point_mask(img: Image.Image, points: list[tuple[int, int, int]]) -> Image.Image:
-    """点选生成 mask。points = [(x, y, label)]，label: 1=前景(保留) 0=背景(重绘)。"""
-    try:
-        return _sam_points(img, points)
-    except Exception as e:
-        logger.debug("SAM2 点选不可用，使用圆形近似：%s", e)
-
+def _corner_points(img: Image.Image, points: list[tuple[int, int, int]]) -> Image.Image:
     w, h = img.size
     m = np.zeros((h, w), dtype=np.uint8)
-    yy, xx = np.mgrid[0:h, 0:w]
+    draw = ImageDraw.Draw(m)
+    r = max(16, int(min(w, h) * 0.12))
     for x, y, label in points:
-        r = min(w, h) * 0.12
-        circle = ((xx - x) ** 2 + (yy - y) ** 2) <= r**2
-        m[circle] = 0 if label == 1 else 255
-    return Image.fromarray(m, "L")
+        value = 0 if label == 1 else 255
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=value)
+    return m
+
+
+def _rembg_session():
+    global _rembg_sess, _rembg_failed
+    with _lock:
+        if _rembg_failed:
+            raise ConnectionError("rembg 模型加载失败（本次进程不再重试）")
+        if _rembg_sess is None:
+            from rembg import new_session
+
+            try:
+                _rembg_sess = new_session("u2net")
+            except Exception:
+                _rembg_failed = True  # 避免每个请求都持锁重试模型下载
+                raise
+        return _rembg_sess
+
+
+def _rembg_alpha(img: Image.Image) -> Image.Image:
+    """rembg u2net 去除背景，返回主体 alpha（0=背景，255=主体）。"""
+    import rembg
+
+    out = rembg.remove(img.convert("RGBA"), session=_rembg_session(), alpha_matting=False)
+    return out.getchannel("A")
 
 
 def _sam_auto(img: Image.Image) -> Image.Image:
-    """真实 SAM2 调用占位：部署时在此接入 sam2 自动掩码生成器。"""
-    raise NotImplementedError("SAM2 未部署")
+    alpha = np.asarray(_rembg_alpha(img))
+    return Image.fromarray(np.where(alpha >= 128, 0, 255).astype(np.uint8), "L")
 
 
-def _sam_points(img: Image.Image, points: list[tuple[int, int, int]]) -> Image.Image:
-    raise NotImplementedError("SAM2 未部署")
+def _sam_session():
+    global _sam, _sam_failed
+    with _lock:
+        if _sam_failed:
+            raise ConnectionError("SAM 模型加载失败（本次进程不再重试）")
+        if _sam is None:
+            from rembg.session_factory import new_session
+
+            try:
+                _sam = new_session("sam", sam_quant=True)
+            except Exception:
+                _sam_failed = True  # 避免每个请求都卡在模型下载
+                raise
+        return _sam
+
+
+def _sam_embedding(img: Image.Image) -> dict:
+    """按图像字节哈希缓存 encoder 结果，同一图点选不重复编码。"""
+    raw = img.convert("RGB").tobytes()
+    key = hashlib.sha256(raw).hexdigest()
+    with _lock:
+        cached = _embeddings.get(key)
+        if cached is not None:
+            _embeddings.move_to_end(key)
+            return cached
+
+    embedding = _encode(img, _sam_session())
+    with _lock:
+        _embeddings[key] = embedding
+        _embeddings.move_to_end(key)
+        while len(_embeddings) > _CACHE_LIMIT:
+            _embeddings.popitem(last=False)
+    return embedding
+
+
+def _encode(source: Image.Image, session) -> dict:
+    """对齐 rembg 2.0.57 SamSession.predict 的 encoder 预处理。"""
+    import cv2
+    import numpy as np
+
+    input_size = (684, 1024)
+    cv_image = np.array(source.convert("RGB"))
+    original_size = cv_image.shape[:2]
+    scale = min(input_size[1] / cv_image.shape[1], input_size[0] / cv_image.shape[0])
+    transform = np.array([[scale, 0, 0], [0, scale, 0], [0, 0, 1]])
+    warped = cv2.warpAffine(cv_image, transform[:2], (input_size[1], input_size[0]))
+    name = session.encoder.get_inputs()[0].name
+    embedding = session.encoder.run(None, {name: warped.astype(np.float32)})[0]
+    return {
+        "image_embedding": embedding,
+        "original_size": original_size,
+        "transform_matrix": transform,
+        "input_size": input_size,
+    }
+
+
+def _sam_decode(embedding: dict, points: list[tuple[int, int, int]]) -> Image.Image:
+    """对齐 rembg 2.0.57 SamSession.predict 的 decoder 接线。"""
+    import numpy as np
+    from rembg.sessions.sam import apply_coords, get_input_points, transform_masks
+
+    input_size = embedding["input_size"]
+    transform = embedding["transform_matrix"]
+    # get_input_points 需要 dict prompt；坐标保持原始像素（rembg 内部按 input_size 缩放）。
+    prompt = [
+        {"type": "point", "label": int(label), "data": [int(x), int(y)]}
+        for x, y, label in points
+    ]
+    input_points, input_labels = get_input_points(prompt)
+    onnx_coord = np.concatenate([input_points, np.array([[0.0, 0.0]])], axis=0)[None, :, :]
+    onnx_label = np.concatenate([input_labels, np.array([-1])], axis=0)[None, :].astype(np.float32)
+    onnx_coord = apply_coords(onnx_coord, input_size, 1024).astype(np.float32)
+    onnx_coord = np.concatenate(
+        [onnx_coord, np.ones((1, onnx_coord.shape[1], 1), dtype=np.float32)], axis=2
+    )
+    onnx_coord = np.matmul(onnx_coord, transform.T)[:, :, :2].astype(np.float32)
+    session = _sam_session()
+    masks, _, _ = session.decoder.run(
+        None,
+        {
+            "image_embeddings": embedding["image_embedding"],
+            "point_coords": onnx_coord,
+            "point_labels": onnx_label,
+            "mask_input": np.zeros((1, 1, 256, 256), dtype=np.float32),
+            "has_mask_input": np.zeros(1, dtype=np.float32),
+            "orig_im_size": np.array(input_size, dtype=np.float32),
+        },
+    )
+    masks = transform_masks(masks, embedding["original_size"], np.linalg.inv(transform))
+    packed = np.zeros((masks.shape[2], masks.shape[3]), dtype=np.uint8)
+    for item in masks[0]:
+        packed[item > 0.0] = 255
+    return Image.fromarray(packed, mode="L")
+
+
+def _sam_point_mask(img: Image.Image, points: list[tuple[int, int, int]]) -> Image.Image:
+    subject = np.asarray(_sam_decode(_sam_embedding(img), points))
+    # label=1：保留主体 → 主体内 0；label=0：重绘该点 → 主体内 255
+    inside, outside = (0, 255) if points[0][2] == 1 else (255, 0)
+    return Image.fromarray(np.where(subject >= 128, inside, outside).astype(np.uint8), "L")
