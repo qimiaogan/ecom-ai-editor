@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import io
+import json
 import logging
 import threading
 import time
@@ -53,6 +54,18 @@ def _load_state_from_db() -> None:
                 m.AssetMeta.asset_id, m.AssetMeta.filename, m.AssetMeta.content_type,
             ):
                 _ASSET_META[aid] = {"filename": filename, "content_type": content_type}
+            # 编辑历史：按 id 升序（=写入顺序）回放，每人只留最近 _HISTORY_LIMIT 条
+            for user, ts, tool, image_id, result_id, raw_meta in s.query(
+                m.EditHistory.user, m.EditHistory.ts, m.EditHistory.tool,
+                m.EditHistory.image_id, m.EditHistory.result_id, m.EditHistory.meta,
+            ).order_by(m.EditHistory.id):
+                _HISTORY.setdefault(user, []).append({
+                    "ts": ts, "tool": tool, "image_id": image_id,
+                    "result_id": result_id, "meta": _loads_meta(raw_meta),
+                })
+            for user, items in _HISTORY.items():
+                if len(items) > _HISTORY_LIMIT:
+                    del items[:-_HISTORY_LIMIT]
     except Exception as e:  # DB 不可用 → 内存降级
         logger.debug("持久化状态不可用，使用内存镜像：%s", e)
 
@@ -339,17 +352,51 @@ def consume_quota(user: str, n: int = 1) -> bool:
 
 # ---------- 编辑历史 / 审计（session-history-audit） ----------
 _HISTORY: dict[str, list[dict]] = {}  # user -> [{ts, tool, image_id, result_id, meta}]
+_HISTORY_LIMIT = 200  # 每人内存镜像上限（DB 保留全量）
+
+
+def _loads_meta(raw: str | None) -> dict:
+    """meta 列是 JSON 字符串；脏数据不阻断启动。"""
+    if not raw:
+        return {}
+    try:
+        loaded = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    return loaded if isinstance(loaded, dict) else {}
+
+
+def _persist_history(user: str, entry: dict) -> None:
+    """编辑历史写穿到 DB；失败只记日志（内存镜像仍可用）。"""
+    try:
+        m = _models()
+        with _db.session_scope() as s:
+            s.add(m.EditHistory(
+                user=user,
+                ts=entry["ts"],
+                tool=entry["tool"],
+                image_id=entry["image_id"],
+                result_id=entry["result_id"],
+                meta=json.dumps(entry["meta"], ensure_ascii=False),
+            ))
+    except Exception as e:
+        logger.warning("编辑历史持久化失败，仅保留内存：%s", e)
 
 
 def log_edit(user: str, tool: str, image_id: str, result_id: str, meta: dict | None = None) -> None:
-    """记录一次编辑操作（审计 + 撤销重做基线）。"""
-    _HISTORY.setdefault(user, []).append({
+    """记录一次编辑操作（审计 + 撤销重做基线）：先落内存，再写穿 DB。"""
+    entry = {
         "ts": time.time(),
         "tool": tool,
         "image_id": image_id,
         "result_id": result_id,
         "meta": meta or {},
-    })
+    }
+    items = _HISTORY.setdefault(user, [])
+    items.append(entry)
+    if len(items) > _HISTORY_LIMIT:
+        del items[:-_HISTORY_LIMIT]
+    _persist_history(user, entry)
 
 
 def list_history(user: str, limit: int = 50) -> list[dict]:

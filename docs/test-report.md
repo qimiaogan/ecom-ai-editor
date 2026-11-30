@@ -19,6 +19,7 @@
 | 2026-11-30 | P3 前端适配 | vitest **15 passed**，build 22 modules | `docs/specs/frontend-adaptation/progress.md` |
 | 2026-11-30 | judge/security 整改（IDOR / SSE 配额 / 真并发） | pytest **90 passed**，vitest **15 passed** | `backend/tests/test_export_authz.py`、`test_edit_quota.py`、`test_state_persistence.py` |
 | 2026-11-30 | sam-segmentation（rembg u2net + SAM 点选接线） | pytest **110 passed**（SAM 专项 13） | `docs/specs/sam-segmentation/progress/sam-segmentation.judge-r2.md` |
+| 2026-11-30 | history-persistence（编辑历史落 PG） | pytest **111 passed**（含 `test_s5_history_survives_restart`） | `backend/tests/test_state_persistence.py` |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 

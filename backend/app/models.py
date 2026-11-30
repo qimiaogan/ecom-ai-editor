@@ -1,7 +1,7 @@
-"""ORM 模型：项目/任务 + 持久化状态（owner / quota / asset_meta）。"""
+"""ORM 模型：项目/任务 + 持久化状态（owner / quota / asset_meta / edit_history）。"""
 from __future__ import annotations
 
-from sqlalchemy import Column, DateTime, Integer, String, Text, func
+from sqlalchemy import Column, DateTime, Float, Integer, String, Text, func
 
 from app.core.db import Base
 
@@ -46,6 +46,20 @@ class QuotaUsage(Base):
     day = Column(String(10), primary_key=True, index=True)
     count = Column(Integer, nullable=False, default=0)
     daily_limit = Column(Integer, nullable=False, default=0)
+
+
+class EditHistory(Base):
+    """编辑历史（审计 + 撤销重做基线）：按写入顺序追加，重启后回放。"""
+
+    __tablename__ = "edit_history"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user = Column(String(64), nullable=False, index=True)
+    ts = Column(Float, nullable=False)
+    tool = Column(String(64), nullable=False)
+    image_id = Column(String(64), nullable=False)
+    result_id = Column(String(64), nullable=False, index=True)
+    meta = Column(Text, nullable=True)  # JSON 字符串
 
 
 class AssetMeta(Base):

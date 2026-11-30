@@ -60,6 +60,7 @@ def pg_store(tmp_path, monkeypatch, request):
         # reload 会按当时的 quota_daily 回放历史行；清空镜像，让后续既有用例从 0 起算
         restored._QUOTA.clear()
         restored._QUOTA_FRESH.clear()
+        restored._HISTORY.clear()
 
     request.addfinalizer(_restore)
     return fresh
@@ -149,6 +150,25 @@ def test_b1_batch_429_semantics_unchanged(pg_store, client, monkeypatch):
     assert r2.status_code == 429  # @b1
     assert "配额" in r2.json()["detail"]
     assert importlib.reload(store).remaining_quota(user) == 0  # 超额状态也落库
+
+
+# ---------- @s5 编辑历史跨重启 ----------
+def test_s5_history_survives_restart(pg_store):
+    """编辑历史写穿 DB：重启（内存清空）后仍能列出，且顺序为最新在前。"""
+    user = "u_state_s5"
+    pg_store.log_edit(user, "background_replace", "img-s5", "res-s5", {"prompt": "纯白背景"})
+    pg_store.log_edit(user, "adjust", "img-s5", "res-s5-2", {"brightness": 1.1})
+
+    restarted = importlib.reload(store)
+    items = restarted.list_history(user)
+    assert [i["tool"] for i in items] == ["adjust", "background_replace"]
+    assert items[0]["meta"] == {"brightness": 1.1}
+    assert items[1]["image_id"] == "img-s5" and items[1]["result_id"] == "res-s5"
+
+    with db.session_scope() as s:
+        rows = s.execute(text("SELECT user, tool, result_id FROM edit_history ORDER BY id")).all()
+    assert [r[0] for r in rows] == [user, user]  # 确实落库（不只是内存）
+    assert [r[1] for r in rows] == ["background_replace", "adjust"]
 
 
 # ---------- @b2 DB 不可用时降级内存 ----------

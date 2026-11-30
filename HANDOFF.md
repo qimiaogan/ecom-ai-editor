@@ -11,6 +11,12 @@
 - 验证：后端 pytest **110 passed**（SAM 专项 13 passed：`test_sam_segmentation.py` 11 + `test_sam_wiring.py` 1，含不 mock rembg 内部函数的接线测试）；前端未改动。
 - 未达标（已登记 TASKS.md）：SAM 点选**真机**未验证——本机从 GitHub 下载 `sam_quant`（109MB）超时，`_sam_session` 抛 ConnectionError，点选降级圆形近似；深色商品贴深色原底时 u2net 判为一体，中心残留背景色。**不声称全自动白底主图已达标。**
 
+## history-persistence（2026-11-30 晚，随后提交）
+- `app/models.py` 新增 `EditHistory`（id 自增 / user / ts / tool / image_id / result_id / meta JSON）。
+- `app/core/store.py`：`log_edit` 改「内存 + 写穿 DB」（失败仅 warning，不阻断编辑）；`_load_state_from_db` 按 `id` 升序回放，每人内存镜像截断 200 条；`_loads_meta` 容错脏 JSON。
+- 测试：`test_state_persistence.py::test_s5_history_survives_restart`（先红后绿）断言 `reload(store)` 后 `list_history` 仍可取且最新在前，并直接查 `edit_history` 表确认落库。
+- 未做（已登记 TASKS.md）：`edit_history` 无保留策略/TTL；owner 严格模式与旧数据回填。
+
 ## 真实模型真机跑通（2026-11-30 下午）
 - DashScope provider 从下线模型 `wanx-x-paid` 升级到 `wanx2.1-imageedit` + `description_edit_with_mask`，真机返回 1080×1080 图（证据 `docs/evidence/live-draw-bailian*.png`）。
 - 修复 `deai()` 光照回匹配整块新背景导致白底变深色的缺陷（回归 `tests/test_background_fusion_color.py`，白底角点从 `(42,52,73)` → `(255,255,255)`）。
