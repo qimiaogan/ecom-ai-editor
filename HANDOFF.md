@@ -10,6 +10,16 @@
 - 回归锁：`frontend/src/components/ToolConsole.test.tsx`（首屏不抛错）、`frontend/src/App.test.tsx`（登录前不请求工具清单），先红后绿，永久保留。
 - 验证：CDP 真机 Chrome 1440×900 无痕配置，渲染出 7 工具 + 批量面板，`getBoundingClientRect` 正常（header 1440×52、sider 300×848、tc-tools 252×681），控制台仅剩浏览器默认 `/favicon.ico` 404（`index.html` 未声明图标，非功能错误）；`npm test` 5 passed、`npm run build` 通过。
 
+## 本轮 process（P0–P5，2026-11-30，用户审核授权后执行）
+- P0 补齐：`docs/test-report.md` 汇总历史测试记录、真机截图归档 `docs/evidence/`、README 现状与文档索引刷新。
+- P1：`scripts/verify_provider.py`（脱敏、不联网、缺 Key 退出 2）+ 4 例 pytest；无 Key 状态标 NOT RUN，不声称实跑。
+- P2：`resource_owner` / `quota_usage` / `asset_meta` 三表落 PG，写穿 + 启动回放；`FOR UPDATE` 行锁 + `_QUOTA_LOCK` 进程锁；8 线程并发测试 + 行锁静态守卫。
+- P3：文生图无图执行、HistoryPanel、素材元信息、SSE 四步进度（fetch + ReadableStream + JWT）、结果图统一 blob URL（消除无 Authorization 的 401）。
+- 安全整改：导出端点补 owner 校验（IDOR → 统一 404）；换背景同步与 SSE 均补 `consume_quota` + `log_edit`；prod 配额故障 fail-closed、默认 SECRET_KEY 拒绝启动、CORS 可配。
+- P5：compose 资源上限与必填密钥、`scripts/deploy.ps1`、`docs/00-architecture.md`、`docs/10-infrastructure.md`、可复用真机视觉脚本 `scripts/visual_check.mjs` + PowerShell 包装。
+- judge/security 整改项（IDOR、SSE 配额旁路、P2 假并发、P3 无证据冒烟声明、P0 文档失真）全部修复，progress 已同步。
+- 最终验证：后端 pytest **94 passed**、前端 vitest **15 passed**、脚本 pytest **4 passed**、`npm run build` 通过；真机 CDP `pass=true` / `errors=[]`，证据 `docs/evidence/visual-check-final.{json,png}`。未 push。
+
 ## 这次做了什么（batch-console，纯前端，含边界情况）
 
 按七层流程完成 `batch-console` mini-feature（**Gate 1 已批准**，judge 16 条场景 @s1–@s7 + @b1–@b9 全过）：
