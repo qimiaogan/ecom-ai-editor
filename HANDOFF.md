@@ -2,6 +2,15 @@
 
 更新时间：2026-11-30
 
+## sam-segmentation（2026-11-30 晚，分支 `feature/sam-segmentation`，本地 commit 未 push）
+- 自动选区：`edits/segment.py` 接 rembg 2.0.57 `u2net` 真实主体分割（`_rembg_alpha` → `_sam_auto`），`matting_provider=auto|rembg|corner` 白名单（`config.py` `field_validator`，非法值启动即失败）。真机证据：mask coverage 0.463、四角 `(255,255,255)`（`docs/evidence/live-sam-whitebg.png`）。
+- 点选：`_encode`/`_sam_decode` 按 rembg `SamSession.predict` 真实接线重写（`cv2.warpAffine` 缩放到 684×1024、`get_input_points` dict prompt、`transform_masks` 还原原图），不再引用不存在的 `rembg.sessions.sam.warp_affine`。
+- 可用性防御：`_sam_failed` / `_rembg_failed` 失败标志缓存（模型下载超时时不反复持锁重试）；`_rembg_session` 缓存变量改名 `_rembg_sess`（原与函数同名导致缓存永不生效）。
+- 契约：`docs/specs/sam-segmentation/contract.md` 补 @b4–@b7 + Design notes；judge r2 复审闭环 B1–B4（`progress/sam-segmentation.judge-r2.md`）。
+- 测试库隔离：`tests/conftest.py` 改为每次运行独立临时 SQLite（`pytest_sessionfinish` 里 dispose engine 后删目录），修掉 `hist_*` 配额跨运行累积导致的 `test_b1_limit_truncates` 假失败；`test_state_persistence.py` 切库前后 dispose 旧 engine，避免 Windows 句柄锁住临时库。
+- 验证：后端 pytest **110 passed**（SAM 专项 13 passed：`test_sam_segmentation.py` 11 + `test_sam_wiring.py` 1，含不 mock rembg 内部函数的接线测试）；前端未改动。
+- 未达标（已登记 TASKS.md）：SAM 点选**真机**未验证——本机从 GitHub 下载 `sam_quant`（109MB）超时，`_sam_session` 抛 ConnectionError，点选降级圆形近似；深色商品贴深色原底时 u2net 判为一体，中心残留背景色。**不声称全自动白底主图已达标。**
+
 ## 真实模型真机跑通（2026-11-30 下午）
 - DashScope provider 从下线模型 `wanx-x-paid` 升级到 `wanx2.1-imageedit` + `description_edit_with_mask`，真机返回 1080×1080 图（证据 `docs/evidence/live-draw-bailian*.png`）。
 - 修复 `deai()` 光照回匹配整块新背景导致白底变深色的缺陷（回归 `tests/test_background_fusion_color.py`，白底角点从 `(42,52,73)` → `(255,255,255)`）。
@@ -106,16 +115,16 @@
 - `bg-asset-calibration` 素材校准 — `store` 素材元信息 `_ASSET_META` 持久化 + `background_replace` 素材模式 `blend` 回混校准 + cover 固化；5 测试（@s1–@s3/@b1–@b2）
 
 ## 现在的状态
-- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），**7 工具**（含 text_to_image），**79 测试全绿**
+- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），**7 工具**（含 text_to_image），**110 测试全绿**（`cd backend && python -m pytest -q`）
 - 前端 `npm run build` 通过（21 modules）；`http://127.0.0.1:5173` 启动即工具控制台 + 批量面板
 - 前端单测基座就绪：`npm test`（vitest）实跑 **3 passed**（`BatchConsole` 守卫 @s2/@s3/@b1/@b2/@s4）
 - 端到端已验证：上传 / 单图执行 / 导出 PNG / **多图批量×多尺寸 ZIP（4 PNG 入包）/ 失败与过期显式报错**
 
 ## 下一步（下次会话从这里开始）
-1. 真实模型接入验证（FORCE_MOCK=false + 配 Key 实跑 FLUX/DashScope；文生图真实 provider 仍待接入）
-2. 配额落库（PG 持久化，替代内存 `_QUOTA`）+ 订阅/计费套餐（多档 quota_daily）
-3. 前端适配：文生图「无图运行」UI + 历史面板（撤销重做）+ 素材库元信息展示
-4. 私有化部署脚本 + 文档补全
+1. SAM 点选真机验证（需可下载 `sam_quant` 权重的网络）：跑 `segment.point_mask` 真机回归，补 `docs/evidence/live-sam-*.png`
+2. 自动白底主图收尾：u2net 已生效但深色商品贴深色底时中心残留，需 prompt 增强或 SAM 点选兜底
+3. 真实模型端到端调参（FLUX Fill 未跑；文生图真实 provider 未接）
+4. 订阅计费套餐（多档 quota_daily）+ 编辑历史落 PG（当前进程内存）
 
 ## 不许碰
 - `E:\project\ai-picture-editor` 原仓库（仅参考，不改动）
