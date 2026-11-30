@@ -1,6 +1,7 @@
 """存储客户端：PG(SQLAlchemy) / Redis / MinIO。
 
 全部惰性初始化：mock 模式 / 测试下即使连不上也不影响 import 与核心链路。
+SQLAlchemy engine 按当前 DATABASE_URL 惰性（重）建，便于测试切到临时 SQLite。
 """
 from __future__ import annotations
 
@@ -12,17 +13,38 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from app.core.config import get_settings
 
 _settings = get_settings()
-_engine = create_engine(_settings.database_url, future=True, pool_pre_ping=True)
-_SessionLocal = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False)
+_engine = None
+_engine_url = ""
+_SessionLocal = None
 
 
 class Base(DeclarativeBase):
     pass
 
 
+def _get_engine():
+    """按当前配置获取 engine；URL 变化（如测试注入）时自动重建。"""
+    global _engine, _engine_url, _SessionLocal
+    url = get_settings().database_url
+    if _engine is None or url != _engine_url:
+        kwargs = {"future": True, "pool_pre_ping": True}
+        if url.startswith("sqlite:"):
+            # FastAPI 同步路由跑在线程池；允许连接跨线程复用
+            kwargs["connect_args"] = {"check_same_thread": False}
+        _engine = create_engine(url, **kwargs)
+        _SessionLocal = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False)
+        _engine_url = url
+    return _engine
+
+
+def _get_session_factory():
+    _get_engine()  # 确保 URL 变化后 factory 已重建
+    return _SessionLocal
+
+
 @contextmanager
 def session_scope():
-    session = _SessionLocal()
+    session = _get_session_factory()()
     try:
         yield session
         session.commit()
@@ -34,9 +56,9 @@ def session_scope():
 
 
 def init_db() -> None:
-    # 项目/任务等业务表在此 create_all（M0 仅建表占位）
+    # 项目/任务/持久化状态等业务表统一在此 create_all
     import app.models  # noqa: F401 触发表注册
-    Base.metadata.create_all(_engine)
+    Base.metadata.create_all(_get_engine())
 
 
 # ---- Redis / MinIO：lazy，连接失败仅在使用时报错 ----

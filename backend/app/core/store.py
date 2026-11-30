@@ -1,21 +1,24 @@
-"""图片存储层：优先共用中间件栈 MinIO（D:\\infra），不可用时降级内存。
+"""图片存储层：MinIO 存字节；PostgreSQL 存 owner / quota / asset_meta。
 
 设计要点
 - 所有读写走统一入口 put_bytes / get_bytes / put_image / get_image。
-- MinIO 为唯一持久源；内存仅作二级缓存 + 离线降级（mock / CI）。
+- MinIO 为字节的唯一持久源；内存仅作二级缓存 + 离线降级（mock / CI）。
+- 归属、配额、素材元信息写穿到 DB；进程启动时把 DB 状态灌回内存镜像。
+- DB 不可用时只记日志并降级内存，不阻断离线链路；测试环境必须断言 DB 落库。
 - 桶不存在时自动创建（业务初始化由本项目负责，共用栈不预建桶）。
-- 连接失败不抛异常，记录后降级，保证离线链路仍可跑。
 """
 from __future__ import annotations
 
 import io
 import logging
+import threading
 import time
 from datetime import date
 from typing import Optional
 
 from PIL import Image
 
+from app.core import db as _db
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -23,6 +26,64 @@ logger = logging.getLogger(__name__)
 _MEM: dict[str, bytes] = {}
 _OWNERS: dict[str, str] = {}   # 资源 owner（用户 sub）；向后兼容：未记录则不强制校验
 _client = None
+
+
+def _models():
+    from app import models
+    return models
+
+
+def _load_state_from_db() -> None:
+    """进程启动时把持久化状态灌回内存镜像；DB 不可用则保持空镜像（降级）。"""
+    try:
+        m = _models()
+        today = date.today().isoformat()
+        limit = get_settings().quota_daily
+        with _db.session_scope() as s:
+            for key, owner in s.query(m.ResourceOwner.key, m.ResourceOwner.owner):
+                _OWNERS[key] = owner
+            for user, day, count, daily_limit in s.query(
+                m.QuotaUsage.user, m.QuotaUsage.day,
+                m.QuotaUsage.count, m.QuotaUsage.daily_limit,
+            ):
+                # 上限变更视为新配额周期，旧计数不再生效
+                if day == today and daily_limit == limit:
+                    _QUOTA[user] = {"date": day, "count": count}
+            for aid, filename, content_type in s.query(
+                m.AssetMeta.asset_id, m.AssetMeta.filename, m.AssetMeta.content_type,
+            ):
+                _ASSET_META[aid] = {"filename": filename, "content_type": content_type}
+    except Exception as e:  # DB 不可用 → 内存降级
+        logger.debug("持久化状态不可用，使用内存镜像：%s", e)
+
+
+def _persist_owner(key: str, owner: str) -> None:
+    try:
+        m = _models()
+        with _db.session_scope() as s:
+            row = s.get(m.ResourceOwner, key)
+            if row is None:
+                s.add(m.ResourceOwner(key=key, owner=owner))
+            elif row.owner != owner:
+                row.owner = owner
+    except Exception as e:
+        logger.warning("owner 持久化失败，仅保留内存：%s", e)
+
+
+def _forget_state(key: str, asset_id: str | None = None) -> None:
+    """删除归属（及素材元信息）的持久化记录。"""
+    try:
+        m = _models()
+        with _db.session_scope() as s:
+            row = s.get(m.ResourceOwner, key)
+            if row is not None:
+                s.delete(row)
+            if asset_id is not None:
+                meta = s.get(m.AssetMeta, asset_id)
+                if meta is not None:
+                    s.delete(meta)
+    except Exception as e:
+        logger.warning("归属/元信息删除持久化失败，仅清理内存：%s", e)
 
 
 def _minio():
@@ -59,6 +120,7 @@ def put_bytes(key: str, data: bytes, owner: Optional[str] = None) -> str:
     _MEM[key] = data
     if owner is not None:
         _OWNERS[key] = owner
+        _persist_owner(key, owner)
     c = _minio()
     if c:
         try:
@@ -114,11 +176,32 @@ _BG_PREFIX = "bg-asset:"
 _ASSET_META: dict[str, dict] = {}  # asset_id -> {filename, content_type}（校准用元信息）
 
 
+def _persist_asset_meta(asset_id: str, meta: dict, owner: str) -> None:
+    try:
+        m = _models()
+        with _db.session_scope() as s:
+            row = s.get(m.AssetMeta, asset_id)
+            if row is None:
+                s.add(m.AssetMeta(
+                    asset_id=asset_id,
+                    filename=meta.get("filename"),
+                    content_type=meta.get("content_type"),
+                    owner=owner,
+                ))
+            else:
+                row.filename = meta.get("filename")
+                row.content_type = meta.get("content_type")
+                row.owner = owner
+    except Exception as e:
+        logger.warning("素材元信息持久化失败，仅保留内存：%s", e)
+
+
 def put_asset(asset_id: str, data: bytes, owner: str, meta: dict | None = None) -> str:
     """上传背景素材；记录 owner（IDOR 防护基础）+ 可选元信息（校准用）。"""
     put_bytes(_BG_PREFIX + asset_id, data, owner=owner)
     if meta:
         _ASSET_META[asset_id] = meta
+        _persist_asset_meta(asset_id, meta, owner)
     return _BG_PREFIX + asset_id
 
 
@@ -140,6 +223,8 @@ def delete_asset(asset_id: str, user: str) -> bool:
         return False
     _MEM.pop(key, None)
     _OWNERS.pop(key, None)
+    _ASSET_META.pop(asset_id, None)
+    _forget_state(key, asset_id)
     c = _minio()
     if c:
         try:
@@ -172,6 +257,9 @@ def list_assets(user: str) -> list[dict]:
 
 # ---------- 用量配额（usage-quota） ----------
 _QUOTA: dict[str, dict] = {}  # user -> {"date": "YYYY-MM-DD", "count": int}
+# 内存镜像中没有当日记录的用户一律从 0 起算；冷启动时镜像由 DB 灌入，跨重启不受影响。
+_QUOTA_FRESH: set[str] = set()
+_QUOTA_LOCK = threading.Lock()  # 同进程内串行化 check-then-act；跨进程由 DB 行锁保证
 
 
 def _quota_record(user: str) -> dict:
@@ -181,7 +269,46 @@ def _quota_record(user: str) -> dict:
     if q is None or q["date"] != today:
         q = {"date": today, "count": 0}
         _QUOTA[user] = q
+        _QUOTA_FRESH.add(user)
     return q
+
+
+def _consume_quota_in_db(
+    user: str, day: str, n: int, limit: int, fresh: bool = False,
+) -> tuple[bool, int] | None:
+    """事务内原子扣减：PG 用 FOR UPDATE 锁行防并发超发；DB 故障返回 None。"""
+    from sqlalchemy.exc import IntegrityError
+
+    m = _models()
+
+    def _locked_row(s):
+        return (
+            s.query(m.QuotaUsage)
+            .filter(m.QuotaUsage.user == user, m.QuotaUsage.day == day)
+            .with_for_update()
+            .one_or_none()
+        )
+
+    try:
+        with _db.session_scope() as s:
+            row = _locked_row(s)
+            if row is None:
+                try:
+                    with s.begin_nested():
+                        s.add(m.QuotaUsage(user=user, day=day, count=0, daily_limit=limit))
+                except IntegrityError:
+                    pass  # 并发下已被其他事务插入，继续按现有行扣减
+                row = _locked_row(s)
+            if fresh or row.daily_limit != limit:
+                row.count = 0  # 新建记录 / 上限变更 → 重新计算当日用量
+                row.daily_limit = limit
+            allowed = row.count + n <= limit
+            if allowed:
+                row.count += n
+            return allowed, row.count
+    except Exception as e:
+        logger.warning("配额持久化失败，降级内存计数：%s", e)
+        return None
 
 
 def remaining_quota(user: str) -> int:
@@ -191,11 +318,23 @@ def remaining_quota(user: str) -> int:
 
 def consume_quota(user: str, n: int = 1) -> bool:
     """尝试消耗 n 单位配额；不足则不改变状态并返回 False（调用方应返回 429）。"""
-    q = _quota_record(user)
-    if get_settings().quota_daily - q["count"] < n:
-        return False
-    q["count"] += n
-    return True
+    with _QUOTA_LOCK:
+        q = _quota_record(user)
+        fresh = user in _QUOTA_FRESH
+        _QUOTA_FRESH.discard(user)
+        limit = get_settings().quota_daily
+        result = _consume_quota_in_db(user, q["date"], n, limit, fresh=fresh)
+        if result is None:  # DB 不可用
+            if get_settings().app_env != "dev":
+                logger.error("生产环境配额存储不可用，拒绝执行（fail-closed）")
+                return False
+            if limit - q["count"] < n:  # dev 离线链路降级内存
+                return False
+            q["count"] += n
+            return True
+        ok, count = result
+        q["count"] = count  # 以 DB 为准，吸收并发扣减结果
+        return ok
 
 
 # ---------- 编辑历史 / 审计（session-history-audit） ----------
@@ -222,3 +361,6 @@ def list_history(user: str, limit: int = 50) -> list[dict]:
 def result_owner(result_id: str) -> str | None:
     """返回某结果图的 owner（撤销重做时校验归属，防 IDOR）。"""
     return owner_of(f"res:{result_id}")
+
+
+_load_state_from_db()  # 导入即回放持久化状态（等价进程冷启动）
