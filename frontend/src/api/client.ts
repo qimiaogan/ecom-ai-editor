@@ -1,4 +1,4 @@
-import type { BatchIn, BatchOut, RunToolResp, Tool } from "../types";
+import type { BatchIn, BatchOut, HistoryItem, RunToolResp, SseProgressEvent, Tool } from "../types";
 
 const BASE = "/api";
 
@@ -44,7 +44,7 @@ export async function listTools(): Promise<Tool[]> {
 }
 
 /** 对单图执行某个工具（@s3：POST /api/tools/{name}/run）。 */
-export async function runTool(name: string, imageId: string, params: Record<string, unknown>) {
+export async function runTool(name: string, imageId: string | null, params: Record<string, unknown>) {
   return req<RunToolResp>(`/tools/${encodeURIComponent(name)}/run`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -87,6 +87,8 @@ export interface BgAsset {
   url: string;
   width: number;
   height: number;
+  filename?: string | null;
+  content_type?: string | null;
 }
 
 /** 背景素材库：上传（@s1；格式 / 大小校验在服务端）。 */
@@ -105,4 +107,71 @@ export async function listBgAssets(): Promise<BgAsset[]> {
 /** 背景素材库：删除本人素材（@s6）。 */
 export async function deleteBgAsset(asset_id: string): Promise<void> {
   await req<void>(`/assets/background/${encodeURIComponent(asset_id)}`, { method: "DELETE" });
+}
+
+/** 本人编辑历史（最新在前）；后端异常形状时回退空数组。 */
+export async function listHistory(): Promise<HistoryItem[]> {
+  const data = await req<{ history: HistoryItem[] }>("/history");
+  return Array.isArray(data?.history) ? data.history : [];
+}
+
+/**
+ * 取回结果图并生成可渲染 URL。
+ * 结果端点需 JWT，<img src> 无法携带 Authorization，故走 fetch + blob URL。
+ */
+export async function fetchResultUrl(result_id: string): Promise<string> {
+  const headers: Record<string, string> = {};
+  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const res = await fetch(`${BASE}/results/${encodeURIComponent(result_id)}`, { headers });
+  if (!res.ok) throw new Error(`结果图获取失败：${res.status}`);
+  return URL.createObjectURL(await res.blob());
+}
+
+/**
+ * 换背景 SSE：用 fetch + ReadableStream（EventSource 无法带 Authorization）。
+ * 返回 done 事件的 result_id；流异常结束则显式报错，不伪装成功。
+ */
+export async function streamBackgroundReplace(
+  image_id: string,
+  prompt: string,
+  provider: string,
+  onEvent: (event: SseProgressEvent) => void
+): Promise<string> {
+  const qs = new URLSearchParams({ image_id, prompt });
+  if (provider) qs.set("provider", provider);
+  const headers: Record<string, string> = { Accept: "text/event-stream" };
+  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const res = await fetch(`${BASE}/edit/background-replace/stream?${qs.toString()}`, { headers });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  if (!res.body) throw new Error("浏览器不支持流式响应");
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let resultId: string | null = null;
+
+  const handleEvent = (line: string) => {
+    if (!line.startsWith("data:")) return;
+    const raw = line.slice(5).trim();
+    if (!raw) return;
+    const event = JSON.parse(raw) as SseProgressEvent;
+    onEvent(event);
+    if (event.step === "done" && event.result_id) resultId = event.result_id;
+  };
+  const handleBlock = (block: string) => {
+    for (const line of block.split("\n")) handleEvent(line);
+  };
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() ?? "";
+    for (const block of blocks) handleBlock(block);
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) handleBlock(buffer);
+  if (!resultId) throw new Error("流式执行未返回结果");
+  return resultId;
 }

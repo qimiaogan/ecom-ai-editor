@@ -1,0 +1,51 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { setToken, streamBackgroundReplace } from "./client";
+
+const originalFetch = globalThis.fetch;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  setToken("test-token");
+});
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  localStorage.clear();
+});
+
+describe("SSE 客户端解析（@f4）", () => {
+  it("携带 Authorization 并解析 data: 事件，done 返回 result_id", async () => {
+    const encoder = new TextEncoder();
+    const chunks = [
+      'data: {"step":"select","msg":"选区"}\n\n',
+      'data: {"step":"fill","msg":"填充"}\n\ndata: {"step":"fuse","msg":"融合"}\n\ndata: {"step":"done","result_id":"res-1"}\n\n',
+    ];
+    let i = 0;
+    const reader = {
+      read: vi.fn(async () =>
+        i < chunks.length
+          ? { done: false, value: encoder.encode(chunks[i++]) }
+          : { done: true, value: undefined }
+      ),
+    };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, body: { getReader: () => reader } });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const seen: Array<{ step: string; msg?: string; result_id?: string }> = [];
+    const resultId = await streamBackgroundReplace("img-1", "影棚背景", "", (e) => seen.push(e));
+
+    expect(resultId).toBe("res-1");
+    expect(seen.map((e) => e.step)).toEqual(["select", "fill", "fuse", "done"]);
+    expect(seen[0].msg).toBe("选区");
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain("/api/edit/background-replace/stream");
+    expect(url).toContain("image_id=img-1");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer test-token");
+  });
+
+  it("HTTP 失败时显式抛错，不伪装成功", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 401, text: async () => "unauthorized" }) as any;
+    await expect(streamBackgroundReplace("img-1", "x", "", () => {})).rejects.toThrow(/401/);
+  });
+});

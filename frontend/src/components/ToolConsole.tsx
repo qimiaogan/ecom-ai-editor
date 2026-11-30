@@ -42,6 +42,28 @@ function buildPayload(tool: Tool, raw: Record<string, unknown>): Record<string, 
   return out;
 }
 
+/**
+ * SSE 端点只接受 image_id / prompt / provider。
+ * 一旦用户用到素材、笔刷、点选、种子或非默认融合参数，就显式回退标准执行，
+ * 避免「界面显示进度、参数却被悄悄忽略」。
+ */
+function canUseSse(tool: Tool, params: Record<string, unknown>): boolean {
+  if (tool.name !== "background_replace") return false;
+  const prompt = params.prompt;
+  if (typeof prompt !== "string" || !prompt.trim()) return false;
+  const atDefault = (key: string, fallback: number) =>
+    params[key] === undefined || params[key] === "" || Number(params[key]) === fallback;
+  return (
+    !params.bg_asset_id &&
+    !params.strokes &&
+    !params.points &&
+    !params.seed &&
+    atDefault("lighting", 1) &&
+    atDefault("grain", 0.6) &&
+    atDefault("blend", 1)
+  );
+}
+
 export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
   const [tools, setTools] = useState<Tool[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -49,11 +71,13 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
   const [params, setParams] = useState<Record<string, unknown>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
   const [resultId, setResultId] = useState<string | null>(null);
   const [assets, setAssets] = useState<api.BgAsset[]>([]);
   const [assetBusy, setAssetBusy] = useState(false);
 
   const current = useMemo(() => tools.find((t) => t.name === selected) || null, [tools, selected]);
+  const noImageRequired = current?.category === "generate";
 
   // @s1 工具清单来自后端
   useEffect(() => {
@@ -97,6 +121,7 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
   const onSelect = (name: string) => {
     setSelected(name);
     setError(null);
+    setProgress(null);
     setResultId(null);
     onResult(null);
   };
@@ -104,7 +129,7 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
   const setParam = (name: string, v: unknown) => setParams((p) => ({ ...p, [name]: v }));
 
   const run = async () => {
-    if (!imageId) {
+    if (!imageId && !noImageRequired) {
       setError("请先上传图片");
       return;
     }
@@ -114,10 +139,23 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
     }
     setRunning(true);
     setError(null);
+    setProgress(null);
     try {
-      const resp = await api.runTool(current.name, imageId, buildPayload(current, params));
-      setResultId(resp.result_id);
-      onResult(resp.result_id);
+      const payload = buildPayload(current, params);
+      let id: string;
+      if (imageId && canUseSse(current, payload)) {
+        setProgress("选区：准备中…");
+        id = await api.streamBackgroundReplace(
+          imageId,
+          String(payload.prompt || ""),
+          String(payload.provider || ""),
+          (ev) => setProgress(ev.msg || (ev.step === "done" ? "处理完成" : ev.step))
+        );
+      } else {
+        id = (await api.runTool(current.name, imageId, payload)).result_id;
+      }
+      setResultId(id);
+      onResult(id);
     } catch (e: any) {
       // @s5 失败显式提示，保留原图（不更新 resultId / onResult）
       setError(e?.message || String(e));
@@ -183,9 +221,12 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
                     key={a.asset_id}
                     className={`tc-asset ${params.bg_asset_id === a.asset_id ? "active" : ""}`}
                     onClick={() => setParam("bg_asset_id", a.asset_id)}
-                    title={a.asset_id}
+                    title={a.filename || a.asset_id}
                   >
-                    <img src={a.url} alt={a.asset_id} width={64} height={64} />
+                    <img src={a.url} alt={a.filename || a.asset_id} width={64} height={64} />
+                    <div className="tc-asset-name">{a.filename || a.asset_id}</div>
+                    <div className="tc-asset-size">{a.width}×{a.height}</div>
+                    {a.content_type && <div className="tc-asset-type">{a.content_type}</div>}
                     <button
                       className="tc-asset-del"
                       onClick={async (ev) => {
@@ -200,7 +241,7 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
                 ))}
               </div>
               {assets.length === 0 && <div className="tc-hint">暂无素材，可上传 PNG/JPG/WEBP（≤10MB）</div>}
-              {params.bg_asset_id && (
+              {Boolean(params.bg_asset_id) && (
                 <div className="tc-hint">已选素材：{String(params.bg_asset_id)}（留空则用 prompt 生成）</div>
               )}
             </div>
@@ -213,10 +254,12 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
           )}
 
           {/* @s4 queued 工具：执行期间按钮禁用 + 显示处理中 */}
-          <button className="btn tc-run" disabled={running || !imageId} onClick={run}>
+          <button className="btn tc-run" disabled={running || (!imageId && !noImageRequired)} onClick={run}>
             {running ? "处理中…" : "执行"}
           </button>
-          {!imageId && <div className="tc-hint">需先上传图片</div>}
+          {noImageRequired && <div className="tc-hint">无需源图：仅凭描述生成商品图</div>}
+          {!imageId && !noImageRequired && <div className="tc-hint">需先上传图片</div>}
+          {progress && <div className="tc-progress">进度：{progress}</div>}
 
           {error && <div className="tc-error">执行失败：{error}</div>}
 

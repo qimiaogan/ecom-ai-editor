@@ -58,3 +58,19 @@ export interface BatchOut {
   results: Record<string, BatchImageOut>;
   ratios: string[] | null;
 }
+
+/** 历史条目（GET /api/history；字段按后端实际返回做可选容错）。 */
+export interface HistoryItem {
+  ts?: number;
+  tool?: string;
+  image_id?: string | null;
+  result_id?: string;
+  meta?: Record<string, unknown>;
+}
+
+/** SSE 进度事件（select/fill/fuse 带 msg，done 带 result_id）。 */
+export interface SseProgressEvent {
+  step: string;
+  msg?: string;
+  result_id?: string;
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import BeforeAfterSlider from "./components/BeforeAfterSlider";
 import ToolConsole from "./components/ToolConsole";
 import BatchConsole from "./components/BatchConsole";
+import HistoryPanel from "./components/HistoryPanel";
 import * as api from "./api/client";
 import type { UploadedImage } from "./types";
 import "./app.css";
@@ -11,6 +12,9 @@ export default function App() {
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [resultId, setResultId] = useState<string | null>(null);
+  // 结果图统一走带 JWT 的 fetch → blob URL（img src 不能带 Authorization）。
+  const [pickedResultUrl, setPickedResultUrl] = useState<string | null>(null);
+  const [toolResultUrl, setToolResultUrl] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -39,12 +43,57 @@ export default function App() {
       setImages((prev) => [...prev, { id, url }]);
       setActiveId(id);
       setResultId(null);
+      setPickedResultUrl(null);
+      setToolResultUrl(null);
       notify("上传成功");
     },
     [notify]
   );
 
   const activeUrl = images.find((i) => i.id === activeId)?.url || null;
+
+  // 替换或卸载时释放 blob URL，避免长会话内存泄漏。
+  useEffect(() => () => {
+    if (pickedResultUrl) URL.revokeObjectURL(pickedResultUrl);
+  }, [pickedResultUrl]);
+
+  // 工具结果按 result_id 用 JWT 拉取，避免 <img src> 无 Authorization 得到 401。
+  useEffect(() => {
+    if (!resultId) {
+      setToolResultUrl(null);
+      return;
+    }
+    let alive = true;
+    let created: string | null = null;
+    api
+      .fetchResultUrl(resultId)
+      .then((url) => {
+        if (!alive) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        created = url;
+        setToolResultUrl(url);
+      })
+      .catch(() => {
+        if (alive) notify("结果图加载失败，请检查登录状态");
+      });
+    return () => {
+      alive = false;
+      if (created) URL.revokeObjectURL(created);
+    };
+  }, [resultId, notify]);
+
+  const onToolResult = useCallback((id: string | null) => {
+    setResultId(id);
+    setPickedResultUrl(null);
+  }, []);
+
+  const onHistoryPick = useCallback((id: string, url: string) => {
+    setResultId(id);
+    setPickedResultUrl(url);
+    setToolResultUrl(null);
+  }, []);
 
   return (
     <div className="app">
@@ -75,6 +124,8 @@ export default function App() {
                 onClick={() => {
                   setActiveId(im.id);
                   setResultId(null);
+                  setPickedResultUrl(null);
+                  setToolResultUrl(null);
                 }}
                 title={im.id}
               >
@@ -85,15 +136,19 @@ export default function App() {
 
           {authReady && (
             <>
-              <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={setResultId} />
+              <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={onToolResult} />
               <BatchConsole images={images} />
+              <HistoryPanel onPick={onHistoryPick} />
             </>
           )}
         </aside>
 
         <main className="app-content">
           {/* @s3 画布显示结果图：修前/修后对比 */}
-          <BeforeAfterSlider beforeUrl={activeUrl} afterUrl={resultId ? api.resultUrl(resultId) : null} />
+          <BeforeAfterSlider
+            beforeUrl={activeUrl}
+            afterUrl={pickedResultUrl || toolResultUrl}
+          />
         </main>
       </div>
 

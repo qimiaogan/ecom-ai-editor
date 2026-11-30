@@ -10,6 +10,9 @@ vi.mock("./api/client", () => ({
   uploadBgAsset: vi.fn(),
   deleteBgAsset: vi.fn(),
   runTool: vi.fn(),
+  streamBackgroundReplace: vi.fn(),
+  listHistory: vi.fn(),
+  fetchResultUrl: vi.fn(),
   createBatch: vi.fn(),
   fetchBatchZip: vi.fn(),
   resultUrl: vi.fn(() => ""),
@@ -20,11 +23,13 @@ import * as api from "./api/client";
 
 const login = api.login as unknown as ReturnType<typeof vi.fn>;
 const listTools = api.listTools as unknown as ReturnType<typeof vi.fn>;
+const listHistory = api.listHistory as unknown as ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   listTools.mockResolvedValue([]);
+  listHistory.mockResolvedValue([]);
 });
 
 describe("App 首屏鉴权顺序（401 回归）", () => {
@@ -45,5 +50,6 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     });
     await waitFor(() => expect(listTools).toHaveBeenCalled());
     expect(screen.getByText(/批量面板/)).toBeTruthy();
+    expect(screen.getByText("历史记录")).toBeTruthy();
   });
 });
