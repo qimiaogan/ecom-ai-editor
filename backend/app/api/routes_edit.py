@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
-from app.core.store import get_image, owner_of, put_image
+from app.core.store import consume_quota, get_image, log_edit, owner_of, put_image
 from app.providers.base import ProviderError
 from app.tools import get_tool
 
@@ -66,6 +66,8 @@ def _params(inp: BackgroundReplaceIn) -> dict:
 def background_replace(inp: BackgroundReplaceIn, user: str = Depends(get_current_user)):
     spec = get_tool("background_replace")
     img = _load(inp.image_id, user)
+    if not consume_quota(user):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     try:
         res = spec.handler(img, _params(inp))
     except ValueError as e:                       # 未知 provider（@s6）→ 400（安全文案，可回显）
@@ -76,6 +78,7 @@ def background_replace(inp: BackgroundReplaceIn, user: str = Depends(get_current
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "工具执行失败，请稍后重试")
     result_id = uuid.uuid4().hex
     put_image(f"res:{result_id}", res.image, owner=user)
+    log_edit(user, "background_replace", inp.image_id, result_id, res.meta)
     return {"result_id": result_id, "meta": res.meta}
 
 
@@ -87,6 +90,8 @@ async def background_replace_stream(
     user: str = Depends(get_current_user),
 ):
     """SSE：select → fill → fuse → done，结束带 result_id。"""
+    if not consume_quota(user):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     queue: asyncio.Queue = asyncio.Queue()
 
     def _run():
@@ -112,6 +117,7 @@ async def background_replace_stream(
         res = fut.result()
         result_id = uuid.uuid4().hex
         put_image(f"res:{result_id}", res.image, owner=user)
+        log_edit(user, "background_replace", image_id, result_id)
         yield f"data: {json.dumps({'step': 'done', 'result_id': result_id}, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(gen(), media_type="text/event-stream; charset=utf-8")

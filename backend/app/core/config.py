@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -52,6 +53,15 @@ class Settings(BaseSettings):
 
     # 用量配额（usage-quota）：免费层每日工具执行上限（A04 滥用防护，订阅计费基座）
     quota_daily: int = 100
+
+    # 生产部署时设为逗号分隔的前端域名；dev 默认 * 便于本机联调。
+    cors_origins: str = "*"
+
+    @model_validator(mode="after")
+    def _prod_guard(self):
+        if self.app_env != "dev" and self.secret_key == "change-me-in-prod":
+            raise ValueError("生产环境必须配置 SECRET_KEY（不得使用默认值）")
+        return self
 
     @property
     def effective_provider(self) -> str:
