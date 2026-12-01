@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-01",
+  "flux_fill": {
+    "status": "NOT RUN（缺有效 Key）",
+    "reason": "本仓库 .env 的 FLUX_API_KEY 为占位值 false，环境变量未设置；真机请求返回 403 Not authenticated。实现已就绪且占位 Key 显式拒绝（不静默降级），需用户提供有效 Key 后按 scripts/probe 同参复跑。",
+    "code_ready": "backend/app/providers/flux_fill.py，tests/test_provider_flux.py 15 passed"
+  },
+  "dashscope_text_to_image": {
+    "status": "PASS",
+    "model": "wanx2.1-t2i-turbo",
+    "endpoint": "/api/v1/services/aigc/text2image/image-synthesis",
+    "output": "docs/evidence/live-t2i-dashscope.png",
+    "size": [768, 768],
+    "prompt": "电商白底商品主图，一只黑色无线耳机，专业摄影，纯白背景",
+    "result": "真机出图 768x768，单只黑色耳机、纯白背景"
+  }
+}

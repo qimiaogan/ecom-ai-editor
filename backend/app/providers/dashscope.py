@@ -13,7 +13,9 @@ import requests
 from PIL import Image
 
 from app.core.config import get_settings
-from app.providers.base import BaseProvider, FillRequest, FillResult, ProviderError
+from app.providers.base import (
+    BaseProvider, FillRequest, FillResult, GenerateRequest, GenerateResult, ProviderError,
+)
 
 
 class DashScopeProvider(BaseProvider):
@@ -101,3 +103,40 @@ class DashScopeProvider(BaseProvider):
                 raise ProviderError(f"DashScope 任务失败: {d.get('output') or d}")
             time.sleep(2)
         raise ProviderError("DashScope 轮询超时")
+
+    def generate(self, req: GenerateRequest) -> GenerateResult:
+        """文生图：wanx2.1-t2i-turbo（异步任务 + 轮询），失败显式抛错。"""
+        settings = get_settings()
+        if not settings.dashscope_api_key:
+            raise ProviderError("DASHSCOPE_API_KEY 未配置，无法调用真实模型")
+        payload = {
+            "model": "wanx2.1-t2i-turbo",
+            "input": {"text": req.prompt, "prompt": req.prompt},
+            "parameters": {
+                "size": f"{req.height}*{req.width}",
+                "n": 1,
+                **({"seed": req.seed} if req.seed is not None else {}),
+            },
+        }
+        headers = {
+            "Authorization": f"Bearer {settings.dashscope_api_key}",
+            "Content-Type": "application/json",
+            "X-DashScope-Async": "enable",
+        }
+        try:
+            resp = requests.post(
+                settings.dashscope_t2i_endpoint, headers=headers, json=payload,
+                timeout=settings.provider_timeout,
+            )
+        except requests.RequestException as e:
+            raise ProviderError(f"DashScope 文生图调用失败（网络）: {e}") from e
+        if resp.status_code >= 500:
+            raise ProviderError(f"DashScope 返回 5xx: {resp.status_code}")
+        resp.raise_for_status()
+        task_id = resp.json().get("output", {}).get("task_id")
+        if not task_id:
+            raise ProviderError("DashScope 文生图未返回 task_id")
+        out = self._poll(task_id, settings).convert("RGB").resize(
+            (req.width, req.height), Image.Resampling.LANCZOS
+        )
+        return GenerateResult(image=out, provider=self.name, seed=req.seed)

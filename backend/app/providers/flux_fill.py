@@ -27,7 +27,8 @@ class FluxFillProvider(BaseProvider):
 
     def fill(self, req: FillRequest) -> FillResult:
         settings = get_settings()
-        if not settings.flux_api_key:
+        key = (settings.flux_api_key or "").strip().lower()
+        if not key or key in {"false", "none", "null", "change-me"}:
             raise ProviderError("FLUX_API_KEY 未配置，无法调用真实模型")
 
         payload = {

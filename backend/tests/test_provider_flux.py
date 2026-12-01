@@ -94,6 +94,15 @@ def test_s4_missing_flux_key_raises(real_no_key):
 
 
 # ───────────── @s5 / @b3 ─────────────
+def test_s4_placeholder_flux_key_raises(monkeypatch):
+    """@b2：.env 里 FLUX_API_KEY=false 之类占位值必须按缺 Key 处理，不发裸请求。"""
+    import app.providers.flux_fill as ff
+
+    monkeypatch.setattr(get_settings(), "flux_api_key", "false")
+    with pytest.raises(ProviderError, match="FLUX_API_KEY 未配置"):
+        ff.FluxFillProvider().fill(FillRequest(*_case(), prompt="x"))
+
+
 def test_s5_flux_5xx_raises(real_settings):
     import app.providers.flux_fill as ff
 

@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     dashscope_endpoint: str = (
         "https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis"
     )
+    dashscope_t2i_endpoint: str = (
+        "https://dashscope.aliyuncs.com/api/v1/services/aigc/text2image/image-synthesis"
+    )
     dashscope_task_endpoint: str = "https://dashscope.aliyuncs.com/api/v1/tasks"
     provider_timeout: int = 120
 
