@@ -69,6 +69,10 @@ def _build_mask(img: Image.Image, p: dict) -> Image.Image:
         m = mask_ops.paint_strokes(m, [(int(x), int(y), int(r), int(v)) for x, y, r, v in p["strokes"]])
 
     m = mask_ops.normalize(m)
+    if p.get("layers"):
+        from app.edits.layers import intersect_layers
+
+        m = intersect_layers(p["layers"], m)
     feather_px = int(p.get("feather", 3) or 0)
     if feather_px > 0:
         m = mask_ops.feather(m, feather_px)
@@ -209,6 +213,32 @@ def _deliver(img: Image.Image, p: dict) -> ToolResult:
 
 
 # ─────────────────────────── 文生图 ───────────────────────────
+def _replace_region(img: Image.Image, p: dict) -> ToolResult:
+    """AI 局部替换：按 prompt 重绘选区（换材质/换物体），融合后只改 mask 内。"""
+    prompt = p.get("prompt") or "保持原图光照与纹理，替换为指定材质"
+    rect = p.get("rect")
+    if isinstance(rect, str) and rect.strip():
+        rect = [int(v) for v in rect.replace(",", " ").split()]
+    if isinstance(rect, (list, tuple)) and len(rect) == 4:
+        m = mask_ops.from_rect(img.size, tuple(int(v) for v in rect))
+    else:
+        m = _build_mask(img, p)
+    m = mask_ops.normalize(m)
+    provider = resolve_provider("replace_region", p.get("provider"))
+    filled = provider.fill(FillRequest(image=img, mask=m, prompt=prompt, seed=p.get("seed")))
+    out = deai(img, filled.image, m,
+               lighting=float(p.get("lighting", 1.0)), grain=float(p.get("grain", 0.5)))
+    strength = max(0.0, min(1.0, float(p.get("strength", 1.0))))
+    if strength < 1.0:
+        out = Image.blend(pixels.to_rgb(img), out, strength)
+    arr = np.asarray(out.convert("RGB")).copy()
+    base = np.asarray(pixels.to_rgb(img))
+    outside = np.asarray(m) < 128
+    arr[outside] = base[outside]
+    out = Image.fromarray(arr, "RGB")
+    return ToolResult(out, {"provider": filled.provider, "coverage": mask_ops.coverage(m)})
+
+
 def _text_to_image(img: Image.Image | None, p: dict) -> ToolResult:
     """文本生成商品主图/营销图（generate 类工具，无需源图）。"""
     prompt = p.get("prompt") or "电商产品主图，白色背景，专业摄影"
@@ -245,6 +275,7 @@ register(ToolSpec(
         ToolParam("provider", description="模型 provider（默认取配置）"),
         ToolParam("seed", type="int", description="随机种子，保证可复现"),
         ToolParam("bg_asset_id", description="背景素材ID：不调模型，用素材图作背景（与 prompt 二选一）"),
+        ToolParam("layers", type="strokes", description="服务端权威图层（由 API 注入，勿手动传）"),
     ],
 ))
 
@@ -260,6 +291,28 @@ register(ToolSpec(
         ToolParam("strength", type="float", default=1.0, description="改色强度 0~1"),
         ToolParam("strokes", type="strokes", description="笔刷选区"),
         ToolParam("points", type="strokes", description="点选"),
+        ToolParam("layers", type="strokes", description="服务端权威图层（API 注入）"),
+    ],
+))
+
+register(ToolSpec(
+    name="replace_region",
+    label="AI 局部替换",
+    description="按描述重绘选区内容（换材质/换物体/按提示局部重画），保留未选区域原像素。",
+    handler=_replace_region,
+    category="region",
+    queued=True,
+    cost_tier="premium",
+    params=[
+        ToolParam("prompt", description="替换后的内容描述（材质/物体/风格）"),
+        ToolParam("rect", type="str", description="矩形选区 [x0,y0,x1,y1]（可选）"),
+        ToolParam("strength", type="float", default=1.0, description="替换强度"),
+        ToolParam("strokes", type="strokes", description="笔刷微调"),
+        ToolParam("points", type="strokes", description="点选"),
+        ToolParam("lighting", type="float", default=1.0, description="光照匹配强度"),
+        ToolParam("grain", type="float", default=0.5, description="颗粒匹配强度"),
+        ToolParam("provider", description="模型 provider"),
+        ToolParam("seed", type="int", description="随机种子"),
     ],
 ))
 

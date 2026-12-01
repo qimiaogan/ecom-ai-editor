@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {
+      "id": "white-bg-stability",
+      "actual": "white-bg-actual.png",
+      "expected": "white-bg-expected.png",
+      "thresholds": { "alpha_iou": 0.95, "mae": 0.05 }
+    }
+  ]
+}

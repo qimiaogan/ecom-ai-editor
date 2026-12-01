@@ -22,6 +22,7 @@ from app.core.store import (
     get_asset_image,
     get_bytes,
     get_image,
+    get_layer_document,
     log_edit,
     owner_allowed,
     owner_of,
@@ -127,6 +128,9 @@ def run_tool(
         if not body.image_id:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "该工具需要 image_id")
         img = _load(body.image_id, user)
+        # 图层以服务端文档为准：忽略客户端自报 layers，锁定层不可编辑
+        if name in ("background_replace", "recolor", "erase", "matting", "replace_region", "adjust"):
+            body.params["layers"] = get_layer_document(user, body.image_id)["layers"]
     if not _consume(user, plan):  # 单图 1 单位，按套餐档位，超额 429
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     if name == "background_replace":
