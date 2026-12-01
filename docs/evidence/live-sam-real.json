@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-12-01T01:54:29.739612+00:00",
+  "input": "docs/evidence/live-asset-whitebg.png crop=(304,53,950,445)",
+  "seeds": [
+    [
+      15,
+      40,
+      0
+    ],
+    [
+      196,
+      222,
+      1
+    ]
+  ],
+  "matting_provider": "auto",
+  "sam_failed": false,
+  "coverage": 0.8977,
+  "bg_mask": 255,
+  "fg_mask": 0,
+  "weights": [
+    "sam_vit_b_01ec64.decoder.quant.onnx",
+    "sam_vit_b_01ec64.encoder.quant.onnx"
+  ],
+  "reproduce": [
+    "cd backend && $env:RUN_SAM_REAL='1'; python -m pytest tests/test_point_fallback.py -q"
+  ],
+  "note": "artifact 为一次性探针从截图裁出商品区域后生成；永久可复跑门禁为上述 opt-in pytest（使用合成图，断言同一语义）。",
+  "artifact": "docs/evidence/live-sam-point-real-mask.png"
+}

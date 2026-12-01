@@ -50,7 +50,11 @@ def point_mask(img: Image.Image, points: list[tuple[int, int, int]]) -> Image.Im
         except Exception as e:
             if mode == "rembg":
                 raise
-            logger.debug("SAM 点选不可用，回退圆形近似：%s", e)
+            logger.debug("SAM 点选不可用，改用 GrabCut：%s", e)
+            try:
+                return _grabcut_point_mask(img, points)
+            except Exception as ge:
+                logger.debug("GrabCut 不可用，回退圆形近似：%s", ge)
     return _corner_points(img, points)
 
 
@@ -64,15 +68,73 @@ def _corner_background(img: Image.Image) -> Image.Image:
     return Image.fromarray(m, "L")
 
 
+def _apply_point_polarity(
+    subject: np.ndarray, points: list[tuple[int, int, int]],
+) -> Image.Image:
+    """把「主体掩码」转成编辑 mask：默认保留主体，背景点落在主体上才反转。
+
+    多点以最后一个点为准（用户最新意图）；SAM 与 GrabCut 共用，避免两路语义分叉。
+    """
+    x, y, label = points[-1]
+    h, w = subject.shape
+    clicked_subject = 0 <= x < w and 0 <= y < h and subject[y, x] >= 128
+    inside, outside = (255, 0) if (label == 0 and clicked_subject) else (0, 255)
+    return Image.fromarray(np.where(subject >= 128, inside, outside).astype(np.uint8), "L")
+
+
+def _grabcut_point_mask(img: Image.Image, points: list[tuple[int, int, int]]) -> Image.Image:
+    """无 SAM 模型时的点选兜底：按前景/背景种子跑 GrabCut（无需下载模型）。
+
+    只有前景种子时，在离前景最远的角补一个背景种子；只有背景种子时，
+    把画布中心当默认前景。缺任一类种子 GrabCut 都会抛断言。
+    """
+    import cv2
+
+    arr = np.asarray(img.convert("RGB"))
+    h, w = arr.shape[:2]
+    gc_mask = np.full((h, w), cv2.GC_PR_FGD, dtype=np.uint8)
+    fg_seeds: list[tuple[int, int]] = []
+    bg_seeds: list[tuple[int, int]] = []
+    for x, y, label in points:
+        if 0 <= x < w and 0 <= y < h:
+            seeds = fg_seeds if label == 1 else bg_seeds
+            seeds.append((x, y))
+            gc_mask[y, x] = cv2.GC_FGD if label == 1 else cv2.GC_BGD
+
+    if not fg_seeds:
+        fg_seeds = [(w // 2, h // 2)]
+        gc_mask[h // 2, w // 2] = cv2.GC_FGD
+    if not bg_seeds:
+        corners = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
+        candidates = sorted(
+            corners,
+            key=lambda c: min((c[0] - x) ** 2 + (c[1] - y) ** 2 for x, y in fg_seeds),
+            reverse=True,
+        )
+        for bx, by in candidates:
+            if gc_mask[by, bx] != cv2.GC_FGD:
+                gc_mask[by, bx] = cv2.GC_BGD
+                bg_seeds = [(bx, by)]
+                break
+        if not bg_seeds:
+            raise ValueError("GrabCut 缺少背景种子")
+
+    bg_model = np.zeros((1, 65), np.float64)
+    fg_model = np.zeros((1, 65), np.float64)
+    cv2.grabCut(arr, gc_mask, None, bg_model, fg_model, 3, cv2.GC_INIT_WITH_MASK)
+    foreground = ((gc_mask == cv2.GC_FGD) | (gc_mask == cv2.GC_PR_FGD)).astype(np.uint8) * 255
+    return _apply_point_polarity(foreground, points)
+
+
 def _corner_points(img: Image.Image, points: list[tuple[int, int, int]]) -> Image.Image:
     w, h = img.size
-    m = np.zeros((h, w), dtype=np.uint8)
-    draw = ImageDraw.Draw(m)
+    mask = Image.fromarray(np.zeros((h, w), dtype=np.uint8), "L")
+    draw = ImageDraw.Draw(mask)
     r = max(16, int(min(w, h) * 0.12))
     for x, y, label in points:
         value = 0 if label == 1 else 255
         draw.ellipse((x - r, y - r, x + r, y + r), fill=value)
-    return m
+    return mask
 
 
 def _rembg_session():
@@ -200,7 +262,6 @@ def _sam_decode(embedding: dict, points: list[tuple[int, int, int]]) -> Image.Im
 
 
 def _sam_point_mask(img: Image.Image, points: list[tuple[int, int, int]]) -> Image.Image:
+    """SAM 主体掩码 → 编辑 mask（与 GrabCut 共用极性规则）。"""
     subject = np.asarray(_sam_decode(_sam_embedding(img), points))
-    # label=1：保留主体 → 主体内 0；label=0：重绘该点 → 主体内 255
-    inside, outside = (0, 255) if points[0][2] == 1 else (255, 0)
-    return Image.fromarray(np.where(subject >= 128, inside, outside).astype(np.uint8), "L")
+    return _apply_point_polarity(subject, points)

@@ -19,6 +19,10 @@
 - @b5 rembg 会话加载失败同样缓存失败标志（同上，防并发请求反复持锁下载）。
 - @b6 `matting_provider` 取值白名单 `auto|rembg|corner`，非法值（如 `RemBG`）启动即报错，不静默按 auto 降级。
 - @b7 空点集 `points=[]` 返回全 0 mask（不重绘任何像素），不抛错。
+- @b8 SAM 不可用时（`auto` 模式）按点种子走 GrabCut 分割；GrabCut 也失败才回退圆形近似，
+  `rembg` 严格模式始终显式报错。
+- @b9 GrabCut 仅收到前景种子时，自动在离前景最远的角补背景种子；仅收到背景种子时，把画布中心当默认前景，
+  越界点忽略。任一种子缺失都会让 cv2.grabCut 抛断言，必须避免。
 
 ## Design notes
 - rembg 2.0.57 的 SAM 无「点选」公共入口（`rembg.remove` 的 `sam_prompt` 在 2.0.57 不可用），
@@ -26,4 +30,7 @@
   `(684,1024)`、`get_input_points(dict prompt)`、`transform_masks` 还原原图尺寸）。该实现对 rembg 版本有强耦合，
   升级 rembg 必须重跑 `tests/test_sam_wiring.py`（不 mock 内部函数的接线测试）。
 - @b4/@b5 的失败缓存是**可用性防御**（远程模型权重下载超时时，避免每个请求串行阻塞），代价是网络恢复后需重启进程。
-- 多点混合 label 目前以第一个点决定整张 mask 极性（`points[0][2]`），与前端「一次一笔一极性」用法一致；混合极性为已知限制。
+- 多点以**最后一个点**为准（用户最新意图）：背景点落在主体上才反转整张主体掩码，其余情况一律保留主体、重绘背景。
+  SAM 与 GrabCut 共用 `_apply_point_polarity`，避免两路语义分叉；`corner` 强制模式仍按旧圆形语义（契约 @s3）。
+- 真机门禁是 opt-in：`RUN_SAM_REAL=1 pytest tests/test_point_fallback.py -q`（需本地缓存 `sam_quant` 权重约 112MB）。
+  本轮实跑证据：`docs/evidence/live-sam-real.json` + `live-sam-point-real-mask.png`（coverage 0.8977，背景点 255、主体点 0）。

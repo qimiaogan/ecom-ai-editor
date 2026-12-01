@@ -18,6 +18,26 @@ from app.tools.base import ToolParam, ToolResult, ToolSpec, register
 
 Stroke = tuple  # (x, y, radius, value)
 
+# 白底主图：模型对“白底”中文/英文提示遵循度不足，需显式写出色值与负面约束。
+_WHITE_HINTS = (
+    "白底", "白背景", "白色背景", "白色摄影棚", "纯白",
+    "white background", "white bg", "white studio",
+)
+_WHITE_SUFFIX = (
+    "；背景必须是纯白色 #FFFFFF，均匀无渐变、无投影、无杂物；"
+    "商品主体与原像素保持不变，边缘干净锐利"
+)
+_WHITE_NEGATIVE = "深色背景, 灰色背景, 渐变, 阴影, 投影, 杂物, 文字, 水印"
+
+
+def _prepare_fill_prompt(prompt: str, negative: str = "") -> tuple[str, str]:
+    """仅当用户明确要求白底时追加强约束，避免篡改其它背景意图（@b1）。"""
+    lowered = prompt.lower()
+    if not any(hint in lowered for hint in _WHITE_HINTS):
+        return prompt, negative
+    merged = ", ".join(part for part in (negative, _WHITE_NEGATIVE) if part)
+    return prompt + _WHITE_SUFFIX, merged
+
 
 def _build_mask(img: Image.Image, p: dict) -> Image.Image:
     """按参数生成选区：优先显式 mask 来源 > 点选 > 笔刷 > 自动背景。"""
@@ -74,11 +94,14 @@ def _background_replace(img: Image.Image, p: dict) -> ToolResult:
                                 "provider": "asset", "blend": blend})
 
     # prompt 模式（@s4 向后兼容：模型生成背景）
-    prompt = p.get("prompt") or "干净的白色摄影棚背景，柔和顶光"
+    prompt, negative = _prepare_fill_prompt(
+        p.get("prompt") or "干净的白色摄影棚背景，柔和顶光",
+        p.get("negative_prompt", ""),
+    )
     provider = resolve_provider("background_replace", p.get("provider"))
     filled = provider.fill(
         FillRequest(image=img, mask=m, prompt=prompt, seed=p.get("seed"),
-                    negative_prompt=p.get("negative_prompt", ""))
+                    negative_prompt=negative)
     )
     out = deai(
         img, filled.image, m,
@@ -168,13 +191,16 @@ def _deliver(img: Image.Image, p: dict) -> ToolResult:
 def _text_to_image(img: Image.Image | None, p: dict) -> ToolResult:
     """文本生成商品主图/营销图（generate 类工具，无需源图）。"""
     prompt = p.get("prompt") or "电商产品主图，白色背景，专业摄影"
+    width, height = int(p.get("width", 1024)), int(p.get("height", 1024))
+    if not (64 <= width <= 2048 and 64 <= height <= 2048) or width * height > 4_000_000:
+        raise ValueError("生成尺寸超出允许范围（64~2048，面积≤400万像素）")
     provider = resolve_provider("text_to_image", p.get("provider"))
     out = provider.generate(GenerateRequest(
         prompt=prompt,
         negative_prompt=p.get("negative_prompt", ""),
         seed=p.get("seed"),
-        width=int(p.get("width", 1024)),
-        height=int(p.get("height", 1024)),
+        width=width,
+        height=height,
     ))
     return ToolResult(out.image, {"provider": out.provider, "mode": "generate"})
 

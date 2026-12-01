@@ -15,7 +15,7 @@
 
 - @b3 无测试 → 已补 `test_s2_point_mask_public_dispatch`，断言 `point_mask` 把 `(x,y,label)` 原样透传给解码层。
 - `point_mask` 的 corner / strict 分派无测试 → `matting_provider=corner` 分支由 `test_s3_corner_forces_heuristic` 覆盖（`point_mask` 用同一分派写法）；`rembg` 严格报错由 `test_s4_rembg_strict_raises` 覆盖。
-- 多点混合 label 静默取 `points[0][2]` → 写入 `contract.md` Design notes 作已知限制（前端一次一笔一极性）。
+- 多点混合 label 曾静默取 `points[0][2]` → 已改为「最后一个点 + 是否落在主体上」，SAM/GrabCut 共用 `_apply_point_polarity`；回归 `test_background_first_then_foreground_preserves_subject`，规则写入 `contract.md` Design notes。
 - `_encode` 期间释放锁导致并发重复编码 → 已知限制：encoder 结果按图像哈希缓存，重复编码只损失算力、不影响正确性，未在本 MF 引入队列。
 - 行宽超 100（`segment.py` 原 207 行）→ 已重写为 `inside/outside` 两行，`python -c` 扫描无 >100 字符行。
 - `.env.example` / `config.py` 未校验 `matting_provider` → 已加 `field_validator` 白名单，`test_b6` 锁定。
