@@ -4,10 +4,11 @@ import type { HistoryItem } from "../types";
 
 interface Props {
   onPick: (resultId: string, url: string) => void;
+  refreshKey?: number;  // 工具产出后父组件递增，触发重新拉取
 }
 
 /** 本人编辑历史：加载 / 空 / 错误 / 成功四态，点击条目取回结果图。 */
-export default function HistoryPanel({ onPick }: Props) {
+export default function HistoryPanel({ onPick, refreshKey = 0 }: Props) {
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export default function HistoryPanel({ onPick }: Props) {
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, refreshKey]);
 
   const pick = async (item: HistoryItem) => {
     if (!item.result_id) return;

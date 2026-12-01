@@ -75,12 +75,12 @@ export function putLayerDoc(imageId: string, revision: number | null,
   });
 }
 
-export function snapshotLayers(imageId: string, resultId: string | null,
-                               layers: LayerDoc["layers"]): Promise<LayerDoc> {
+/** 工具产出后拍快照：图层由服务端权威文档派生，客户端只报结果 id。 */
+export function snapshotLayers(imageId: string, resultId: string | null): Promise<LayerDoc> {
   return req<LayerDoc>("/layers/snapshot", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ image_id: imageId, result_id: resultId, layers }),
+    body: JSON.stringify({ image_id: imageId, result_id: resultId }),
   });
 }
 
@@ -186,6 +186,15 @@ export async function fetchResultUrl(result_id: string): Promise<string> {
   if (_token) headers.Authorization = `Bearer ${_token}`;
   const res = await fetch(`${BASE}/results/${encodeURIComponent(result_id)}`, { headers });
   if (!res.ok) throw new Error(`结果图获取失败：${res.status}`);
+  return URL.createObjectURL(await res.blob());
+}
+
+/** 素材缩略图同样需要 JWT：走 fetch + blob URL，避免 <img src> 无 Authorization 得到 401。 */
+export async function fetchAssetUrl(asset_id: string): Promise<string> {
+  const headers: Record<string, string> = {};
+  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const res = await fetch(`${BASE}/assets/background/${encodeURIComponent(asset_id)}`, { headers });
+  if (!res.ok) throw new Error(`素材图获取失败：${res.status}`);
   return URL.createObjectURL(await res.blob());
 }
 

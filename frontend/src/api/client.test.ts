@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  fetchLayerDoc, fetchMyPlan, layerUndo, layerUpdate, putLayerDoc, setToken,
+  fetchAssetUrl, fetchLayerDoc, fetchMyPlan, layerUndo, layerUpdate, putLayerDoc, setToken,
   snapshotLayers, streamBackgroundReplace,
 } from "./client";
 
 const originalFetch = globalThis.fetch;
+const originalCreateObjectURL = URL.createObjectURL;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -13,6 +14,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  URL.createObjectURL = originalCreateObjectURL;
   localStorage.clear();
 });
 
@@ -29,6 +31,23 @@ describe("套餐状态（billing）", () => {
   });
 });
 
+describe("素材缩略图鉴权（E2E 401 回归）", () => {
+  it("fetchAssetUrl 带 JWT 并把响应转成 blob URL", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob(["asset"]),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    URL.createObjectURL = vi.fn(() => "blob:asset") as unknown as typeof URL.createObjectURL;
+
+    const url = await fetchAssetUrl("a-1");
+    expect(url).toBe("blob:asset");
+    const [u, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(u).toContain("/api/assets/background/a-1");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer test-token");
+  });
+});
+
 describe("服务端图层文档（08）", () => {
   it("fetchLayerDoc / putLayerDoc / snapshot / undo 走正确端点", async () => {
     const calls: string[] = [];
@@ -41,7 +60,7 @@ describe("服务端图层文档（08）", () => {
     }) as unknown as typeof fetch;
     await fetchLayerDoc("img-1");
     await putLayerDoc("img-1", 0, []);
-    await snapshotLayers("img-1", "res-1", []);
+    await snapshotLayers("img-1", "res-1");
     await layerUndo("img-1");
     expect(calls.some((u) => u.includes("/layers/doc?image_id=img-1"))).toBe(true);
     expect(calls.some((u) => u.includes("/layers/snapshot"))).toBe(true);

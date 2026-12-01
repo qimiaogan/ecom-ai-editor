@@ -21,9 +21,11 @@ export default function App() {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyVersion, setHistoryVersion] = useState(0);
+  const [layerDocVersion, setLayerDocVersion] = useState(0);
   const [layers, setLayers] = useState<LayerView[]>([]);
   const onLayersChange = useCallback((next: LayerView[]) => setLayers(next), []);
   const fileRef = useRef<HTMLInputElement>(null);
+  const renderedResultUrlRef = useRef<string | null>(null);
 
   const notify = useCallback((m: string) => {
     setToast(m);
@@ -94,38 +96,50 @@ export default function App() {
       return;
     }
     let alive = true;
-    let created: string | null = null;
     api
       .fetchResultUrl(resultId)
       .then((url) => {
         if (!alive) {
-          URL.revokeObjectURL(url);
+          if (typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
           return;
         }
-        created = url;
         setToolResultUrl(url);
       })
       .catch(() => {
         if (alive) notify("结果图加载失败，请检查登录状态");
       });
-    return () => {
-      alive = false;
-      if (created) URL.revokeObjectURL(created);
-    };
+    // 不在此处 revoke：切换结果时画布仍引用旧 blob，提前释放会触发 ERR_FILE_NOT_FOUND。
+    return () => { alive = false; };
   }, [resultId, notify]);
+
+  // 新 URL 已提交到 DOM 后才释放上一张，避免浏览器读到已撤销的 blob。
+  useEffect(() => {
+    const previous = renderedResultUrlRef.current;
+    renderedResultUrlRef.current = toolResultUrl;
+    if (previous && previous !== toolResultUrl && typeof URL.revokeObjectURL === "function")
+      URL.revokeObjectURL(previous);
+  }, [toolResultUrl]);
+
+  useEffect(() => () => {
+    const last = renderedResultUrlRef.current;
+    if (last && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(last);
+  }, []);
 
   const onToolResult = useCallback((id: string | null) => {
     setResultId(id);
     setPickedResultUrl(null);
     if (id) {
-      setHistoryVersion((v) => v + 1);  // 新结果入历史 → 图层/撤销重做刷新
-      if (activeId) {
-        api.snapshotLayers(activeId, id, layers.map((x) => ({
-          id: x.id, visible: x.visible, locked: x.locked, opacity: x.opacity / 100,
-        }))).catch(() => undefined);
-      }
+      // 先拍快照（revision 递增），再同时刷新历史与图层版本；
+      // 否则 LayerPanel 会用旧 revision 写回，触发 409。
+      const done = activeId
+        ? api.snapshotLayers(activeId, id).catch(() => undefined)
+        : Promise.resolve();
+      void done.then(() => {
+        setLayerDocVersion((v) => v + 1);
+        setHistoryVersion((v) => v + 1);
+      });
     }
-  }, [activeId, layers]);
+  }, [activeId]);
 
   const onHistoryPick = useCallback((id: string, url: string) => {
     setResultId(id);
@@ -193,8 +207,9 @@ export default function App() {
               <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={onToolResult} />
               <BatchConsole images={images} />
               <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
-                          onLayersChange={onLayersChange} imageId={activeId} />
-              <HistoryPanel onPick={onHistoryPick} />
+                          onLayersChange={onLayersChange} imageId={activeId}
+                          docVersion={layerDocVersion} />
+              <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />
             </>
           )}
         </aside>

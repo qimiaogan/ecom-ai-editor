@@ -74,6 +74,7 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
   const [progress, setProgress] = useState<string | null>(null);
   const [resultId, setResultId] = useState<string | null>(null);
   const [assets, setAssets] = useState<api.BgAsset[]>([]);
+  const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
   const [assetBusy, setAssetBusy] = useState(false);
 
   const current = useMemo(() => tools.find((t) => t.name === selected) || null, [tools, selected]);
@@ -101,6 +102,31 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
       .then(setAssets)
       .catch(() => setAssets([]));
   }, [current?.name]);
+
+  // 缩略图端点需要 JWT：逐个取回并转 blob URL，避免 <img src> 直接请求导致 401。
+  useEffect(() => {
+    let alive = true;
+    const created: string[] = [];
+    setAssetUrls({});
+    void (async () => {
+      const entries: Array<[string, string]> = [];
+      for (const a of assets) {
+        try {
+          const url = await api.fetchAssetUrl(a.asset_id);
+          created.push(url);
+          if (!alive) return;
+          entries.push([a.asset_id, url]);
+        } catch {
+          // 单张缩略图失败不影响素材列表，也不回退到无鉴权 URL。
+        }
+      }
+      if (alive) setAssetUrls(Object.fromEntries(entries));
+    })();
+    return () => {
+      alive = false;
+      if (typeof URL.revokeObjectURL === "function") created.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [assets]);
 
   // @s7 切换工具时按后端 default 重建表单初值
   useEffect(() => {
@@ -223,7 +249,7 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
                     onClick={() => setParam("bg_asset_id", a.asset_id)}
                     title={a.filename || a.asset_id}
                   >
-                    <img src={a.url} alt={a.filename || a.asset_id} width={64} height={64} />
+                    <img src={assetUrls[a.asset_id]} alt={a.filename || a.asset_id} width={64} height={64} />
                     <div className="tc-asset-name">{a.filename || a.asset_id}</div>
                     <div className="tc-asset-size">{a.width}×{a.height}</div>
                     {a.content_type && <div className="tc-asset-type">{a.content_type}</div>}
@@ -232,6 +258,9 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
                       onClick={async (ev) => {
                         ev.stopPropagation();
                         await api.deleteBgAsset(a.asset_id);
+                        if (params.bg_asset_id === a.asset_id) {
+                          setParams((p) => ({ ...p, bg_asset_id: "" }));
+                        }
                         setAssets(await api.listBgAssets());
                       }}
                     >

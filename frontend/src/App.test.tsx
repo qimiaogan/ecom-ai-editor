@@ -1,6 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, act } from "@testing-library/react";
 import App from "./App";
+
+// 结果图切换由工具控制台驱动；测试中直接暴露两个入口，便于锁定 blob URL 生命周期。
+vi.mock("./components/ToolConsole", () => ({
+  default: ({ onResult }: { onResult: (id: string | null) => void }) => (
+    <div>
+      <button data-testid="result-r1" onClick={() => onResult("r1")}>r1</button>
+      <button data-testid="result-r2" onClick={() => onResult("r2")}>r2</button>
+    </div>
+  ),
+}));
 
 // 首屏竞态回归：登录写入 token 前不得发起需要鉴权的工具清单请求。
 vi.mock("./api/client", () => ({
@@ -88,5 +98,37 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     fetchUsage.mockResolvedValue({ plan: "pro", limit: 300, used: 1, remaining: 299 });
     render(<App />);
     await waitFor(() => expect(screen.getByText(/pro · 剩余 299\/300/)).toBeTruthy());
+  });
+});
+
+describe("App 结果图 blob 生命周期（E2E 回归）", () => {
+  it("切换结果时等新图就绪后再 revoke 旧 blob，避免 ERR_FILE_NOT_FOUND", async () => {
+    const originalRevoke = URL.revokeObjectURL;
+    const revoke = vi.fn();
+    URL.revokeObjectURL = revoke as unknown as typeof URL.revokeObjectURL;
+    login.mockResolvedValue({ access_token: "token-blob", token_type: "bearer" });
+    const fetchResult = api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>;
+    let resolveSecond!: (url: string) => void;
+    fetchResult
+      .mockResolvedValueOnce("blob:first")
+      .mockReturnValueOnce(new Promise<string>((resolve) => { resolveSecond = resolve; }));
+
+    try {
+      render(<App />);
+      await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
+      fireEvent.click(screen.getByTestId("result-r1"));
+      await waitFor(() => expect(fetchResult).toHaveBeenCalledWith("r1"));
+      await waitFor(() => expect(revoke).not.toHaveBeenCalledWith("blob:first"));
+
+      fireEvent.click(screen.getByTestId("result-r2"));
+      await waitFor(() => expect(fetchResult).toHaveBeenCalledWith("r2"));
+      // 新图尚未返回：此时旧 blob 仍被画布引用，绝不能提前释放。
+      expect(revoke).not.toHaveBeenCalledWith("blob:first");
+
+      await act(async () => { resolveSecond("blob:second"); });
+      await waitFor(() => expect(revoke).toHaveBeenCalledWith("blob:first"));
+    } finally {
+      URL.revokeObjectURL = originalRevoke;
+    }
   });
 });

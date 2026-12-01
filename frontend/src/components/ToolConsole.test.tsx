@@ -44,6 +44,7 @@ vi.mock("../api/client", () => ({
   listBgAssets: vi.fn(),
   uploadBgAsset: vi.fn(),
   deleteBgAsset: vi.fn(),
+  fetchAssetUrl: vi.fn(),
   runTool: vi.fn(),
   streamBackgroundReplace: vi.fn(),
   resultUrl: vi.fn(() => ""),
@@ -53,6 +54,7 @@ import * as api from "../api/client";
 
 const listTools = api.listTools as unknown as ReturnType<typeof vi.fn>;
 const listBgAssets = api.listBgAssets as unknown as ReturnType<typeof vi.fn>;
+const fetchAssetUrl = api.fetchAssetUrl as unknown as ReturnType<typeof vi.fn>;
 const runTool = api.runTool as unknown as ReturnType<typeof vi.fn>;
 const streamBackgroundReplace = api.streamBackgroundReplace as unknown as ReturnType<typeof vi.fn>;
 
@@ -60,6 +62,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   listTools.mockResolvedValue([ERASE]);
   listBgAssets.mockResolvedValue([]);
+  fetchAssetUrl.mockResolvedValue("blob:asset");
   runTool.mockResolvedValue({ result_id: "r1", tool: "erase", meta: {} });
   streamBackgroundReplace.mockResolvedValue("r-sse");
 });
@@ -119,6 +122,54 @@ describe("ToolConsole 素材元信息（@f3）", () => {
     expect(await screen.findByText(/summer-bg\.png/)).toBeTruthy();
     expect(screen.getByText("image/png")).toBeTruthy();
     expect(await screen.findByText(/asset-2/)).toBeTruthy();
+  });
+});
+
+describe("ToolConsole 素材删除回归（E2E）", () => {
+  it("删除当前选中素材后清空 bg_asset_id，避免后续执行 404", async () => {
+    listTools.mockResolvedValue([BACKGROUND]);
+    listBgAssets.mockResolvedValue([
+      { asset_id: "asset-1", url: "/u1", width: 800, height: 600, filename: "a.png", content_type: "image/png" },
+    ]);
+    (api.deleteBgAsset as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: true });
+    listBgAssets.mockResolvedValueOnce([
+      { asset_id: "asset-1", url: "/u1", width: 800, height: 600, filename: "a.png", content_type: "image/png" },
+    ]).mockResolvedValue([]);
+    render(<ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}} />);
+    fireEvent.click(await screen.findByText(BACKGROUND.label));
+    await screen.findByText(/a\.png/);
+    fireEvent.click(document.querySelector(".tc-asset") as HTMLElement);
+    await waitFor(() => expect(screen.getByText(/已选素材/)).toBeTruthy());
+    fireEvent.click(document.querySelector(".tc-asset-del") as HTMLElement);
+    await waitFor(() => expect(screen.queryByText(/已选素材/)).toBeNull());
+    fireEvent.change(screen.getByLabelText(/新背景描述/), { target: { value: "白底" } });
+    // 非默认融合参数强制走标准 POST 路径，才能断言 payload 里没有已删除素材 id
+    fireEvent.change(screen.getByLabelText(/光照/), { target: { value: "0.8" } });
+    fireEvent.click(screen.getByText("执行"));
+    await waitFor(() => expect(runTool).toHaveBeenCalledWith(
+      "background_replace", "img-1", expect.not.objectContaining({ bg_asset_id: expect.anything() })
+    ));
+  });
+});
+
+describe("ToolConsole 素材缩略图鉴权（E2E）", () => {
+  it("缩略图走带 JWT 的 blob URL，不再直接请求无 Authorization 的素材端点", async () => {
+    listTools.mockResolvedValue([BACKGROUND]);
+    listBgAssets.mockResolvedValue([
+      { asset_id: "asset-1", url: "/api/assets/background/asset-1", width: 800, height: 600, filename: "a.png", content_type: "image/png" },
+    ]);
+    fetchAssetUrl.mockResolvedValue("blob:secure-asset");
+
+    render(<ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}} />);
+    fireEvent.click(await screen.findByText(BACKGROUND.label));
+
+    await waitFor(() => expect(fetchAssetUrl).toHaveBeenCalledWith("asset-1"));
+    const img = await waitFor(() => {
+      const el = document.querySelector(".tc-asset img") as HTMLImageElement | null;
+      expect(el?.getAttribute("src")).toBe("blob:secure-asset");
+      return el as HTMLImageElement;
+    });
+    expect(img.getAttribute("src")).not.toContain("/api/assets/background/");
   });
 });
 
