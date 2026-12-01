@@ -22,6 +22,7 @@
 | 2026-11-30 | history-persistence（编辑历史落 PG） | pytest **111 passed**（含 `test_s5_history_survives_restart`） | `backend/tests/test_state_persistence.py` |
 | 2026-12-01 | whitebg-prompt / point-fallback / SAM 真机 | pytest **135 passed / 1 skipped**；opt-in 真机 **7 passed** | `docs/specs/whitebg-prompt/contract.md`、`docs/evidence/live-sam-real.json` |
 | 2026-12-01 | quota-tiers 多档配额（judge/security 闭环） | pytest **135 passed**（多档专项 11 + 尺寸边界 2）、vitest **16 passed** | `docs/specs/quota-tiers/progress/quota-tiers.review.md` |
+| 2026-12-01 | 用户确认 7 项任务（白底/真实 provider/安全/图层/compose/历史保留/计费） | pytest **164 passed / 1 skipped**、vitest **27 passed**、`npm run lint` 全绿、CDP 375/768/1440 pass | `docs/specs/billing/progress/billing.review.md`、`docs/evidence/compose-deploy.json` |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 

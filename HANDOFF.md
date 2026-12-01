@@ -2,6 +2,17 @@
 
 更新时间：2026-12-01
 
+## 用户确认批次 7 项全部完成（2026-12-01，未 push）
+1. 白底真机：`docs/evidence/live-whitebg-final.png` + `live-whitebg.json`，646×392 商品图四角/中心纯白、主体保留；provider 自动缩放 512~4096。
+2. 真实 provider：DashScope 文生图真机 768×768（`live-t2i-dashscope.png`）；FLUX 无有效 Key 标 NOT RUN（占位值显式拒绝）。
+3. 安全：上传体积/MIME/像素边界、owner 严格模式 + 回填、生产 MinIO 护栏、配额 fail-closed、错误回显白名单、依赖扫描脚本 + GitHub Actions。
+4. 图层系统：LayerPanel（可见/锁定/顺序/透明度 + localStorage + 撤销重做）联动画布；ui-designer 复核指出的 3 个缺陷已修；CDP 375/768/1440 pass。
+5. compose 真机：`docs/evidence/compose-deploy.json` + `compose-e2e.zip`；health/frontend 200、上传→编辑→批量 ZIP 全链路、PG 6 表、资源限额内；修复 Windows lock/node 原生 binding/PyPI 抖动/离线 matting。
+6. 历史保留：`edit_history_archive` 按条数/天数归档，回放只取活跃数据；`test_s6/test_s7`。
+7. 计费闭环：服务端套餐变更/审计/旧 token 作废（pv）、DB 事实源多 worker 一致、管理员 demo 隔离；judge/security B1–B7、S1–S3 闭环见 `docs/specs/billing/progress/billing.review.md`。
+- 最终验证：后端 pytest **164 passed / 1 skipped**；前端 vitest **27 passed**、`npm run lint`（tsc --noEmit）全绿、`npm run build` 通过；CDP 三断点 pass=true、控制台 0 错误。
+- 未 push；环境限制仍在：FLUX 无有效 Key、SAM 真机权重需本地缓存、pip-audit 本机未安装（CI 已装）。
+
 ## 本轮（2026-12-01，分支 `feature/sam-segmentation`，未 push）
 - 白底 prompt：白底/白色摄影棚/英文 white bg 意图（含默认 prompt）追加「纯白 #FFFFFF、无渐变阴影、主体原像素不变」+ 负面词；非白底原样透传。契约 `docs/specs/whitebg-prompt/contract.md`。
 - 点选兜底：SAM 不可用时按点种子走 GrabCut（仅前景自动补最远角背景种子；越界点忽略），SAM/GrabCut 共用 `_apply_point_polarity`（最后一个点为准）；GrabCut 也失败才回退圆形（并修掉 `_corner_points` 对 numpy 数组画圆的旧崩溃）。契约 @b8/@b9 已补。

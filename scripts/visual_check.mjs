@@ -91,6 +91,11 @@ async function verify(opts) {
   await send("Log.enable");
   await send("Network.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: opts.width, height: opts.height, deviceScaleFactor: 1, mobile: false });
+  // 清理上次验证留下的旧 token（服务端密钥/套餐版本变更后会造成 401 假失败）
+  await send("Storage.clearDataForOrigin", {
+    origin: new URL(opts.url).origin,
+    storageTypes: "local_storage",
+  });
   await send("Page.navigate", { url: opts.url });
   await sleep(opts.wait);
 

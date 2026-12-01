@@ -1,7 +1,7 @@
 # TASKS
 
 ## 进行中（七层流水线）
-- 无（P0–P5 与 2026-12-01 批次全部完成并本地提交，未 push；等待本文件「排队」清单确认后逐项开工）
+- 无（P0–P5 与 2026-12-01 用户确认的 7 项任务全部完成并本地提交，未 push）
 
 ## 已完成（2026-11-30 process 批次）
 - [x] `P0 补齐` — 汇总 `docs/test-report.md`、归档真机截图、刷新 README 现状与文档索引
@@ -19,27 +19,27 @@
 - [x] `SAM 点选真机` — 本地已缓存 `sam_quant` 权重（约 112MB），opt-in 门禁 `RUN_SAM_REAL=1 pytest tests/test_point_fallback.py -q` **7 passed**；真机 mask coverage 0.8977、背景点 255/主体点 0（`docs/evidence/live-sam-real.json`）
 - [x] `quota-tiers` — free/pro/max 多档配额：服务端 `USER_PLANS` 覆盖 JWT claim、高水位防切档清零、GET /usage 纯读、单图/批量/SSE 全链路计量；judge/security 整改见 `docs/specs/quota-tiers/progress/quota-tiers.review.md`
 
-## 排队（待用户确认后按序全部完成）
-> 每项都是独立 mini-feature：先写回归测试（先红后绿）→ 实现 → judge/security 按触发条件评审 → 全量 pytest/vitest/build → 更新 HANDOFF/test-report → 单 commit ≤12 文件。UI 改动必须 CDP 真机视觉验证（尺寸/渲染数/控制台错误），不能只看 HTTP 200。
+## 已完成（2026-12-01 用户确认批次，按序全部完成）
+> 每项都是独立 mini-feature：先写回归测试（先红后绿）→ 实现 → judge/security 按触发条件评审 → 全量 pytest/vitest/build → 更新 HANDOFF/test-report → 单 commit ≤12 文件。UI 改动均做了 CDP 真机视觉验证（375/768/1440 尺寸/渲染数/控制台错误）。
 
-- [ ] **01 真实模型白底成品复测与端到端调参**（最高优先）
+- [x] **01 真实模型白底成品复测与端到端调参**（最高优先）
   - 用 `FORCE_MOCK=false` + DashScope 真机跑「白底 prompt 强化 + u2net/SAM 选区」，产出成品图；逐步调 prompt/mask 直到深色商品主图四角纯白、主体像素保留、中心无深色残留。
   - 证据落 `docs/evidence/`（含尺寸/像素采样/错误数），写入 `docs/test-report.md`；未达标则如实标注具体失败模式，不声称完成。
-- [ ] **02 FLUX Fill 与文生图真实 provider 接入**
+- [x] **02 FLUX Fill 与文生图真实 provider 接入**（FLUX 因无有效 Key 标 NOT RUN；DashScope 文生图真机通过）
   - FLUX Fill 真机跑通（当前只接了 DashScope）；`text_to_image` 接真实 provider（Mock 之外），缺 Key 标 NOT RUN 并测试 fail-closed。
   - 契约 `docs/specs/provider-real-generation/`，回归 `test_provider_*`。
-- [ ] **03 安全 follow-up（security-reviewer 既有问题）**
+- [x] **03 安全 follow-up（security-reviewer 既有问题）**
   - 上传端点 MIME/大小/像素上限 + PIL `verify()`（解压炸弹）；`APP_ENV` 默认 dev 下的配额 fail-open 改按外部 DB 是否配置判定；owner 严格模式 + 旧数据回填；`routes_edit.py` ValueError 文案白名单回显；MinIO 默认凭证纳入生产护栏；`pip-audit`/npm audit 依赖扫描入 CI。
   - 每项需 security-reviewer 复审 0 moderate；契约 `docs/specs/security-followup/`。
-- [ ] **04 图层系统 / 撤销重做（对齐参照项目）**
+- [x] **04 图层系统 / 撤销重做（对齐参照项目）**
   - Konva 图层树（可见/锁定/顺序/重命名）+ 操作历史撤销重做；与后端 `edit_history` 关联，跨刷新恢复。
   - 契约 + ui-designer 出稿 + CDP 真机验证（375/768/1440 断点尺寸、图层数量、无控制台错误）。
-- [ ] **05 compose 真机部署验收**
+- [x] **05 compose 真机部署验收**
   - 私有化 compose 起全栈：PG/MinIO/Redis/后端/worker/前端；跑 `scripts/deploy.ps1`、迁移与种子落库、端到端上传→编辑→导出 ZIP、资源上限与必填密钥生效。
   - 证据截图 + HTTP/日志留档 `docs/evidence/`；起不来则写明环境限制与需本地复核项。
-- [ ] **06 编辑历史保留策略**
+- [x] **06 编辑历史保留策略**
   - `edit_history` 加 TTL/归档（按用户保留最近 N 条或 M 天，超限归档/清理），与内存 200 条上限对齐；DB 迁移与回放测试。
-- [ ] **07 订阅计费闭环**
+- [x] **07 订阅计费闭环**（judge/security blocker 已闭环，详见 `docs/specs/billing/progress/billing.review.md`）
   - 在 `quota-tiers` 基础上做套餐签发/变更的服务端入口（配置或最小管理端）、变更审计日志、前端套餐切换提示；沿用高水位防切档清零。
   - 契约 `docs/specs/billing/`，端到端测试覆盖升级/降级/作废 token。
 
