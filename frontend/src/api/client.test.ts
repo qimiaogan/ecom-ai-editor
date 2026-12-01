@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  fetchAssetUrl, fetchLayerDoc, fetchMyPlan, layerUndo, layerUpdate, putLayerDoc, setToken,
+  clearToken, fetchAssetUrl, fetchLayerDoc, fetchMyPlan, layerUndo, layerUpdate, putLayerDoc, setToken,
   snapshotLayers, streamBackgroundReplace,
 } from "./client";
 
@@ -28,6 +28,24 @@ describe("套餐状态（billing）", () => {
     const plan = await fetchMyPlan();
     expect(plan).toEqual({ plan: "pro", version: 1 });
     expect(String(fetchMock.mock.calls[0][0])).toContain("/billing/status");
+  });
+});
+
+describe("失效 token 清理（真机 401 回归）", () => {
+  it("clearToken 同时清掉 localStorage 与后续请求头", async () => {
+    expect(localStorage.getItem("token")).toBe("test-token");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ plan: "free", version: 0 }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    clearToken();
+    expect(localStorage.getItem("token")).toBeNull();
+
+    await fetchMyPlan();
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
   });
 });
 

@@ -9,6 +9,12 @@ export function setToken(t: string) {
   localStorage.setItem("token", t);
 }
 
+/** 本地 token 失效时清掉内存与 localStorage，避免后续请求继续带旧凭证。 */
+export function clearToken() {
+  _token = "";
+  localStorage.removeItem("token");
+}
+
 async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   if (_token) headers.Authorization = `Bearer ${_token}`;

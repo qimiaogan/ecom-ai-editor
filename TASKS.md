@@ -6,6 +6,9 @@
 - [x] **10 ToolSpec 注册表 + plan→verify**：工具参数一处定义供前端/服务端/LLM 共用；计划校验工具/参数/依赖/环/步数 + 多步确认
 - [ ] 前端 dev 依赖升级（npm audit：vitest 3→5、vite 8.2.4、source-map-js 1.2.2），回归 vitest/build
 
+## 已完成（2026-12-01 失效 token 401 自愈）
+- [x] **13 真机复现并修复残留失效 token 导致工具清单 401**：全新 profile 没覆盖旧 token 场景；用 agent-browser 注入 `invalid-token` 后刷新，复现 `工具清单加载失败：401 invalid or missing token`。修复为启动先验活本地 token，401 则清 token 并重登，子面板拿到新凭证；补 `App.test.tsx` / `client.test.ts` 回归。真机复测工具数 8、错误提示消失、token 已刷新，截图 `docs/evidence/browser-token-fix.png`。
+
 ## 已完成（2026-12-01 浏览器直接操作复核）
 - [x] **12 浏览器直接操作复核功能完整性**：用 agent-browser 驱动真实 Chrome，完成上传→换背景 SSE→撤销/重做→素材缩略图→批量 ZIP，页面控制台干净；发现并修复顶部剩余额度不随执行刷新的缺陷（单图与批量完成后都重新拉 `/usage`），回归 `App.test.tsx` / `BatchConsole.test.tsx`。证据 `docs/evidence/browser-check-final.png`。
 

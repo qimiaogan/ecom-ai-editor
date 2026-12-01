@@ -2,6 +2,12 @@
 
 更新时间：2026-12-01
 
+## 2026-12-01 失效 token 401 自愈（feature/agent-layer-eval，未 push）
+- 用户质疑“工具清单加载失败 401”时，承认此前真机用的是全新 profile，漏测“本地残留失效 token”。已用 agent-browser 注入 `localStorage.token='invalid-token'` 后刷新，真实复现 `工具清单加载失败：401 {"detail":"invalid or missing token"}`。
+- 修复：`App` 启动阶段先调 `/billing/status` 验活本地 token；失效（401）则 `api.clearToken()` 并自动重新登录，再挂载工具/批量/图层/历史面板，避免子面板带旧凭证请求。套餐变更的旧 token 仍可读取状态，保留“请重新登录”提示语义。
+- 回归：`App.test.tsx` 新增残留失效 token 自愈用例（先红后绿）、`client.test.ts` 覆盖 `clearToken` 清 localStorage 与请求头。真机复测：错误提示为 `null`、工具数 8、localStorage 已换成新 JWT、console/errors 无报错，截图 `docs/evidence/browser-token-fix.png`。
+- 验证：vitest **34 passed**、tsc/lint 全绿、`npm run build` 通过。前后端仍在线，分支未 push。
+
 ## 2026-12-01 浏览器直接操作复核（feature/agent-layer-eval，未 push）
 - 用 `agent-browser`（系统 Chrome）真实打开工作台并逐步操作：自动登录 → 上传商品图 → 换背景 SSE（进度/前后对比/导出 PNG 均出现）→ 图层撤销/重做 → 背景素材上传与 blob 缩略图 → 批量执行并出现“下载 ZIP”。截图 `docs/evidence/browser-check-final.png`。
 - 发现真实缺陷：顶部“剩余额度”在工具/批量执行后不刷新（页面 991，后端 990）。已修：新增 `usageVersion`，单图结果与批量成功回调都重新拉 `/usage`；回归 `App.test.tsx`、`BatchConsole.test.tsx`，真机复测页面与后端同为 987/1000。

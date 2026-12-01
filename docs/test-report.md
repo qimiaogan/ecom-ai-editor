@@ -26,6 +26,7 @@
 | 2026-12-01 | 08/09/10（服务端图层/replace_region+eval/plan→verify） | pytest **179 passed / 1 skipped**、vitest **28 passed**、lint/build 绿、CDP 三断点 pass | `docs/specs/layer-document/progress/{layer-document.review.md,security.md}` |
 | 2026-12-01 | 真机 E2E 14 步逐步验证 + 缺陷修复 | pytest **179 passed / 1 skipped**、vitest **31 passed**、lint/build 绿；E2E **pass=true / 14/14 / errors=0** | `docs/evidence/e2e-full-report.json`、`HANDOFF.md` 顶部 |
 | 2026-12-01 | agent-browser 直接操作复核 | vitest **32 passed**、tsc/build 绿；发现并修复额度显示不刷新，真机页面/后端同为 987/1000 | `docs/evidence/browser-check-final.png`、`HANDOFF.md` 顶部 |
+| 2026-12-01 | 残留失效 token 401 自愈 | vitest **34 passed**、tsc/build 绿；真机注入无效 token 复现 401，修复后工具数 8、错误消失、token 换新 | `docs/evidence/browser-token-fix.png`、`HANDOFF.md` 顶部 |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 
@@ -46,6 +47,11 @@
 - 工具：`agent-browser` 驱动系统 Chrome（非仅脚本断言），实际操作上传 → 换背景 SSE → 撤销/重做 → 素材上传缩略图 → 批量执行 ZIP。
 - 验证：前后对比区、进度文本、导出 PNG、图层导航、素材 blob URL、下载 ZIP 均真实出现；清空控制台后重新加载，`console`/`errors` 无报错。
 - 发现并修复：顶部剩余额度不随执行刷新；真机复测单图与批量后页面/后端均一致（987/1000）。截图 `docs/evidence/browser-check-final.png`。
+
+## 残留失效 token 401 自愈（2026-12-01）
+- 复现：agent-browser 中把 `localStorage.token` 改成 `invalid-token` 并刷新，页面真实显示 `工具清单加载失败：401 {"detail":"invalid or missing token"}`。此前“全新 profile”验证漏掉该场景。
+- 修复：启动阶段用 `/billing/status` 验活本地 token；401 则清 token 并重登后再挂载各面板，避免子面板带旧凭证请求。
+- 真机复测：错误提示 `null`、工具数 8、localStorage 为重新签发 JWT、console/errors 无报错，截图 `docs/evidence/browser-token-fix.png`。套餐变更的旧 token 仍保留“请重新登录”提示语义。
 
 ## 真实模型真机验证（2026-11-30，已跑通）
 

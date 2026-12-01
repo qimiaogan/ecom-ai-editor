@@ -33,16 +33,36 @@ export default function App() {
     setTimeout(() => setToast(null), 2500);
   }, []);
 
-  // 启动时用演示账号自动登录（本地开发；生产改为正式登录页）
+  // 启动时用演示账号自动登录（本地开发；生产改为正式登录页）。
+  // 本地残留的 token 必须先验活：否则子面板会带着失效 token 请求，工具清单直接 401。
   useEffect(() => {
-    if (localStorage.getItem("token")) {
-      setAuthReady(true);
-      return;
-    }
-    api
-      .login("demo", "demo1234")
-      .catch(() => notify("自动登录失败，请检查后端"))
-      .finally(() => setAuthReady(true));
+    let cancelled = false;
+    const bootstrap = async () => {
+      if (localStorage.getItem("token")) {
+        try {
+          await api.fetchMyPlan();  // 套餐变更的旧 token 仍可读状态，失效 token 会 401
+          if (!cancelled) setAuthReady(true);
+          return;
+        } catch (e) {
+          const unauthorized = String((e as Error)?.message || e).includes("401");
+          if (!unauthorized) {
+            if (!cancelled) notify("套餐状态读取失败，请检查后端");
+            if (!cancelled) setAuthReady(true);
+            return;
+          }
+          api.clearToken();
+        }
+      }
+      try {
+        await api.login("demo", "demo1234");
+      } catch {
+        if (!cancelled) notify("自动登录失败，请检查后端");
+      } finally {
+        if (!cancelled) setAuthReady(true);
+      }
+    };
+    void bootstrap();
+    return () => { cancelled = true; };
   }, [notify]);
 
   // 编辑历史作为图层/撤销重做的数据源；工具产出后通过 historyVersion 刷新。

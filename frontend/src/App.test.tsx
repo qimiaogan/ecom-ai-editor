@@ -30,6 +30,7 @@ vi.mock("./components/BatchConsole", async () => {
 // 首屏竞态回归：登录写入 token 前不得发起需要鉴权的工具清单请求。
 vi.mock("./api/client", () => ({
   login: vi.fn(),
+  clearToken: vi.fn(),
   listTools: vi.fn(),
   listBgAssets: vi.fn(async () => []),
   uploadBgAsset: vi.fn(),
@@ -166,5 +167,21 @@ describe("App 剩余额度刷新（真机回归）", () => {
     fireEvent.click(screen.getByTestId("batch-done"));
     await waitFor(() => expect(screen.getByText(/剩余 97\/100/)).toBeTruthy());
     expect(fetchUsage).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("App 残留失效 token 自愈（真机 401 回归）", () => {
+  it("本地 token 失效时清理并重新登录，不让工具清单拿到 401", async () => {
+    localStorage.setItem("token", "invalid-token");
+    login.mockResolvedValue({ access_token: "fresh-token", token_type: "bearer" });
+    (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>)
+      .mockRejectedValueOnce(new Error('401 {"detail":"invalid or missing token"}'))
+      .mockResolvedValue({ plan: "free", version: 0 });
+
+    render(<App />);
+    await waitFor(() => expect(api.clearToken).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
+    await waitFor(() => expect(screen.getByText("批量面板")).toBeTruthy());
+    expect(screen.queryByText(/工具清单加载失败/)).toBeNull();
   });
 });
