@@ -1,6 +1,14 @@
 # HANDOFF
 
-更新时间：2026-11-30
+更新时间：2026-12-01
+
+## 本轮（2026-12-01，分支 `feature/sam-segmentation`，未 push）
+- 白底 prompt：白底/白色摄影棚/英文 white bg 意图（含默认 prompt）追加「纯白 #FFFFFF、无渐变阴影、主体原像素不变」+ 负面词；非白底原样透传。契约 `docs/specs/whitebg-prompt/contract.md`。
+- 点选兜底：SAM 不可用时按点种子走 GrabCut（仅前景自动补最远角背景种子；越界点忽略），SAM/GrabCut 共用 `_apply_point_polarity`（最后一个点为准）；GrabCut 也失败才回退圆形（并修掉 `_corner_points` 对 numpy 数组画圆的旧崩溃）。契约 @b8/@b9 已补。
+- SAM 真机：**已完成**。本地 `~/.u2net` 已有 `sam_vit_b_01ec64.{encoder,decoder}.quant.onnx`（约 112MB），opt-in 门禁 `RUN_SAM_REAL=1 pytest tests/test_point_fallback.py -q` 实跑 **7 passed**，真机 mask coverage 0.8977、背景点 255/主体点 0；证据 `docs/evidence/live-sam-real.json` + `live-sam-point-real-mask.png`。默认测试仍跳过该重用例，避免 CI 下载权重。
+- 多档 quota：`quota_tiers`（free=quota_daily/pro=300/max=1000）、服务端 `USER_PLANS` 覆盖 JWT claim；`GET /api/usage` 纯读 + 头部展示；DB/内存用高水位，仅升级可重置（防切档清零绕过）；文生图尺寸上限 400 万像素（A04）。契约 `docs/specs/quota-tiers/contract.md`。
+- judge/security 处置记录：`docs/specs/quota-tiers/progress/quota-tiers.review.md`（B1–B6、S1–S3、M8 闭环；M4/M5/M6/M7/M9 与依赖扫描登记下轮）。
+- 最终验证：后端 pytest **135 passed / 1 skipped**（SAM opt-in 单独 7 passed）；前端 vitest **16 passed**、`npm run build` 通过；ruff 未安装，手工扫描新增 Python 行 ≤100 字符。
 
 ## sam-segmentation（2026-11-30 晚，分支 `feature/sam-segmentation`，本地 commit 未 push）
 - 自动选区：`edits/segment.py` 接 rembg 2.0.57 `u2net` 真实主体分割（`_rembg_alpha` → `_sam_auto`），`matting_provider=auto|rembg|corner` 白名单（`config.py` `field_validator`，非法值启动即失败）。真机证据：mask coverage 0.463、四角 `(255,255,255)`（`docs/evidence/live-sam-whitebg.png`）。
@@ -9,7 +17,7 @@
 - 契约：`docs/specs/sam-segmentation/contract.md` 补 @b4–@b7 + Design notes；judge r2 复审闭环 B1–B4（`progress/sam-segmentation.judge-r2.md`）。
 - 测试库隔离：`tests/conftest.py` 改为每次运行独立临时 SQLite（`pytest_sessionfinish` 里 dispose engine 后删目录），修掉 `hist_*` 配额跨运行累积导致的 `test_b1_limit_truncates` 假失败；`test_state_persistence.py` 切库前后 dispose 旧 engine，避免 Windows 句柄锁住临时库。
 - 验证：后端 pytest **110 passed**（SAM 专项 13 passed：`test_sam_segmentation.py` 11 + `test_sam_wiring.py` 1，含不 mock rembg 内部函数的接线测试）；前端未改动。
-- 未达标（已登记 TASKS.md）：SAM 点选**真机**未验证——本机从 GitHub 下载 `sam_quant`（109MB）超时，`_sam_session` 抛 ConnectionError，点选降级圆形近似；深色商品贴深色原底时 u2net 判为一体，中心残留背景色。**不声称全自动白底主图已达标。**
+- 当时未达标（**本轮已闭环 SAM 真机部分**）：此前下载 `sam_quant` 超时导致点选降级；本轮权重已在本地缓存并真机跑通（见本轮记录）。深色商品贴深色原底时 u2net 判为一体、中心残留色仍是产品效果待复测项，不声称全自动白底主图完全达标。
 
 ## history-persistence（2026-11-30 晚，随后提交）
 - `app/models.py` 新增 `EditHistory`（id 自增 / user / ts / tool / image_id / result_id / meta JSON）。
@@ -121,7 +129,7 @@
 - `bg-asset-calibration` 素材校准 — `store` 素材元信息 `_ASSET_META` 持久化 + `background_replace` 素材模式 `blend` 回混校准 + cover 固化；5 测试（@s1–@s3/@b1–@b2）
 
 ## 现在的状态
-- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），**7 工具**（含 text_to_image），**110 测试全绿**（`cd backend && python -m pytest -q`）
+- 后端 `http://127.0.0.1:8000` 运行中（provider=mock，可切真实模型），**7 工具**（含 text_to_image），**135 测试全绿 + 1 opt-in 跳过**（`cd backend && python -m pytest -q`）
 - 前端 `npm run build` 通过（21 modules）；`http://127.0.0.1:5173` 启动即工具控制台 + 批量面板
 - 前端单测基座就绪：`npm test`（vitest）实跑 **3 passed**（`BatchConsole` 守卫 @s2/@s3/@b1/@b2/@s4）
 - 端到端已验证：上传 / 单图执行 / 导出 PNG / **多图批量×多尺寸 ZIP（4 PNG 入包）/ 失败与过期显式报错**

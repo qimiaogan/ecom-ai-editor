@@ -20,6 +20,8 @@
 | 2026-11-30 | judge/security 整改（IDOR / SSE 配额 / 真并发） | pytest **90 passed**，vitest **15 passed** | `backend/tests/test_export_authz.py`、`test_edit_quota.py`、`test_state_persistence.py` |
 | 2026-11-30 | sam-segmentation（rembg u2net + SAM 点选接线） | pytest **110 passed**（SAM 专项 13） | `docs/specs/sam-segmentation/progress/sam-segmentation.judge-r2.md` |
 | 2026-11-30 | history-persistence（编辑历史落 PG） | pytest **111 passed**（含 `test_s5_history_survives_restart`） | `backend/tests/test_state_persistence.py` |
+| 2026-12-01 | whitebg-prompt / point-fallback / SAM 真机 | pytest **135 passed / 1 skipped**；opt-in 真机 **7 passed** | `docs/specs/whitebg-prompt/contract.md`、`docs/evidence/live-sam-real.json` |
+| 2026-12-01 | quota-tiers 多档配额（judge/security 闭环） | pytest **135 passed**（多档专项 11 + 尺寸边界 2）、vitest **16 passed** | `docs/specs/quota-tiers/progress/quota-tiers.review.md` |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 
@@ -44,13 +46,15 @@
 ## SAM 主体分割（2026-11-30 晚，`sam-segmentation`）
 
 - 自动选区：rembg 2.0.57 `u2net` 接入 `edits/segment.py`，真机 mask coverage **0.463**、四角 `(255,255,255)`，替代原中心矩形启发式（证据 `docs/evidence/live-sam-whitebg.png`）。
-- 点选：`_encode`/`_sam_decode` 按 rembg 真实 `SamSession.predict` 接线重写（`cv2.warpAffine` → 684×1024、`get_input_points` dict prompt、`transform_masks` 还原原图）；`sam` 权重 109MB 下载在本机超时，点选真机未验证（降级圆形近似）。
-- 契约/测试：`docs/specs/sam-segmentation/contract.md` @s1–@s4 + @b1–@b7；`tests/test_sam_segmentation.py`（11）+ `tests/test_sam_wiring.py`（1，不 mock rembg 内部函数）+ 全量 **110 passed**。
+- 点选：`_encode`/`_sam_decode` 按 rembg 真实 `SamSession.predict` 接线重写（`cv2.warpAffine` → 684×1024、`get_input_points` dict prompt、`transform_masks` 还原原图）。
+- **真机已验证（2026-12-01）**：本地权重缓存 `sam_vit_b_01ec64.{encoder,decoder}.quant.onnx`（约 112MB）；`RUN_SAM_REAL=1 pytest tests/test_point_fallback.py -q` → **7 passed**；从真机截图裁出商品区域点选，mask coverage 0.8977、背景点 255 / 主体点 0（`docs/evidence/live-sam-real.json`、`live-sam-point-real-mask.png`）。
+- 契约/测试：`docs/specs/sam-segmentation/contract.md` @s1–@s4 + @b1–@b9；`tests/test_sam_segmentation.py`（11）+ `tests/test_sam_wiring.py`（1，不 mock rembg 内部函数）+ 点选兜底/真机 7 + 全量 **135 passed / 1 skipped**。
 - 测试库隔离：`tests/conftest.py` 改每次运行独立临时 SQLite 并自动清理，消除 `hist_*` 配额跨运行累积导致的假失败。
 
 ## 尚未验证 / 已知限制
 
-- SAM 点选真机未验证（`sam_quant` 权重下载超时）；深色商品贴深色原底时 u2net 中心残留背景色。
+- SAM 点选真机已验证（2026-12-01，opt-in 门禁 + 证据 JSON）；但深色商品贴深色原底时 u2net 中心残留背景色，真实模型白底成品仍需复测。
+- security-reviewer 既有问题（未在本轮范围）：上传大小/MIME 上限、`APP_ENV=dev` 下 DB 故障 fail-open、owner 无记录放行、ValueError 文案回显、MinIO 默认凭证生产护栏；`pip-audit` 未安装，Python 依赖 CVE 未扫。
 - 真实模型 FLUX Fill 未实跑（仅 DashScope 实跑）；文生图真实 provider 未接。
 - DB 故障降级为内存配额时，多进程各持一份计数；生产建议 fail-closed 或 Redis 原子计数（P5 记录为部署约束）。
 - 私有化 compose 部署尚未做真机验收。
