@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     quota_daily: int = 100
     # 订阅计费多档：free 档沿用 quota_daily，其余档由 "pro:300,max:1000" 配置
     quota_tiers: str = "pro:300,max:1000"
+    # 编辑历史保留策略：活跃表最多 N 条/人 + M 天，超限归档到 edit_history_archive
+    history_max_per_user: int = 2000
+    history_retention_days: int = 90
     default_plan: str = "free"
     # 服务端订阅关系 "user:plan,..."，覆盖 JWT 自述 claim；为空时走 claim（本机演示）
     user_plans: str = ""
@@ -87,6 +90,13 @@ class Settings(BaseSettings):
             name, sep, value = part.partition(":")
             if not sep or not name.strip() or not value.strip().isdigit():
                 raise ValueError("quota_tiers 格式应为 name:整数，逗号分隔")
+        return v
+
+    @field_validator("history_max_per_user", "history_retention_days")
+    @classmethod
+    def _validate_history_retention(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("history_max_per_user / history_retention_days 必须为正整数")
         return v
 
     @field_validator("user_plans")

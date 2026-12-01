@@ -171,6 +171,52 @@ def test_s5_history_survives_restart(pg_store):
     assert [r[1] for r in rows] == ["background_replace", "adjust"]
 
 
+# ---------- @s6 编辑历史保留策略（TTL + 条数上限 + 归档） ----------
+def test_s6_history_retention_archives_old_rows(pg_store, monkeypatch) -> None:
+    """@s6：超出保留天数/条数的历史行移到归档表，活跃表与内存镜像只留有效条目。"""
+    s = get_settings()
+    monkeypatch.setattr(s, "history_retention_days", 1)
+    monkeypatch.setattr(s, "history_max_per_user", 3)
+    user = "u_state_s6"
+    store._HISTORY.pop(user, None)
+    now = 1_800_000_000.0
+
+    class _Clock:
+        @staticmethod
+        def time():
+            return now
+
+    monkeypatch.setattr(store, "time", _Clock)
+    for i in range(5):
+        store.log_edit(user, "background_replace", f"img-{i}", f"res-{i}", {"i": i})
+    # 再插入一条 10 天前的历史，应被 TTL 规则归档
+    with db.session_scope() as sess:
+        sess.add(store._models().EditHistory(
+            user=user, ts=now - 10 * 86400, tool="adjust",
+            image_id="old", result_id="old-res", meta="{}",
+        ))
+
+    store.prune_history(user)
+    with db.session_scope() as sess:
+        active = sess.query(store._models().EditHistory).filter_by(user=user).count()
+        archived = sess.query(store._models().EditHistoryArchive).filter_by(user=user).count()
+    assert active <= 3
+    assert archived >= 3  # 2 条超限 + 1 条过期（至少）
+    assert len(store.list_history(user, limit=200)) <= 3
+
+
+def test_s7_archived_rows_not_replayed(pg_store, monkeypatch) -> None:
+    """@s7：重启回放只读活跃表，归档行不得回到撤销重做历史。"""
+    monkeypatch.setattr(get_settings(), "history_max_per_user", 2)
+    user = "u_state_s7"
+    store._HISTORY.pop(user, None)
+    for i in range(4):
+        store.log_edit(user, "adjust", f"i{i}", f"r{i}", {"i": i})
+    store.prune_history(user)
+    restarted = importlib.reload(store)
+    assert len(restarted.list_history(user, limit=200)) <= 2
+
+
 # ---------- @b2 DB 不可用时降级内存 ----------
 def test_b2_db_unavailable_falls_back_to_memory(pg_store, monkeypatch):
     def _boom():

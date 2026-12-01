@@ -63,8 +63,9 @@ def _load_state_from_db() -> None:
                     "result_id": result_id, "meta": _loads_meta(raw_meta),
                 })
             for user, items in _HISTORY.items():
-                if len(items) > _HISTORY_LIMIT:
-                    del items[:-_HISTORY_LIMIT]
+                cap = _history_memory_limit()
+                if len(items) > cap:
+                    del items[:-cap]
     except Exception as e:  # DB 不可用 → 内存降级
         logger.debug("持久化状态不可用，使用内存镜像：%s", e)
 
@@ -379,7 +380,12 @@ def consume_quota(user: str, n: int = 1, limit: int | None = None) -> bool:
 
 # ---------- 编辑历史 / 审计（session-history-audit） ----------
 _HISTORY: dict[str, list[dict]] = {}  # user -> [{ts, tool, image_id, result_id, meta}]
-_HISTORY_LIMIT = 200  # 每人内存镜像上限（DB 保留全量）
+_HISTORY_LIMIT = 200  # 每人内存镜像硬上限（DB 活跃表另按配置上限裁剪）
+
+
+def _history_memory_limit() -> int:
+    """内存镜像与活跃表上限对齐，但不超过硬上限 200。"""
+    return max(1, min(_HISTORY_LIMIT, get_settings().history_max_per_user))
 
 
 def _loads_meta(raw: str | None) -> dict:
@@ -421,9 +427,44 @@ def log_edit(user: str, tool: str, image_id: str, result_id: str, meta: dict | N
     }
     items = _HISTORY.setdefault(user, [])
     items.append(entry)
-    if len(items) > _HISTORY_LIMIT:
-        del items[:-_HISTORY_LIMIT]
+    cutoff = time.time() - get_settings().history_retention_days * 86400
+    cap = _history_memory_limit()
+    items[:] = [e for e in items if e["ts"] >= cutoff][-cap:]
     _persist_history(user, entry)
+    prune_history(user)
+
+
+def prune_history(user: str) -> int:
+    """把超出条数/天数上限的历史行搬到归档表；返回归档条数。
+
+    活跃表与内存镜像只保留 `history_max_per_user` 条 / `history_retention_days` 天；
+    归档表保留原 id 与 meta，审计可查但不进入撤销重做回放。DB 不可用时只做内存裁剪。
+    """
+    s = get_settings()
+    cutoff = time.time() - s.history_retention_days * 86400
+    items = _HISTORY.get(user, [])
+    cap = _history_memory_limit()
+    items[:] = [e for e in items if e["ts"] >= cutoff][-cap:]
+    try:
+        m = _models()
+        with _db.session_scope() as sess:
+            rows = sess.query(m.EditHistory).filter(m.EditHistory.user == user).order_by(
+                m.EditHistory.id
+            ).all()
+            overflow = rows[:-s.history_max_per_user] if len(rows) > s.history_max_per_user else []
+            stale = [r for r in rows if r.ts < cutoff]
+            archive = list({r.id: r for r in overflow + stale}.values())
+            for row in archive:
+                sess.add(m.EditHistoryArchive(
+                    id=row.id, user=row.user, ts=row.ts, tool=row.tool,
+                    image_id=row.image_id, result_id=row.result_id, meta=row.meta,
+                    archived_at=time.time(),
+                ))
+                sess.delete(row)
+            return len(archive)
+    except Exception as e:  # DB 不可用 → 内存裁剪结果仍有效
+        logger.warning("编辑历史归档失败：%s", e)
+        return 0
 
 
 def list_history(user: str, limit: int = 50) -> list[dict]:

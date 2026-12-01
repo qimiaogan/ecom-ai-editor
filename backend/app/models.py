@@ -62,6 +62,21 @@ class EditHistory(Base):
     meta = Column(Text, nullable=True)  # JSON 字符串
 
 
+class EditHistoryArchive(Base):
+    """超保留期/超条数的编辑历史（审计可查，不进撤销重做回放）。"""
+
+    __tablename__ = "edit_history_archive"
+
+    id = Column(Integer, primary_key=True)
+    user = Column(String(64), nullable=False, index=True)
+    ts = Column(Float, nullable=False)
+    tool = Column(String(64), nullable=False)
+    image_id = Column(String(64), nullable=False)
+    result_id = Column(String(64), nullable=False)
+    meta = Column(Text, nullable=True)
+    archived_at = Column(Float, nullable=False)
+
+
 class AssetMeta(Base):
     """背景素材元信息（校准用 filename / content_type）+ 归属。"""
 
