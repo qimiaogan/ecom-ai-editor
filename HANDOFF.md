@@ -2,6 +2,12 @@
 
 更新时间：2026-12-01
 
+## 2026-12-01 浏览器直接操作复核（feature/agent-layer-eval，未 push）
+- 用 `agent-browser`（系统 Chrome）真实打开工作台并逐步操作：自动登录 → 上传商品图 → 换背景 SSE（进度/前后对比/导出 PNG 均出现）→ 图层撤销/重做 → 背景素材上传与 blob 缩略图 → 批量执行并出现“下载 ZIP”。截图 `docs/evidence/browser-check-final.png`。
+- 发现真实缺陷：顶部“剩余额度”在工具/批量执行后不刷新（页面 991，后端 990）。已修：新增 `usageVersion`，单图结果与批量成功回调都重新拉 `/usage`；回归 `App.test.tsx`、`BatchConsole.test.tsx`，真机复测页面与后端同为 987/1000。
+- 修复后验证：vitest **32 passed**、tsc/lint 全绿、`npm run build` 通过；清空控制台后重新加载，console/errors 无报错（此前 HMR 期间出现的一次 hooks 尺寸告警为热更新态，刷新后不复现）。
+- 仍为 mock provider（`FORCE_MOCK=true`），真实 DashScope 未在本轮重跑；分支未 push。
+
 ## 2026-12-01 真机 E2E 14 步全通（feature/agent-layer-eval，未 push）
 - 按用户要求对每一步做实机 CDP 验证：`docs/evidence/e2e-full-report.json` **pass=true / 14 steps / failed=0 / errors=0 / ignored_errors=2**（仅 12-error-state 主动触发的空 prompt 400）；逐步截图 `docs/evidence/e2e-*.png`，375/768/1440 三断点布局与渲染数量均通过。
 - 修复 E2E 暴露的 4 个真实缺陷：

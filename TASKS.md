@@ -6,6 +6,9 @@
 - [x] **10 ToolSpec 注册表 + plan→verify**：工具参数一处定义供前端/服务端/LLM 共用；计划校验工具/参数/依赖/环/步数 + 多步确认
 - [ ] 前端 dev 依赖升级（npm audit：vitest 3→5、vite 8.2.4、source-map-js 1.2.2），回归 vitest/build
 
+## 已完成（2026-12-01 浏览器直接操作复核）
+- [x] **12 浏览器直接操作复核功能完整性**：用 agent-browser 驱动真实 Chrome，完成上传→换背景 SSE→撤销/重做→素材缩略图→批量 ZIP，页面控制台干净；发现并修复顶部剩余额度不随执行刷新的缺陷（单图与批量完成后都重新拉 `/usage`），回归 `App.test.tsx` / `BatchConsole.test.tsx`。证据 `docs/evidence/browser-check-final.png`。
+
 ## 已完成（2026-12-01 E2E 实机逐步验证）
 - [x] **11 真机 E2E 14 步全通 + 暴露缺陷修复**：CDP 逐步验证 boot/上传/SSE/历史/图层/撤销重做/局部替换/抠图/文生图/素材/批量/错误态/375-768-1440/刷新；修复历史保留上限导致的计数误判、撤销与写回并发 409、素材缩略图无 JWT 401、结果 blob 提前 revoke 的 `ERR_FILE_NOT_FOUND`，并以回归测试锁定（LayerPanel/App/ToolConsole/client）。证据 `docs/evidence/e2e-full-report.json`（pass=true、14/14、errors=0）。
 

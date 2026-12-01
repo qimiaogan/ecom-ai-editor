@@ -12,6 +12,21 @@ vi.mock("./components/ToolConsole", () => ({
   ),
 }));
 
+// 批量完成后父组件需刷新剩余额度；测试中保留原有标题/工具清单调用并暴露完成入口。
+vi.mock("./components/BatchConsole", async () => {
+  const React = await import("react");
+  const api = await import("./api/client");
+  return {
+    default: ({ onDone }: { onDone?: () => void }) => {
+      React.useEffect(() => { void api.listTools().catch(() => undefined); }, []);
+      return React.createElement("div", null,
+        React.createElement("div", null, "批量面板"),
+        React.createElement("button", { "data-testid": "batch-done", onClick: () => onDone?.() }, "batch done")
+      );
+    },
+  };
+});
+
 // 首屏竞态回归：登录写入 token 前不得发起需要鉴权的工具清单请求。
 vi.mock("./api/client", () => ({
   login: vi.fn(),
@@ -49,6 +64,7 @@ beforeEach(() => {
   listTools.mockResolvedValue([]);
   listHistory.mockResolvedValue([]);
   fetchUsage.mockResolvedValue({ plan: "free", limit: 100, used: 0, remaining: 100 });
+  (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:default");
   (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ plan: "free", version: 0 });
 });
 
@@ -130,5 +146,25 @@ describe("App 结果图 blob 生命周期（E2E 回归）", () => {
     } finally {
       URL.revokeObjectURL = originalRevoke;
     }
+  });
+});
+
+describe("App 剩余额度刷新（真机回归）", () => {
+  it("单图产出与批量完成后都重新读取 /usage", async () => {
+    login.mockResolvedValue({ access_token: "token-usage", token_type: "bearer" });
+    (api.fetchUsage as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce({ plan: "free", limit: 100, used: 0, remaining: 100 })
+      .mockResolvedValueOnce({ plan: "free", limit: 100, used: 1, remaining: 99 })
+      .mockResolvedValueOnce({ plan: "free", limit: 100, used: 3, remaining: 97 });
+
+    render(<App />);
+    await waitFor(() => expect(screen.getByText(/剩余 100\/100/)).toBeTruthy());
+
+    fireEvent.click(screen.getByTestId("result-r1"));
+    await waitFor(() => expect(screen.getByText(/剩余 99\/100/)).toBeTruthy());
+
+    fireEvent.click(screen.getByTestId("batch-done"));
+    await waitFor(() => expect(screen.getByText(/剩余 97\/100/)).toBeTruthy());
+    expect(fetchUsage).toHaveBeenCalledTimes(3);
   });
 });

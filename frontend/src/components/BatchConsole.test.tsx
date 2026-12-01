@@ -66,7 +66,8 @@ describe("BatchConsole 守卫（@s2/@s3/@b1/@b2）", () => {
 
 describe("BatchConsole 合法路径（@s4）", () => {
   it("@s4 合法选中 + 已选工具：调用 createBatch 且入参正确", async () => {
-    render(<BatchConsole images={[{ id: "a", url: "u" }]} />);
+    const onDone = vi.fn();
+    render(<BatchConsole images={[{ id: "a", url: "u" }]} onDone={onDone} />);
     await waitFor(() => expect(listTools).toHaveBeenCalled());
 
     // 选图
@@ -81,5 +82,6 @@ describe("BatchConsole 合法路径（@s4）", () => {
     expect(arg.image_ids).toEqual(["a"]);
     expect(arg.tool).toBe("erase");
     expect(arg.ratios).toBeNull(); // 未勾选尺寸 → null（@b5）
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
   });
 });

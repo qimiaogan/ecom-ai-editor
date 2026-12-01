@@ -25,6 +25,7 @@
 | 2026-12-01 | 用户确认 7 项任务（白底/真实 provider/安全/图层/compose/历史保留/计费） | pytest **164 passed / 1 skipped**、vitest **27 passed**、`npm run lint` 全绿、CDP 375/768/1440 pass | `docs/specs/billing/progress/billing.review.md`、`docs/evidence/compose-deploy.json` |
 | 2026-12-01 | 08/09/10（服务端图层/replace_region+eval/plan→verify） | pytest **179 passed / 1 skipped**、vitest **28 passed**、lint/build 绿、CDP 三断点 pass | `docs/specs/layer-document/progress/{layer-document.review.md,security.md}` |
 | 2026-12-01 | 真机 E2E 14 步逐步验证 + 缺陷修复 | pytest **179 passed / 1 skipped**、vitest **31 passed**、lint/build 绿；E2E **pass=true / 14/14 / errors=0** | `docs/evidence/e2e-full-report.json`、`HANDOFF.md` 顶部 |
+| 2026-12-01 | agent-browser 直接操作复核 | vitest **32 passed**、tsc/build 绿；发现并修复额度显示不刷新，真机页面/后端同为 987/1000 | `docs/evidence/browser-check-final.png`、`HANDOFF.md` 顶部 |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 
@@ -40,6 +41,11 @@
 - 断言：每步截图、工具数 8、结果/历史/JWT blob 渲染、SSE 进度文本、HTTP/控制台错误闸门。报告 `docs/evidence/e2e-full-report.json`：`pass=true`、14/14 steps、`errors=0`；仅 `ignored_errors=2` 为错误态步骤主动触发的空 prompt 400。
 - 本轮抓到并修复的真实缺陷：图层撤销与写回并发 409、素材缩略图 401、结果 blob 提前 revoke 导致 `ERR_FILE_NOT_FOUND`；均先写回归测试再修，详见 `HANDOFF.md`。
 - 回归：pytest **179 passed / 1 skipped**、vitest **31 passed**、`npm run lint`、`npm run build` 全绿。
+
+## 浏览器直接操作复核（2026-12-01）
+- 工具：`agent-browser` 驱动系统 Chrome（非仅脚本断言），实际操作上传 → 换背景 SSE → 撤销/重做 → 素材上传缩略图 → 批量执行 ZIP。
+- 验证：前后对比区、进度文本、导出 PNG、图层导航、素材 blob URL、下载 ZIP 均真实出现；清空控制台后重新加载，`console`/`errors` 无报错。
+- 发现并修复：顶部剩余额度不随执行刷新；真机复测单图与批量后页面/后端均一致（987/1000）。截图 `docs/evidence/browser-check-final.png`。
 
 ## 真实模型真机验证（2026-11-30，已跑通）
 

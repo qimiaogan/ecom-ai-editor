@@ -8,6 +8,7 @@ const MAX_BATCH = 50;
 
 interface Props {
   images: UploadedImage[];
+  onDone?: () => void;  // 批量完成后通知父组件刷新剩余额度
 }
 
 /** @s6 默认值来自后端：按 param.default 初始化每个控件（与 ToolConsole 同逻辑）。 */
@@ -43,7 +44,7 @@ function buildPayload(tool: Tool, raw: Record<string, unknown>): Record<string, 
   return out;
 }
 
-export default function BatchConsole({ images }: Props) {
+export default function BatchConsole({ images, onDone }: Props) {
   const [tools, setTools] = useState<Tool[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [tool, setTool] = useState<string>("");
@@ -118,6 +119,7 @@ export default function BatchConsole({ images }: Props) {
         ratios: ratios.length ? ratios : null,
       });
       setZipId(resp.zip_id);
+      onDone?.();
     } catch (e: any) {
       // @b3 非法 id（整批 404）/ @b8 部分失败（整批 502）/ @b9 网络错 —— 显式提示，不静默
       setError(e?.message || String(e));

@@ -19,6 +19,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [usageVersion, setUsageVersion] = useState(0);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [layerDocVersion, setLayerDocVersion] = useState(0);
@@ -54,7 +55,7 @@ export default function App() {
   useEffect(() => {
     if (!authReady) return;
     api.fetchUsage().then(setUsage).catch(() => setUsage(null));
-  }, [authReady]);
+  }, [authReady, usageVersion]);
 
   // 订阅版本变化：套餐被管理员调整后旧 token 作废，提示重新登录。
   useEffect(() => {
@@ -129,6 +130,8 @@ export default function App() {
     setResultId(id);
     setPickedResultUrl(null);
     if (id) {
+      // 工具执行已扣额度，立即刷新顶部剩余额度显示。
+      setUsageVersion((v) => v + 1);
       // 先拍快照（revision 递增），再同时刷新历史与图层版本；
       // 否则 LayerPanel 会用旧 revision 写回，触发 409。
       const done = activeId
@@ -140,6 +143,8 @@ export default function App() {
       });
     }
   }, [activeId]);
+
+  const onBatchDone = useCallback(() => setUsageVersion((v) => v + 1), []);
 
   const onHistoryPick = useCallback((id: string, url: string) => {
     setResultId(id);
@@ -205,7 +210,7 @@ export default function App() {
           {authReady && (
             <>
               <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={onToolResult} />
-              <BatchConsole images={images} />
+              <BatchConsole images={images} onDone={onBatchDone} />
               <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
                           onLayersChange={onLayersChange} imageId={activeId}
                           docVersion={layerDocVersion} />
