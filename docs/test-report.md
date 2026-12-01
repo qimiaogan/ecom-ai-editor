@@ -29,6 +29,7 @@
 | 2026-12-01 | 残留失效 token 401 自愈 | vitest **34 passed**、tsc/build 绿；真机注入无效 token 复现 401，修复后工具数 8、错误消失、token 换新 | `docs/evidence/browser-token-fix.png`、`HANDOFF.md` 顶部 |
 | 2026-12-01 | 滚动后工具不可见可用性修复 | pytest **179 passed / 1 skipped**、vitest **36 passed**、tsc/build 绿；真机滚动复测导航可达 | `docs/evidence/browser-usability-fix.png`、`HANDOFF.md` 顶部 |
 | 2026-12-01 | 按用户设计稿重做工作台 | vitest **45 passed**、tsc/lint/build 绿；1440/768/375 真机无溢出、交互全通 | `docs/evidence/design-1440.png`、`HANDOFF.md` 顶部 |
+| 2026-12-01 | 三栏工作台视觉精细化 | pytest **179 passed / 1 skipped**、vitest **47 passed**、tsc/lint/build 绿；1440/768/375 真机点击与截图通过 | `docs/evidence/polish-1440.png`、`HANDOFF.md` 顶部 |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 
@@ -49,6 +50,12 @@
 - 工具：`agent-browser` 驱动系统 Chrome（非仅脚本断言），实际操作上传 → 换背景 SSE → 撤销/重做 → 素材上传缩略图 → 批量执行 ZIP。
 - 验证：前后对比区、进度文本、导出 PNG、图层导航、素材 blob URL、下载 ZIP 均真实出现；清空控制台后重新加载，`console`/`errors` 无报错。
 - 发现并修复：顶部剩余额度不随执行刷新；真机复测单图与批量后页面/后端均一致（987/1000）。截图 `docs/evidence/browser-check-final.png`。
+
+## 三栏工作台视觉精细化（2026-12-01）
+- 设计 token 收敛：低饱和渐变背景、面板轻阴影、工具卡 hover/选中态、按钮主次与焦点态、表单聚焦、空状态引导卡片、图层/历史行状态、窄屏侧栏限高。
+- 功能补完：批量「添加图片」上传后自动加入选中集；`addRequest` 改为 id 数组支持一次多图；工具表单隐藏重复素材文件选择框。
+- 真机验证：1440 首屏、批量添加 `图片（1）`、示例提示词、换背景 SSE、导出启用、额度刷新；768/375 无横向溢出，画布在首屏可见，console/errors 无报错。截图 `docs/evidence/polish-{1440,result,batch-add,768,375}.png`。
+- 验证：pytest **179 passed / 1 skipped**、vitest **47 passed**、tsc/lint/build 全绿。
 
 ## 用户设计稿工作台（2026-12-01）
 - 按用户设计图重构三栏布局：左侧工具控制台（默认换背景、高级参数折叠）、中间工具栏/画布/批量素材标签、右侧图层历史标签。
