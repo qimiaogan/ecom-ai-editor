@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { setToken, streamBackgroundReplace } from "./client";
+import { fetchMyPlan, setToken, streamBackgroundReplace } from "./client";
 
 const originalFetch = globalThis.fetch;
 
@@ -11,6 +11,19 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = originalFetch;
   localStorage.clear();
+});
+
+describe("套餐状态（billing）", () => {
+  it("fetchMyPlan 走 /billing/status（旧 token 可读）", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ plan: "pro", version: 1 }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const plan = await fetchMyPlan();
+    expect(plan).toEqual({ plan: "pro", version: 1 });
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/billing/status");
+  });
 });
 
 describe("SSE 客户端解析（@f4）", () => {

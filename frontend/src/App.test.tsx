@@ -16,6 +16,7 @@ vi.mock("./api/client", () => ({
   createBatch: vi.fn(),
   fetchBatchZip: vi.fn(),
   fetchUsage: vi.fn(),
+  fetchMyPlan: vi.fn(),
   resultUrl: vi.fn(() => ""),
   DELIVERY_RATIOS: ["1:1"],
 }));
@@ -33,6 +34,7 @@ beforeEach(() => {
   listTools.mockResolvedValue([]);
   listHistory.mockResolvedValue([]);
   fetchUsage.mockResolvedValue({ plan: "free", limit: 100, used: 0, remaining: 100 });
+  (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ plan: "free", version: 0 });
 });
 
 describe("App 首屏鉴权顺序（401 回归）", () => {
@@ -64,6 +66,16 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     render(<App />);
     await waitFor(() => expect(screen.getByTestId("layer-undo")).toBeTruthy());
     expect(screen.getByText("背景图层")).toBeTruthy();
+  });
+
+  it("套餐变更后提示重新登录", async () => {
+    localStorage.setItem("retouch.plan", "free:0");
+    login.mockResolvedValue({ access_token: "token-4", token_type: "bearer" });
+    (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      plan: "pro", version: 1,
+    });
+    render(<App />);
+    await waitFor(() => expect(screen.getByText(/套餐已更新为 pro/)).toBeTruthy());
   });
 
   it("首屏展示当前套餐与剩余额度", async () => {

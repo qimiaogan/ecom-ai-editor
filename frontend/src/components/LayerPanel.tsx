@@ -58,7 +58,7 @@ export default function LayerPanel({ history, activeId, onPick, onLayersChange }
     return [...kept, ...known.filter((id) => !kept.includes(id))];
   });
   const [states, setStates] = useState<Record<string, LayerState>>(() => {
-    const out: Record<string, LayerState> = { [BASE]: defaults() };
+    const out = { [BASE]: defaults() } as Record<string, LayerState>;
     for (const id of ids) out[id] = { ...defaults(), ...(saved.states[id] || {}) };
     return out;
   });
@@ -72,7 +72,7 @@ export default function LayerPanel({ history, activeId, onPick, onLayersChange }
       return merged.length === prev.length && merged.every((id, i) => id === prev[i]) ? prev : merged;
     });
     setStates((prev) => {
-      const next = { [BASE]: defaults(), ...prev };
+      const next = { [BASE]: defaults(), ...prev } as Record<string, LayerState>;
       let changed = false;
       for (const id of ids) if (!next[id]) { next[id] = defaults(); changed = true; }
       return changed ? next : prev;

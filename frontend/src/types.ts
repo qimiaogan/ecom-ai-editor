@@ -17,7 +17,16 @@ export interface Tool {
   description: string;
   category: string;
   queued: boolean;
+  cost_tier?: string;
   params: ToolParam[];
+}
+
+/** 画布笔刷点（Konva 选区叠加层）。 */
+export interface BrushStroke {
+  x: number;
+  y: number;
+  radius: number;
+  value: number;
 }
 
 export interface RunToolResp {

@@ -54,6 +54,18 @@ export default function App() {
     api.fetchUsage().then(setUsage).catch(() => setUsage(null));
   }, [authReady]);
 
+  // 订阅版本变化：套餐被管理员调整后旧 token 作废，提示重新登录。
+  useEffect(() => {
+    if (!authReady) return;
+    api.fetchMyPlan().then((next) => {
+      const key = "retouch.plan";
+      const prev = localStorage.getItem(key);
+      const current = `${next.plan}:${next.version}`;
+      if (prev && prev !== current) notify(`套餐已更新为 ${next.plan}，请重新登录`);
+      localStorage.setItem(key, current);
+    }).catch(() => undefined);
+  }, [authReady, notify]);
+
   const onUpload = useCallback(
     async (f: File) => {
       const url = URL.createObjectURL(f);

@@ -43,6 +43,12 @@ export async function listTools(): Promise<Tool[]> {
   return data.tools;
 }
 
+/** 当前套餐与版本（GET /api/billing/plan）；版本变化需重新登录。 */
+export async function fetchMyPlan(): Promise<{ plan: string; version: number }> {
+  // status 允许旧 token（套餐变更后 pv 失配）读取套餐状态，供前端提示重新登录
+  return req<{ plan: string; version: number }>("/billing/status");
+}
+
 /** 当前套餐与今日剩余额度（GET /api/usage）。 */
 export async function fetchUsage(): Promise<Usage> {
   return req<Usage>("/usage");
