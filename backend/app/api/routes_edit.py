@@ -16,7 +16,9 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_plan, get_current_user
 from app.core.config import plan_limit
-from app.core.store import consume_quota, get_image, log_edit, owner_of, put_image
+from app.core.store import (
+    consume_quota, get_image, log_edit, owner_allowed, owner_of, put_image,
+)
 from app.providers.base import ProviderError
 from app.tools import get_tool
 
@@ -51,7 +53,7 @@ def _consume(user: str, plan: str, n: int = 1) -> bool:
 
 def _load(image_id: str, user: str):
     # M1（A01）：资源归属校验；存在与否与授权统一返回 404（IDOR 防护）
-    if owner_of(image_id) not in (None, user):
+    if not owner_allowed(owner_of(image_id), user):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     img = get_image(image_id)
     if img is None:
@@ -82,8 +84,11 @@ def background_replace(
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     try:
         res = spec.handler(img, _params(inp))
-    except ValueError as e:                       # 未知 provider（@s6）→ 400（安全文案，可回显）
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e))
+    except ValueError as e:                       # 仅白名单错误可回显，其余按内部错误 502
+        if str(e).startswith("未知 provider:"):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e))
+        logger.exception("background-replace 参数错误")
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "工具执行失败，请稍后重试")
     except (ProviderError, RuntimeError) as e:    # 缺 Key / 模型 5xx / 超时（@b1-@b3）→ 502
         # M2：内部细节仅记日志，不回显客户端
         logger.exception("background-replace 执行失败")

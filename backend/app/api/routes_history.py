@@ -8,7 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.api.deps import get_current_user
-from app.core.store import get_bytes, list_history, result_owner
+from app.core.store import get_bytes, list_history, owner_allowed, result_owner
 
 router = APIRouter(prefix="/api", tags=["history"])
 
@@ -23,7 +23,7 @@ def get_history(limit: int = 50, user: str = Depends(get_current_user)):
 @router.get("/results/{result_id}")
 def get_result(result_id: str, user: str = Depends(get_current_user)):
     # A01：结果图归属校验；存在与否与授权统一 404，避免泄露素材是否存在
-    if result_owner(result_id) not in (None, user):
+    if not owner_allowed(result_owner(result_id), user):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     data = get_bytes(f"res:{result_id}")
     if not data:

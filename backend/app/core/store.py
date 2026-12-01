@@ -151,6 +151,19 @@ def owner_of(key: str) -> Optional[str]:
     return _OWNERS.get(key)
 
 
+def owner_allowed(owner: Optional[str], user: str) -> bool:
+    """严格模式下无归属记录一律拒绝（防 DB 写穿失败后 IDOR），dev 默认宽松兼容。"""
+    if owner is None:
+        return not get_settings().owner_strict
+    return owner == user
+
+
+def backfill_owner(key: str, user: str) -> None:
+    """回填旧资源的归属记录（一次性迁移入口）。"""
+    _OWNERS[key] = user
+    _persist_owner(key, user)
+
+
 def get_bytes(key: str) -> Optional[bytes]:
     if key in _MEM:
         return _MEM[key]
@@ -229,7 +242,7 @@ def asset_owner(asset_id: str) -> Optional[str]:
 def delete_asset(asset_id: str, user: str) -> bool:
     """删除本人素材；存在与否 / 授权统一返回 False（防 IDOR 探测，@b7）。"""
     key = _BG_PREFIX + asset_id
-    if owner_of(key) not in (None, user):
+    if not owner_allowed(owner_of(key), user):
         return False
     if get_bytes(key) is None:
         return False
@@ -350,8 +363,10 @@ def consume_quota(user: str, n: int = 1, limit: int | None = None) -> bool:
         _QUOTA_FRESH.discard(user)
         result = _consume_quota_in_db(user, q["date"], n, requested, fresh=fresh)
         if result is None:  # DB 不可用
-            if get_settings().app_env != "dev":
-                logger.error("生产环境配额存储不可用，拒绝执行（fail-closed）")
+            s = get_settings()
+            # 只有「dev + 本地 SQLite」才允许内存降级；一旦配置外部 DB 或生产环境即 fail-closed
+            if s.app_env != "dev" or not s.database_url.startswith("sqlite:"):
+                logger.error("配额存储不可用，拒绝执行（fail-closed）")
                 return False
             if requested - q["count"] < n:  # dev 离线链路降级内存
                 return False

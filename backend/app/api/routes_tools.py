@@ -23,6 +23,7 @@ from app.core.store import (
     get_bytes,
     get_image,
     log_edit,
+    owner_allowed,
     owner_of,
     put_bytes,
     put_image,
@@ -59,7 +60,7 @@ def _consume(user: str, plan: str, n: int = 1) -> bool:
 def _load(image_id: str, user: str):
     # M1（A01）：资源归属校验；未记录 owner 视为兼容放行。
     # 存在与否与是否授权统一返回 404，避免泄露资源是否存在（IDOR 防护）。
-    if owner_of(image_id) not in (None, user):
+    if not owner_allowed(owner_of(image_id), user):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     img = get_image(image_id)
     if img is None:
@@ -220,7 +221,7 @@ def download_batch(zip_id: str, user: str = Depends(get_current_user)):
     from fastapi.responses import Response
 
     # M1（A01）：ZIP 归属校验；存在与否与授权统一返回 404，避免泄露
-    if owner_of(f"zip:{zip_id}") not in (None, user):
+    if not owner_allowed(owner_of(f"zip:{zip_id}"), user):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     data = get_bytes(f"zip:{zip_id}")
     if not data:

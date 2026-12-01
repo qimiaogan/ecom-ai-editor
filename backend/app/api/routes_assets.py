@@ -19,6 +19,7 @@ from app.core.store import (
     delete_asset,
     get_asset_image,
     list_assets,
+    owner_allowed,
     put_asset,
 )
 
@@ -60,7 +61,7 @@ def list_background(user: str = Depends(get_current_user)):
 @router.get("/background/{asset_id}")
 def get_background(asset_id: str, user: str = Depends(get_current_user)):
     # @b2 越权：与存在与否统一返回 404，避免泄露素材是否存在（IDOR 防护）
-    if asset_owner(asset_id) not in (None, user):
+    if not owner_allowed(asset_owner(asset_id), user):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     img = get_asset_image(asset_id)
     if img is None:

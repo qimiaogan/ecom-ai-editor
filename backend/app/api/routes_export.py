@@ -6,14 +6,14 @@ import io
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.api.deps import get_current_user
-from app.core.store import get_bytes, get_image, result_owner
+from app.core.store import get_bytes, get_image, owner_allowed, result_owner
 
 router = APIRouter(prefix="/api/export", tags=["export"])
 
 
 def _check_owner(result_id: str, user: str) -> None:
     # A01：与 /api/results/{id} 一致，存在与否/授权统一 404。
-    if result_owner(result_id) not in (None, user):
+    if not owner_allowed(result_owner(result_id), user):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
 
 

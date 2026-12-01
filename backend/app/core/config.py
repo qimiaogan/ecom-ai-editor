@@ -53,6 +53,11 @@ class Settings(BaseSettings):
 
     # 背景素材库（bg-asset-library）：单素材体积上限（@b4 — 10MB）
     max_asset_bytes: int = 10 * 1024 * 1024
+    # 上传边界（security-followup）：文件体积 + 解压后像素上限（防解压炸弹）
+    max_upload_bytes: int = 20 * 1024 * 1024
+    max_upload_pixels: int = 20_000_000
+    # owner 严格模式：无归属记录的资源一律拒绝（prod 默认开启）
+    owner_strict: bool = False
 
     # 用量配额（usage-quota）：免费层每日工具执行上限（A04 滥用防护，订阅计费基座）
     quota_daily: int = 100
@@ -105,8 +110,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _prod_guard(self):
-        if self.app_env != "dev" and self.secret_key == "change-me-in-prod":
-            raise ValueError("生产环境必须配置 SECRET_KEY（不得使用默认值）")
+        if self.app_env != "dev":
+            if self.secret_key == "change-me-in-prod":
+                raise ValueError("生产环境必须配置 SECRET_KEY（不得使用默认值）")
+            if self.minio_access_key == "minioadmin" or self.minio_secret_key == "minioadmin":
+                raise ValueError("生产环境必须配置 MINIO_ACCESS_KEY / MINIO_SECRET_KEY（不得使用默认值）")
         return self
 
     @property
