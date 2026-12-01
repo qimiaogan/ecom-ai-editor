@@ -68,6 +68,14 @@ export interface HistoryItem {
   meta?: Record<string, unknown>;
 }
 
+/** 当前套餐与今日剩余额度（GET /api/usage）。 */
+export interface Usage {
+  plan: string;
+  limit: number;
+  used: number;
+  remaining: number;
+}
+
 /** SSE 进度事件（select/fill/fuse 带 msg，done 带 result_id）。 */
 export interface SseProgressEvent {
   step: string;

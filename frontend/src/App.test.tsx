@@ -15,6 +15,7 @@ vi.mock("./api/client", () => ({
   fetchResultUrl: vi.fn(),
   createBatch: vi.fn(),
   fetchBatchZip: vi.fn(),
+  fetchUsage: vi.fn(),
   resultUrl: vi.fn(() => ""),
   DELIVERY_RATIOS: ["1:1"],
 }));
@@ -24,12 +25,14 @@ import * as api from "./api/client";
 const login = api.login as unknown as ReturnType<typeof vi.fn>;
 const listTools = api.listTools as unknown as ReturnType<typeof vi.fn>;
 const listHistory = api.listHistory as unknown as ReturnType<typeof vi.fn>;
+const fetchUsage = api.fetchUsage as unknown as ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   listTools.mockResolvedValue([]);
   listHistory.mockResolvedValue([]);
+  fetchUsage.mockResolvedValue({ plan: "free", limit: 100, used: 0, remaining: 100 });
 });
 
 describe("App 首屏鉴权顺序（401 回归）", () => {
@@ -51,5 +54,12 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     await waitFor(() => expect(listTools).toHaveBeenCalled());
     expect(screen.getByText(/批量面板/)).toBeTruthy();
     expect(screen.getByText("历史记录")).toBeTruthy();
+  });
+
+  it("首屏展示当前套餐与剩余额度", async () => {
+    login.mockResolvedValue({ access_token: "token-2", token_type: "bearer" });
+    fetchUsage.mockResolvedValue({ plan: "pro", limit: 300, used: 1, remaining: 299 });
+    render(<App />);
+    await waitFor(() => expect(screen.getByText(/pro · 剩余 299\/300/)).toBeTruthy());
   });
 });

@@ -1,4 +1,4 @@
-import type { BatchIn, BatchOut, HistoryItem, RunToolResp, SseProgressEvent, Tool } from "../types";
+import type { BatchIn, BatchOut, HistoryItem, RunToolResp, SseProgressEvent, Tool, Usage } from "../types";
 
 const BASE = "/api";
 
@@ -41,6 +41,11 @@ export async function uploadImage(file: File) {
 export async function listTools(): Promise<Tool[]> {
   const data = await req<{ tools: Tool[] }>("/tools");
   return data.tools;
+}
+
+/** 当前套餐与今日剩余额度（GET /api/usage）。 */
+export async function fetchUsage(): Promise<Usage> {
+  return req<Usage>("/usage");
 }
 
 /** 对单图执行某个工具（@s3：POST /api/tools/{name}/run）。 */

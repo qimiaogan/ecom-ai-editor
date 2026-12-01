@@ -4,7 +4,7 @@ import ToolConsole from "./components/ToolConsole";
 import BatchConsole from "./components/BatchConsole";
 import HistoryPanel from "./components/HistoryPanel";
 import * as api from "./api/client";
-import type { UploadedImage } from "./types";
+import type { UploadedImage, Usage } from "./types";
 import "./app.css";
 
 export default function App() {
@@ -17,6 +17,7 @@ export default function App() {
   const [toolResultUrl, setToolResultUrl] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const notify = useCallback((m: string) => {
@@ -35,6 +36,12 @@ export default function App() {
       .catch(() => notify("自动登录失败，请检查后端"))
       .finally(() => setAuthReady(true));
   }, [notify]);
+
+  // 套餐与剩余额度：登录就绪后再请求，失败不阻断工作台（仅不展示）。
+  useEffect(() => {
+    if (!authReady) return;
+    api.fetchUsage().then(setUsage).catch(() => setUsage(null));
+  }, [authReady]);
 
   const onUpload = useCallback(
     async (f: File) => {
@@ -97,7 +104,14 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="app-header">电商 AI 修图工作台</header>
+      <header className="app-header">
+        电商 AI 修图工作台
+        {usage && (
+          <span className="usage">
+            套餐 {usage.plan} · 剩余 {usage.remaining}/{usage.limit}
+          </span>
+        )}
+      </header>
 
       <div className="app-body">
         <aside className="app-sider">
