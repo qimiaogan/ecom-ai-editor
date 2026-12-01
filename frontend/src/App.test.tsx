@@ -56,6 +56,16 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     expect(screen.getByText("历史记录")).toBeTruthy();
   });
 
+  it("首屏展示图层面板（含撤销/重做）", async () => {
+    login.mockResolvedValue({ access_token: "token-3", token_type: "bearer" });
+    listHistory.mockResolvedValue([
+      { result_id: "rh1", tool: "background_replace", ts: 1 },
+    ]);
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("layer-undo")).toBeTruthy());
+    expect(screen.getByText("背景图层")).toBeTruthy();
+  });
+
   it("首屏展示当前套餐与剩余额度", async () => {
     login.mockResolvedValue({ access_token: "token-2", token_type: "bearer" });
     fetchUsage.mockResolvedValue({ plan: "pro", limit: 300, used: 1, remaining: 299 });

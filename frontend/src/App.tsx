@@ -3,8 +3,9 @@ import BeforeAfterSlider from "./components/BeforeAfterSlider";
 import ToolConsole from "./components/ToolConsole";
 import BatchConsole from "./components/BatchConsole";
 import HistoryPanel from "./components/HistoryPanel";
+import LayerPanel, { type LayerView } from "./components/LayerPanel";
 import * as api from "./api/client";
-import type { UploadedImage, Usage } from "./types";
+import type { HistoryItem, UploadedImage, Usage } from "./types";
 import "./app.css";
 
 export default function App() {
@@ -18,6 +19,10 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [layers, setLayers] = useState<LayerView[]>([]);
+  const onLayersChange = useCallback((next: LayerView[]) => setLayers(next), []);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const notify = useCallback((m: string) => {
@@ -36,6 +41,12 @@ export default function App() {
       .catch(() => notify("自动登录失败，请检查后端"))
       .finally(() => setAuthReady(true));
   }, [notify]);
+
+  // 编辑历史作为图层/撤销重做的数据源；工具产出后通过 historyVersion 刷新。
+  useEffect(() => {
+    if (!authReady) return;
+    api.listHistory().then(setHistory).catch(() => setHistory([]));
+  }, [authReady, historyVersion]);
 
   // 套餐与剩余额度：登录就绪后再请求，失败不阻断工作台（仅不展示）。
   useEffect(() => {
@@ -94,6 +105,7 @@ export default function App() {
   const onToolResult = useCallback((id: string | null) => {
     setResultId(id);
     setPickedResultUrl(null);
+    if (id) setHistoryVersion((v) => v + 1);  // 新结果入历史 → 图层/撤销重做刷新
   }, []);
 
   const onHistoryPick = useCallback((id: string, url: string) => {
@@ -101,6 +113,15 @@ export default function App() {
     setPickedResultUrl(url);
     setToolResultUrl(null);
   }, []);
+
+  const onLayerPick = useCallback(async (id: string) => {
+    try {
+      const url = await api.fetchResultUrl(id);
+      onHistoryPick(id, url);
+    } catch {
+      notify("图层结果加载失败，请检查登录状态");
+    }
+  }, [notify, onHistoryPick]);
 
   return (
     <div className="app">
@@ -152,6 +173,8 @@ export default function App() {
             <>
               <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={onToolResult} />
               <BatchConsole images={images} />
+              <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
+                          onLayersChange={onLayersChange} />
               <HistoryPanel onPick={onHistoryPick} />
             </>
           )}
@@ -162,6 +185,8 @@ export default function App() {
           <BeforeAfterSlider
             beforeUrl={activeUrl}
             afterUrl={pickedResultUrl || toolResultUrl}
+            activeId={resultId}
+            layers={layers}
           />
         </main>
       </div>

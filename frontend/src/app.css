@@ -7,6 +7,16 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", san
   background: #141414; color: #fff; font-size: 16px; font-weight: 600; flex: none;
 }
 .usage { margin-left: auto; font-size: 13px; font-weight: 400; color: #bfbfbf; }
+.lp { border-top: 1px solid #eee; padding: 12px 16px; }
+.lp-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+.lp-actions button { padding: 3px 10px; font-size: 12px; }
+.lp-actions button:disabled { opacity: .4; cursor: not-allowed; }
+.lp-list { display: flex; flex-direction: column; gap: 4px; }
+.lp-row { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border: 1px solid #eee; border-radius: 4px; font-size: 12px; cursor: pointer; }
+.lp-row.active { border-color: #1677ff; background: #f0f7ff; }
+.lp-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-row input[type="range"] { width: 56px; }
+.lp-row button { padding: 0 4px; font-size: 12px; }
 .app-body { display: flex; flex: 1; min-height: 0; }
 
 .app-sider {
@@ -14,6 +24,12 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", san
 }
 .panel { padding: 16px; }
 .app-content { flex: 1; padding: 16px; display: flex; gap: 16px; overflow: auto; }
+@media (max-width: 800px) {
+  .app-body { flex-direction: column; }
+  .app-sider { width: 100%; max-height: 46vh; border-right: none; border-bottom: 1px solid #e5e6eb; }
+  .app-content { flex-direction: column; padding: 12px; }
+  .usage { font-size: 11px; }
+}
 
 .btn {
   display: inline-block; padding: 5px 14px; border: 1px solid #d9d9d9; border-radius: 6px;

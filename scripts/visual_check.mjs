@@ -99,8 +99,10 @@ async function verify(opts) {
     rootChildren: document.getElementById('root')?.children.length ?? -1,
     tools: document.querySelectorAll('.tc-tool').length,
     hasBatchPanel: !!document.querySelector('.bc-tools'),
+    hasLayerPanel: !!document.querySelector('.lp-list'),
+    layerRows: document.querySelectorAll('.lp-row').length,
     text: (document.body.innerText || '').slice(0, 300),
-    boxes: [...document.querySelectorAll('.app-header,.app-sider,.tc-tools,.app-content')].map(e => {
+    boxes: [...document.querySelectorAll('.app-header,.app-sider,.tc-tools,.app-content,.lp-list')].map(e => {
       const r = e.getBoundingClientRect();
       return { cls: String(e.className), w: Math.round(r.width), h: Math.round(r.height) };
     })
@@ -111,7 +113,11 @@ async function verify(opts) {
   mkdirSync(dirname(opts.out), { recursive: true });
   if (shot?.data) writeFileSync(opts.out, Buffer.from(shot.data, "base64"));
 
-  const pass = render.rootChildren > 0 && render.tools > 0 && render.hasBatchPanel && errors.length === 0;
+  const content = render.boxes.find(b => b.cls === 'app-content');
+  // 窄屏（<=800）单列布局，内容区应接近满宽；宽屏双列布局允许侧栏占位。
+  const layoutOk = content && (opts.width > 800 || content.w >= opts.width - 24);
+  const pass = render.rootChildren > 0 && render.tools > 0 && render.hasBatchPanel
+    && render.hasLayerPanel && render.layerRows >= 1 && layoutOk && errors.length === 0;
   console.log(JSON.stringify({ pass, render, errors, screenshot: opts.out }, null, 2));
   ws.close();
   proc.kill();
