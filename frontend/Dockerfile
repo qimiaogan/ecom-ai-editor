@@ -1,6 +1,7 @@
-FROM node:20-alpine AS build
+FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json ./
+# 在 Windows 生成的 lock 只含 win32 原生 binding；容器内重装以解析 Linux 平台包
 RUN npm install
 COPY . .
 RUN npm run build

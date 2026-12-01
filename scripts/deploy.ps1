@@ -22,14 +22,24 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw "docker not found" }
 if (-not $env:SECRET_KEY) { throw "SECRET_KEY must be set (never commit it)" }
+if (-not $env:CORS_ORIGINS) { throw "CORS_ORIGINS must be set (production guard)" }
+if ($env:APP_ENV -ne "dev") {
+  if (-not $env:MINIO_ACCESS_KEY -or $env:MINIO_ACCESS_KEY -eq "minioadmin") { throw "MINIO_ACCESS_KEY must be set to a non-default value" }
+  if (-not $env:MINIO_SECRET_KEY -or $env:MINIO_SECRET_KEY -eq "minioadmin") { throw "MINIO_SECRET_KEY must be set to a non-default value" }
+}
 
 Write-Host "[1/3] docker compose config ..."
 docker compose config --quiet
 if ($LASTEXITCODE -ne 0) { throw "compose config invalid" }
 
 Write-Host "[2/3] docker compose up ..."
-if ($SkipBuild) { docker compose up -d } else { docker compose up -d --build }
-if ($LASTEXITCODE -ne 0) { throw "compose up failed" }
+# docker 进度写 stderr；在 Stop 模式下会被误判为终止错误，这里临时降级并检查退出码
+$oldPref = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+if ($SkipBuild) { cmd /c "docker compose up -d" } else { cmd /c "docker compose up -d --build" }
+$code = $LASTEXITCODE
+$ErrorActionPreference = $oldPref
+if ($code -ne 0) { throw "compose up failed (exit=$code)" }
 
 Write-Host "[3/3] health check ..."
 $ok = $false

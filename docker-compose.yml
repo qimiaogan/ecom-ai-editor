@@ -17,24 +17,29 @@ networks:
 
 services:
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
     container_name: ecom-backend
     ports:
       - "8000:8000"
     environment:
-      - APP_ENV=prod
+      - APP_ENV=${APP_ENV:-prod}
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set in production}
-      - CORS_ORIGINS=${CORS_ORIGINS:-http://127.0.0.1:5173}
+      - CORS_ORIGINS=${CORS_ORIGINS:?CORS_ORIGINS must be set in production}
       - FORCE_MOCK=${FORCE_MOCK:-true}
       - DEFAULT_PROVIDER=${DEFAULT_PROVIDER:-mock}
-      - DATABASE_URL=postgresql+psycopg://postgres:postgres@postgres:5432/ecom
-      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg://postgres:postgres@postgres:5432/ecom}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
       - MINIO_ENDPOINT=minio:9000
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-minioadmin}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY must be set}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?MINIO_SECRET_KEY must be set}
       - MINIO_BUCKET=ecom-ai-editor
       - FLUX_API_KEY=${FLUX_API_KEY:-}
       - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY:-}
+      # 私有化默认离线可用（corner 启发式）；如需 u2net/SAM 请挂 ~/.u2net 并设为 rembg/auto
+      - MATTING_PROVIDER=${MATTING_PROVIDER:-corner}
     networks: [infra]
     restart: unless-stopped
     mem_limit: 2g

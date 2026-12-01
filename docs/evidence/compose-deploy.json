@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-12-01",
+  "status": "PASS（本地 infra 栈复用模式，APP_ENV=dev）",
+  "services": ["ecom-backend", "ecom-frontend"],
+  "health": "GET http://127.0.0.1:8000/health -> 200 {\"status\":\"ok\"}",
+  "frontend": "GET http://127.0.0.1:5173/ -> 200",
+  "e2e": {
+    "login": "POST /api/auth/login (form) -> 200",
+    "upload": "POST /api/images/upload -> 200 image_id",
+    "edit": "POST /api/tools/background_replace/run -> 200 result_id",
+    "batch_zip": "POST /api/batches ratios=1:1 -> 200 zip_id; GET /api/batches/{zip_id}/download -> 200 PK zip 49857 bytes",
+    "artifact": "docs/evidence/compose-e2e.zip"
+  },
+  "resources": {
+    "backend": "97.85MiB / 2GiB, 0.12% CPU",
+    "frontend": "14.31MiB / 256MiB, 0.00% CPU"
+  },
+  "database": "PG ecom 库 public schema 6 张表（create_all 落地）",
+  "production_guard": "docker compose config 缺 SECRET_KEY/CORS_ORIGINS/MINIO_* 即失败（tests/test_compose_config.py）；默认 MATTING_PROVIDER=corner 离线可用，需 u2net 时挂 ~/.u2net 并设为 rembg/auto",
+  "fixes": [
+    "frontend Dockerfile 改 node:22-slim + npm install（Windows 生成的 lock 只含 win32 rolldown binding）",
+    "frontend/backend .dockerignore 排除 node_modules/dist/.env，避免 Windows 原生模块污染容器",
+    "backend Dockerfile 支持 PIP_INDEX_URL build-arg（本机 PyPI SSL 抖动，用清华源 26s 构建）",
+    "deploy.ps1 校验生产密钥必填、用 cmd /c 规避 Docker stderr 被 PowerShell Stop 模式误判"
+  ],
+  "limitations": "本环境 infra 栈 MinIO 用默认 minioadmin，仅能以 APP_ENV=dev 做 smoke；生产需非默认凭证 + 模型挂载，未在本机验证。"
+}
