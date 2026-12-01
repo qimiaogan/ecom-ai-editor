@@ -25,18 +25,34 @@ class DashScopeProvider(BaseProvider):
         img.save(buf, "PNG")
         return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
+    @staticmethod
+    def _fit(img: Image.Image, size: tuple[int, int]) -> Image.Image:
+        """万相要求边长 512~4096；等比缩放（小图放大、大图缩小）。"""
+        w, h = img.size
+        scale = max(512 / w, 512 / h, 1.0)
+        scale = min(scale, 4096 / max(w, h))
+        target = (max(512, min(4096, round(w * scale))),
+                  max(512, min(4096, round(h * scale))))
+        method = Image.Resampling.NEAREST if img.mode == "L" else Image.Resampling.LANCZOS
+        return img.resize(target, method)
+
     def fill(self, req: FillRequest) -> FillResult:
         settings = get_settings()
         if not settings.dashscope_api_key:
             raise ProviderError("DASHSCOPE_API_KEY 未配置，无法调用真实模型")
 
+        original_size = req.image.size
+        fitted_image = self._fit(req.image.convert("RGB"), original_size)
+        fitted_mask = req.mask.convert("L").resize(
+            fitted_image.size, Image.Resampling.NEAREST
+        )
         payload = {
             "model": "wanx2.1-imageedit",
             "input": {
                 "function": "description_edit_with_mask",
                 "prompt": req.prompt,
-                "base_image_url": self._b64(req.image),
-                "mask_image_url": self._b64(req.mask),
+                "base_image_url": self._b64(fitted_image),
+                "mask_image_url": self._b64(fitted_mask),
             },
             "parameters": {"n": 1},
         }
@@ -62,7 +78,8 @@ class DashScopeProvider(BaseProvider):
         if not task_id:
             raise ProviderError("DashScope 未返回 task_id")
         out = self._poll(task_id, settings)
-        return FillResult(image=out.convert("RGB"), provider=self.name, seed=req.seed)
+        restored = out.convert("RGB").resize(original_size, Image.Resampling.LANCZOS)
+        return FillResult(image=restored, provider=self.name, seed=req.seed)
 
     def _poll(self, task_id: str, settings) -> Image.Image:
         deadline = time.time() + settings.provider_timeout

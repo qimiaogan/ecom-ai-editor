@@ -30,13 +30,32 @@ _WHITE_SUFFIX = (
 _WHITE_NEGATIVE = "深色背景, 灰色背景, 渐变, 阴影, 投影, 杂物, 文字, 水印"
 
 
+def _is_white_intent(prompt: str) -> bool:
+    lowered = prompt.lower()
+    return any(hint in lowered for hint in _WHITE_HINTS)
+
+
 def _prepare_fill_prompt(prompt: str, negative: str = "") -> tuple[str, str]:
     """仅当用户明确要求白底时追加强约束，避免篡改其它背景意图（@b1）。"""
-    lowered = prompt.lower()
-    if not any(hint in lowered for hint in _WHITE_HINTS):
+    if not _is_white_intent(prompt):
         return prompt, negative
     merged = ", ".join(part for part in (negative, _WHITE_NEGATIVE) if part)
     return prompt + _WHITE_SUFFIX, merged
+
+
+def _polish_white_background(out: Image.Image, mask: Image.Image) -> Image.Image:
+    """白底意图下把背景选区内像素统一为纯白，主体原像素不动。
+
+    真机观察：模型每次出图背景灰度在 190~245 波动，近白阈值无法稳定命中；
+    背景区域（mask≥200）本来就是「要被替换成白底」的像素，直接置 255 最可靠。
+    mask 边缘 1..199 保留渐变，避免出现硬边。
+    """
+    mA = np.asarray(mask.convert("L"))
+    if (mA >= 200).mean() > 0.9:  # 无主体（u2net 对纯色图失效），不把整张图刷白
+        return out
+    arr = np.asarray(out.convert("RGB")).astype(np.uint8)
+    arr[mA >= 200] = (255, 255, 255)
+    return Image.fromarray(arr, "RGB")
 
 
 def _build_mask(img: Image.Image, p: dict) -> Image.Image:
@@ -108,6 +127,8 @@ def _background_replace(img: Image.Image, p: dict) -> ToolResult:
         lighting=float(p.get("lighting", 1.0)),
         grain=float(p.get("grain", 0.6)),
     )
+    if _is_white_intent(p.get("prompt") or "干净的白色摄影棚背景，柔和顶光"):
+        out = _polish_white_background(out, m)
     return ToolResult(out, {"provider": filled.provider, "coverage": mask_ops.coverage(m)})
 
 

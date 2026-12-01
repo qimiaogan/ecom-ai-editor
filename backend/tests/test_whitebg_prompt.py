@@ -1,6 +1,7 @@
 """白底主图 prompt 增强回归：白底意图走强约束，非白底不篡改用户描述。"""
 from __future__ import annotations
 
+import numpy as np
 from PIL import Image
 
 from app.providers.base import FillResult
@@ -52,6 +53,32 @@ def test_default_white_studio_prompt_is_enhanced() -> None:
     """@s2：未填 prompt 时默认「白色摄影棚背景」也必须走强约束。"""
     prompt, negative = _run("")
     assert "#FFFFFF" in prompt and "阴影" in negative
+
+
+def test_near_white_background_is_polished_to_pure_white() -> None:
+    """@s3：真机输出背景常为 (244,244,244)，白底意图下拉到纯白但不动主体。"""
+    from app.tools.builtin import _polish_white_background
+
+    out = Image.new("RGB", (40, 40), (194, 196, 199))
+    for x in range(10, 30):
+        for y in range(10, 30):
+            out.putpixel((x, y), (20, 30, 40))
+    mask = Image.new("L", (40, 40), 255)   # 255=背景可重绘
+    for x in range(10, 30):
+        for y in range(10, 30):
+            mask.putpixel((x, y), 0)  # 主体保留原像素
+    polished = np.asarray(_polish_white_background(out, mask))
+    assert tuple(polished[2, 2]) == (255, 255, 255)
+    assert tuple(polished[20, 20]) == (20, 30, 40)  # 主体原像素不变
+
+
+def test_polish_skips_when_no_subject_detected() -> None:
+    """@b4：整图都被判为背景（u2net 对纯色图失效）时不许把整张商品图刷白。"""
+    from app.tools.builtin import _polish_white_background
+
+    out = Image.new("RGB", (40, 40), (120, 80, 40))
+    full_bg = Image.new("L", (40, 40), 255)
+    assert np.asarray(_polish_white_background(out, full_bg))[20, 20].tolist() == [120, 80, 40]
 
 
 def test_non_white_intent_is_untouched() -> None:

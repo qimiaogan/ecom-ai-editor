@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-12-01",
+  "model": "dashscope/wanx2.1-imageedit (description_edit_with_mask)",
+  "input": "docs/evidence/live-asset-whitebg.png crop=(304,53,950,445)",
+  "output": "docs/evidence/live-whitebg-final.png",
+  "size": [646, 392],
+  "corners": [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]],
+  "center": [255, 255, 255],
+  "subject": "双耳机深色主体保留，背景纯白，主体原像素未被拉白",
+  "fixes": [
+    "dashscope provider 自动等比缩放提交图到 512~4096 边长并在返回后还原原尺寸（真机此前 392px 高触发 InvalidParameter）",
+    "白底意图下 mask>=200 的背景像素强制 #FFFFFF；u2net 判整图为背景（coverage>0.9）时跳过，避免抹掉纯色商品图"
+  ],
+  "verification": "cd backend && python -m pytest -q -> 138 passed / 1 skipped; 真机 POST /api/tools/background_replace/run -> 200; GET /api/results/{id} -> 200",
+  "note": "模型每次出图背景灰度在 190~245 波动，靠 prompt 无法保证纯白，需确定性的背景像素归一后处理。"
+}
