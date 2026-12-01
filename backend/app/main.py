@@ -39,7 +39,9 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    for r in (auth_router, upload_router, edit_router, tools_router, export_router, assets_router, history_router):
+    from app.api.routes_billing import router as billing_router
+
+    for r in (auth_router, upload_router, edit_router, tools_router, export_router, assets_router, history_router, billing_router):
         app.include_router(r)
 
     @app.get("/health")

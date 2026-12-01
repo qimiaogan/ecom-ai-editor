@@ -53,6 +53,10 @@ def _load_state_from_db() -> None:
                 m.AssetMeta.asset_id, m.AssetMeta.filename, m.AssetMeta.content_type,
             ):
                 _ASSET_META[aid] = {"filename": filename, "content_type": content_type}
+            for user, plan, version in s.query(
+                m.UserPlan.user, m.UserPlan.plan, m.UserPlan.version,
+            ):
+                _PLANS[user] = (plan, version)
             # 编辑历史：按 id 升序（=写入顺序）回放，每人只留最近 _HISTORY_LIMIT 条
             for user, ts, tool, image_id, result_id, raw_meta in s.query(
                 m.EditHistory.user, m.EditHistory.ts, m.EditHistory.tool,
@@ -126,6 +130,88 @@ def _minio():
 
 def _object_name(key: str) -> str:
     return key.replace(":", "/")
+
+
+# ---------- 订阅套餐（billing） ----------
+_PLANS: dict[str, tuple[str, int]] = {}   # user -> (plan, version) 仅作 DB 故障时的 dev 回退
+
+
+def _plan_from_db(user: str) -> tuple[str, int]:
+    """套餐/版本以 DB 为唯一事实源（多 worker / 重启都读到同一值）。"""
+    try:
+        m = _models()
+        with _db.session_scope() as s:
+            row = s.query(m.UserPlan).filter(m.UserPlan.user == user).first()
+            if row:
+                return row.plan, row.version
+    except Exception as e:
+        if get_settings().app_env != "dev":
+            logger.error("生产环境订阅状态不可读，拒绝请求：%s", e)
+            raise RuntimeError("订阅状态不可用") from e
+        logger.warning("订阅状态读取失败，dev 回退内存镜像：%s", e)
+        if user in _PLANS:
+            return _PLANS[user]
+    return get_settings().default_plan, 0
+
+
+def plan_version(user: str) -> int:
+    """JWT 里的 pv 必须等于当前版本，否则 token 已作废。"""
+    return _plan_from_db(user)[1]
+
+
+def user_plan(user: str) -> tuple[str, int]:
+    return _plan_from_db(user)
+
+
+def effective_plan(user: str, claim_plan: str | None = None) -> str:
+    """服务端订阅优先；无订阅记录时才使用 JWT claim（本机演示）。"""
+    stored, _ = _plan_from_db(user)
+    if stored != get_settings().default_plan:
+        return stored
+    assignments = get_settings().plan_assignments
+    if assignments:
+        return assignments.get(user, "free")
+    return claim_plan if claim_plan in get_settings().quota_limits else "free"
+
+
+def change_plan(user: str, plan: str, actor: str) -> dict:
+    """变更套餐：版本 +1（旧 token 作废）+ 写审计；DB 不可用则拒绝。"""
+    limits = get_settings().quota_limits
+    if plan not in limits:
+        raise ValueError("未知套餐")
+    try:
+        m = _models()
+        with _db.session_scope() as s:
+            row = s.query(m.UserPlan).filter(m.UserPlan.user == user).first()
+            old = row.plan if row else "free"
+            version = (row.version if row else 0) + 1
+            if row is None:
+                s.add(m.UserPlan(user=user, plan=plan, version=version, updated_at=time.time()))
+            else:
+                row.plan, row.version, row.updated_at = plan, version, time.time()
+            s.add(m.BillingAudit(
+                actor=actor, target_user=user, from_plan=old,
+                to_plan=plan, ts=time.time(),
+            ))
+    except Exception as e:
+        logger.warning("套餐变更落库失败，拒绝执行：%s", e)
+        raise RuntimeError("套餐存储不可用") from e
+    _PLANS[user] = (plan, version)
+    return {"user": user, "plan": plan, "version": version, "from_plan": old}
+
+
+def list_billing_audit(limit: int = 50) -> list[dict]:
+    try:
+        m = _models()
+        with _db.session_scope() as s:
+            rows = s.query(m.BillingAudit).order_by(m.BillingAudit.id.desc()).limit(limit).all()
+            return [{
+                "id": r.id, "actor": r.actor, "target_user": r.target_user,
+                "from_plan": r.from_plan, "to_plan": r.to_plan, "ts": r.ts,
+            } for r in rows]
+    except Exception as e:
+        logger.error("审计日志读取失败（fail-closed）：%s", e)
+        raise RuntimeError("审计日志不可用") from e
 
 
 # ---------- 字节 ----------

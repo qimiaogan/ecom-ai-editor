@@ -69,6 +69,10 @@ class Settings(BaseSettings):
     default_plan: str = "free"
     # 服务端订阅关系 "user:plan,..."，覆盖 JWT 自述 claim；为空时走 claim（本机演示）
     user_plans: str = ""
+    # 计费管理端点管理员（逗号分隔），为空 = 无人可变更（fail-closed）
+    admin_users: str = ""
+    # 独立管理员口令的 bcrypt hash（与 demo 演示账号隔离；生产必填）
+    admin_password_hash: str = ""
 
     # 主体分割（sam-segmentation）：auto=尝试 rembg/SAM 失败回退；rembg=严格；corner=强制启发式
     matting_provider: str = "auto"  # auto | rembg | corner
@@ -109,6 +113,15 @@ class Settings(BaseSettings):
         return v
 
     @model_validator(mode="after")
+    def _validate_admin(self):
+        if self.app_env != "dev":
+            if "demo" in self.admin_set:
+                raise ValueError("生产环境禁止把内置 demo 账号设为管理员")
+            if self.admin_set and not self.admin_password_hash:
+                raise ValueError("配置 ADMIN_USERS 时必须设置 ADMIN_PASSWORD_HASH")
+        return self
+
+    @model_validator(mode="after")
     def _validate_default_plan(self):
         limits = self.quota_limits
         if self.default_plan not in limits:
@@ -136,6 +149,10 @@ class Settings(BaseSettings):
             if name.strip():
                 limits[name.strip()] = int(value)
         return limits
+
+    @property
+    def admin_set(self) -> set[str]:
+        return {u.strip() for u in self.admin_users.split(",") if u.strip()}
 
     @property
     def plan_assignments(self) -> dict[str, str]:

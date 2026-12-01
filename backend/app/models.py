@@ -62,6 +62,30 @@ class EditHistory(Base):
     meta = Column(Text, nullable=True)  # JSON 字符串
 
 
+class UserPlan(Base):
+    """服务端订阅状态：plan 变更时 version +1，旧 JWT 立即失效。"""
+
+    __tablename__ = "user_plan"
+
+    user = Column(String(64), primary_key=True)
+    plan = Column(String(32), nullable=False)
+    version = Column(Integer, nullable=False, default=0)
+    updated_at = Column(Float, nullable=False)
+
+
+class BillingAudit(Base):
+    """套餐变更审计日志。"""
+
+    __tablename__ = "billing_audit"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    actor = Column(String(64), nullable=False)
+    target_user = Column(String(64), nullable=False)
+    from_plan = Column(String(32), nullable=False)
+    to_plan = Column(String(32), nullable=False)
+    ts = Column(Float, nullable=False)
+
+
 class EditHistoryArchive(Base):
     """超保留期/超条数的编辑历史（审计可查，不进撤销重做回放）。"""
 
