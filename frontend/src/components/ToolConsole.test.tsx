@@ -36,6 +36,7 @@ const BACKGROUND: Tool = {
     { name: "grain", type: "float", required: false, default: 0.6, description: "颗粒", options: [] },
     { name: "blend", type: "float", required: false, default: 1.0, description: "回混", options: [] },
     { name: "seed", type: "int", required: false, default: null, description: "种子", options: [] },
+    { name: "bg_asset_id", type: "str", required: false, default: null, description: "背景素材", options: [] },
   ],
 };
 
@@ -118,10 +119,11 @@ describe("ToolConsole 素材元信息（@f3）", () => {
     ]);
     render(<ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}} />);
 
-    fireEvent.click(await screen.findByText(BACKGROUND.label));
-    expect(await screen.findByText(/summer-bg\.png/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(BACKGROUND.label) }));
+    const names = () => Array.from(document.querySelectorAll(".tc-asset-name")).map((el) => el.textContent || "");
+    await waitFor(() => expect(names().some((n) => n.includes("summer-bg.png"))).toBe(true));
     expect(screen.getByText("image/png")).toBeTruthy();
-    expect(await screen.findByText(/asset-2/)).toBeTruthy();
+    expect(names().some((n) => n.includes("asset-2"))).toBe(true);
   });
 });
 
@@ -136,8 +138,8 @@ describe("ToolConsole 素材删除回归（E2E）", () => {
       { asset_id: "asset-1", url: "/u1", width: 800, height: 600, filename: "a.png", content_type: "image/png" },
     ]).mockResolvedValue([]);
     render(<ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}} />);
-    fireEvent.click(await screen.findByText(BACKGROUND.label));
-    await screen.findByText(/a\.png/);
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(BACKGROUND.label) }));
+    await waitFor(() => expect(document.querySelector(".tc-asset-name")?.textContent).toContain("a.png"));
     fireEvent.click(document.querySelector(".tc-asset") as HTMLElement);
     await waitFor(() => expect(screen.getByText(/已选素材/)).toBeTruthy());
     fireEvent.click(document.querySelector(".tc-asset-del") as HTMLElement);
@@ -161,7 +163,7 @@ describe("ToolConsole 素材缩略图鉴权（E2E）", () => {
     fetchAssetUrl.mockResolvedValue("blob:secure-asset");
 
     render(<ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}} />);
-    fireEvent.click(await screen.findByText(BACKGROUND.label));
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(BACKGROUND.label) }));
 
     await waitFor(() => expect(fetchAssetUrl).toHaveBeenCalledWith("asset-1"));
     const img = await waitFor(() => {
@@ -189,7 +191,7 @@ describe("ToolConsole 进度反馈（@f4）", () => {
     const onResult = vi.fn();
     render(<ToolConsole imageId="img-1" imageUrl="/src" onResult={onResult} />);
 
-    fireEvent.click(await screen.findByText(BACKGROUND.label));
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(BACKGROUND.label) }));
     fireEvent.change(screen.getByLabelText(/新背景描述/), { target: { value: "柔和影棚背景" } });
     fireEvent.click(screen.getByText("执行"));
 
@@ -199,5 +201,30 @@ describe("ToolConsole 进度反馈（@f4）", () => {
     });
     await waitFor(() => expect(onResult).toHaveBeenCalledWith("r-sse"));
     expect(runTool).not.toHaveBeenCalled();
+  });
+});
+
+describe("ToolConsole 设计稿联动", () => {
+  it("示例提示词变化时自动选中换背景并填入描述", async () => {
+    listTools.mockResolvedValue([BACKGROUND]);
+    render(
+      <ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}}
+                   examplePrompt={{ text: "把背景换成纯白影棚", seq: 1 }} />
+    );
+    await waitFor(() => expect((screen.getByLabelText(/新背景描述/) as HTMLInputElement).value)
+      .toBe("把背景换成纯白影棚"));
+  });
+
+  it("素材库选中的 id 写入执行参数", async () => {
+    listTools.mockResolvedValue([BACKGROUND]);
+    render(
+      <ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}} selectedAssetId="asset-9" />
+    );
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(BACKGROUND.label) }));
+    fireEvent.change(screen.getByLabelText(/光照/), { target: { value: "0.8" } });
+    fireEvent.click(screen.getByText("执行"));
+    await waitFor(() => expect(runTool).toHaveBeenCalledWith(
+      "background_replace", "img-1", expect.objectContaining({ bg_asset_id: "asset-9" })
+    ));
   });
 });

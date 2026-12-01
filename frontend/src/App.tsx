@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import BeforeAfterSlider from "./components/BeforeAfterSlider";
 import ToolConsole from "./components/ToolConsole";
 import BatchConsole from "./components/BatchConsole";
+import AssetLibrary from "./components/AssetLibrary";
 import HistoryPanel from "./components/HistoryPanel";
 import LayerPanel, { type LayerView } from "./components/LayerPanel";
 import * as api from "./api/client";
@@ -25,6 +26,11 @@ export default function App() {
   const [historyVersion, setHistoryVersion] = useState(0);
   const [layerDocVersion, setLayerDocVersion] = useState(0);
   const [layers, setLayers] = useState<LayerView[]>([]);
+  const [centerTab, setCenterTab] = useState<"batch" | "assets">("batch");
+  const [rightTab, setRightTab] = useState<"layers" | "history">("layers");
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const [examplePrompt, setExamplePrompt] = useState<{ text: string; seq: number } | null>(null);
+  const [batchAddSeq, setBatchAddSeq] = useState(0);
   const onLayersChange = useCallback((next: LayerView[]) => setLayers(next), []);
   const fileRef = useRef<HTMLInputElement>(null);
   const renderedResultUrlRef = useRef<string | null>(null);
@@ -186,99 +192,148 @@ export default function App() {
     }
   }, [notify, onHistoryPick]);
 
-  // 侧栏滚到底部后上传/工具仍在视野外；常驻导航直接定位到对应区块。
-  const jumpTo = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const applyExample = (text: string) =>
+    setExamplePrompt((p) => ({ text, seq: (p?.seq || 0) + 1 }));
+
+  const addToBatch = () => {
+    if (!activeId) { notify("请先上传图片"); return; }
+    setBatchAddSeq((v) => v + 1);
+    setCenterTab("batch");
+  };
+
+  const exportPng = async () => {
+    if (!resultId) return;
+    try {
+      const url = await api.fetchResultUrl(resultId);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${resultId}.png`;
+      a.click();
+      if (typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
+    } catch {
+      notify("导出失败，请检查登录状态");
+    }
+  };
+
+  const pickImage = (id: string) => {
+    setActiveId(id);
+    setResultId(null);
+    setPickedResultUrl(null);
+    setToolResultUrl(null);
+  };
+
+  const addRequest = activeId && batchAddSeq > 0 ? { id: activeId, seq: batchAddSeq } : null;
 
   return (
     <div className="app">
-      <header className="app-header">
-        <span className="brand">电商 AI 修图工作台</span>
-        <nav className="app-nav" aria-label="快捷导航">
-          <button data-testid="nav-upload" onClick={() => jumpTo("upload-panel")}>上传</button>
-          <button data-testid="nav-tools" onClick={() => jumpTo("tool-console")}>工具</button>
-          <button data-testid="nav-batch" onClick={() => jumpTo("batch-panel")}>批量</button>
-          <button data-testid="nav-layers" onClick={() => jumpTo("layer-panel")}>图层</button>
-          <button data-testid="nav-history" onClick={() => jumpTo("history-panel")}>历史</button>
-        </nav>
-        {provider === "mock" && (
-          <span className="provider-badge" title="当前后端使用 mock provider，出图为流程演示结果">
-            演示模式
-          </span>
-        )}
-        {usage && (
-          <span className="usage">
-            套餐 {usage.plan} · 剩余 {usage.remaining}/{usage.limit}
-          </span>
-        )}
-      </header>
-
-      <div className="app-body">
-        <aside className="app-sider">
-          <div className="panel" id="upload-panel">
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(e) => e.target.files && onUpload(e.target.files[0])}
-            />
-            <button className="btn" onClick={() => fileRef.current?.click()}>
-              上传图片
-            </button>
+      <div className="app-body design-shell">
+        <aside className="tool-rail">
+          <div className="rail-head">
+            <strong>工具控制台</strong>
+            <span>8 个工具</span>
           </div>
-
-          {/* 图库缩略图条：选 active（单图工具控制台 + 画布使用） */}
-          <div className="gallery">
-            {images.length === 0 && <div className="tc-empty">上传图片后出现在此，可多选批量</div>}
-            {images.map((im) => (
-              <button
-                key={im.id}
-                className={`thumb ${im.id === activeId ? "active" : ""}`}
-                onClick={() => {
-                  setActiveId(im.id);
-                  setResultId(null);
-                  setPickedResultUrl(null);
-                  setToolResultUrl(null);
-                }}
-                title={im.id}
-              >
-                <img src={im.url} alt="" />
-              </button>
-            ))}
-          </div>
-
           {authReady && (
-            <>
-              <div id="tool-console">
-                <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={onToolResult} />
-              </div>
-              <div id="batch-panel">
-                <BatchConsole images={images} onDone={onBatchDone} />
-              </div>
-              <div id="layer-panel">
-                <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
-                            onLayersChange={onLayersChange} imageId={activeId}
-                            docVersion={layerDocVersion} />
-              </div>
-              <div id="history-panel">
-                <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />
-              </div>
-            </>
+            <div id="tool-console">
+              <ToolConsole
+                imageId={activeId}
+                imageUrl={activeUrl}
+                onResult={onToolResult}
+                examplePrompt={examplePrompt}
+                selectedAssetId={selectedAssetId}
+                onSelectAsset={setSelectedAssetId}
+              />
+            </div>
           )}
         </aside>
 
-        <main className="app-content">
-          {/* @s3 画布显示结果图：修前/修后对比 */}
-          <BeforeAfterSlider
-            beforeUrl={activeUrl}
-            afterUrl={pickedResultUrl || toolResultUrl}
-            activeId={resultId}
-            layers={layers}
-          />
+        <main className="workspace">
+          <div className="workspace-toolbar">
+            <button className="btn" onClick={() => fileRef.current?.click()}>上传图片</button>
+            <button className="btn" onClick={addToBatch}>加入批量</button>
+            <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>
+            {provider === "mock" && (
+              <span className="provider-badge" title="当前后端使用 mock provider，出图为流程演示结果">
+                演示模式
+              </span>
+            )}
+            <span className="toolbar-status">{images.length ? `${images.length} 张图片` : "暂无图片"}</span>
+            {usage && <span className="usage">套餐 {usage.plan} · 剩余 {usage.remaining}/{usage.limit}</span>}
+          </div>
+
+          {images.length > 0 && (
+            <div className="canvas-thumbs">
+              {images.map((im) => (
+                <button
+                  key={im.id}
+                  className={`thumb ${im.id === activeId ? "active" : ""}`}
+                  onClick={() => pickImage(im.id)}
+                  title={im.id}
+                >
+                  <img src={im.url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          <section className="canvas-stage">
+            <BeforeAfterSlider
+              beforeUrl={activeUrl}
+              afterUrl={pickedResultUrl || toolResultUrl}
+              activeId={resultId}
+              layers={layers}
+              onUpload={() => fileRef.current?.click()}
+              onExample={applyExample}
+            />
+          </section>
+
+          <section className="workspace-lower">
+            {authReady && (
+              <>
+                <div className="tab-bar" role="tablist" aria-label="工作台下方">
+                  <button role="tab" aria-selected={centerTab === "batch"}
+                          onClick={() => setCenterTab("batch")}>批量面板</button>
+                  <button role="tab" aria-selected={centerTab === "assets"}
+                          onClick={() => setCenterTab("assets")}>背景素材库</button>
+                </div>
+                <div id="batch-panel" hidden={centerTab !== "batch"}>
+                  <BatchConsole images={images} onDone={onBatchDone} addRequest={addRequest}
+                                onAddImages={() => fileRef.current?.click()}
+                                onAddCurrent={addToBatch} />
+                </div>
+                <div id="asset-panel" hidden={centerTab !== "assets"}>
+                  <AssetLibrary selectedId={selectedAssetId} onSelect={setSelectedAssetId} />
+                </div>
+              </>
+            )}
+          </section>
         </main>
+
+        <aside className="inspector">
+          <div className="tab-bar" role="tablist" aria-label="右侧面板">
+            <button role="tab" aria-selected={rightTab === "layers"}
+                    onClick={() => setRightTab("layers")}>图层</button>
+            <button role="tab" aria-selected={rightTab === "history"}
+                    onClick={() => setRightTab("history")}>历史</button>
+          </div>
+          <div id="layer-panel" hidden={rightTab !== "layers"}>
+            <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
+                        onLayersChange={onLayersChange} imageId={activeId}
+                        docVersion={layerDocVersion} />
+          </div>
+          <div id="history-panel" hidden={rightTab !== "history"}>
+            <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />
+          </div>
+        </aside>
       </div>
 
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        data-testid="upload-input"
+        onChange={(e) => e.target.files && void onUpload(e.target.files[0])}
+      />
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

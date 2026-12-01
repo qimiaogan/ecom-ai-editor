@@ -4,10 +4,16 @@ import App from "./App";
 
 // 结果图切换由工具控制台驱动；测试中直接暴露两个入口，便于锁定 blob URL 生命周期。
 vi.mock("./components/ToolConsole", () => ({
-  default: ({ onResult }: { onResult: (id: string | null) => void }) => (
+  default: ({ onResult, examplePrompt, selectedAssetId }: {
+    onResult: (id: string | null) => void;
+    examplePrompt?: { text: string; seq: number } | null;
+    selectedAssetId?: string | null;
+  }) => (
     <div>
       <button data-testid="result-r1" onClick={() => onResult("r1")}>r1</button>
       <button data-testid="result-r2" onClick={() => onResult("r2")}>r2</button>
+      <span data-testid="tool-example">{examplePrompt?.text || ""}</span>
+      <span data-testid="tool-asset">{selectedAssetId || ""}</span>
     </div>
   ),
 }));
@@ -17,10 +23,14 @@ vi.mock("./components/BatchConsole", async () => {
   const React = await import("react");
   const api = await import("./api/client");
   return {
-    default: ({ onDone }: { onDone?: () => void }) => {
+    default: ({ onDone, addRequest }: {
+      onDone?: () => void;
+      addRequest?: { id: string; seq: number } | null;
+    }) => {
       React.useEffect(() => { void api.listTools().catch(() => undefined); }, []);
       return React.createElement("div", null,
         React.createElement("div", null, "批量面板"),
+        React.createElement("span", { "data-testid": "batch-add-request" }, addRequest ? addRequest.id : ""),
         React.createElement("button", { "data-testid": "batch-done", onClick: () => onDone?.() }, "batch done")
       );
     },
@@ -34,6 +44,8 @@ vi.mock("./api/client", () => ({
   fetchHealth: vi.fn(),
   listTools: vi.fn(),
   listBgAssets: vi.fn(async () => []),
+  fetchAssetUrl: vi.fn(async () => "blob:asset"),
+  uploadImage: vi.fn(),
   uploadBgAsset: vi.fn(),
   deleteBgAsset: vi.fn(),
   runTool: vi.fn(),
@@ -65,6 +77,8 @@ beforeEach(() => {
   localStorage.clear();
   listTools.mockResolvedValue([]);
   listHistory.mockResolvedValue([]);
+  (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-1");
+  URL.createObjectURL = vi.fn(() => "blob:upload") as unknown as typeof URL.createObjectURL;
   fetchUsage.mockResolvedValue({ plan: "free", limit: 100, used: 0, remaining: 100 });
   (api.fetchHealth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ status: "ok", provider: "mock" });
   (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:default");
@@ -88,7 +102,7 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
       resolveLogin();
     });
     await waitFor(() => expect(listTools).toHaveBeenCalled());
-    expect(screen.getByText(/批量面板/)).toBeTruthy();
+    expect(screen.getByTestId("batch-done")).toBeTruthy();
     expect(screen.getByText("历史记录")).toBeTruthy();
   });
 
@@ -183,25 +197,61 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
     render(<App />);
     await waitFor(() => expect(api.clearToken).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
-    await waitFor(() => expect(screen.getByText("批量面板")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("batch-done")).toBeTruthy());
     expect(screen.queryByText(/工具清单加载失败/)).toBeNull();
   });
 });
 
-describe("App 可用性引导（用户截图回归）", () => {
-  it("侧栏滚动后也能通过常驻导航跳回工具，画布显示三步引导与 mock 标识", async () => {
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView as unknown as typeof Element.prototype.scrollIntoView;
-    login.mockResolvedValue({ access_token: "token-guide", token_type: "bearer" });
-
+describe("App 新工作台三栏布局（用户设计稿）", () => {
+  it("左侧工具 / 中间画布 / 右侧图层历史常驻，工具栏与空状态引导齐全", async () => {
+    login.mockResolvedValue({ access_token: "token-layout", token_type: "bearer" });
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("navigation", { name: "快捷导航" })).toBeTruthy());
-    const nav = screen.getByRole("navigation", { name: "快捷导航" });
-    fireEvent.click(within(nav).getByText("工具"));
-    expect(scrollIntoView).toHaveBeenCalled();
 
-    expect(screen.getByText(/先上传一张商品图/)).toBeTruthy();
-    expect(screen.getByText(/选工具并填写提示词/)).toBeTruthy();
+    expect(document.querySelector(".tool-rail")).toBeTruthy();
+    expect(document.querySelector(".workspace")).toBeTruthy();
+    expect(document.querySelector(".inspector")).toBeTruthy();
+
+    const toolbar = document.querySelector(".workspace-toolbar") as HTMLElement;
+    expect(within(toolbar).getByText("上传图片")).toBeTruthy();
+    expect(within(toolbar).getByText("加入批量")).toBeTruthy();
+    expect(within(toolbar).getByText("导出 PNG")).toBeTruthy();
+
+    expect(screen.getByText("先上传一张商品图，再选工具")).toBeTruthy();
+    expect(screen.getByText("把背景换成纯白影棚")).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/演示模式/)).toBeTruthy());
+  });
+
+  it("示例提示词写入工具表单，右侧标签可在图层/历史间切换", async () => {
+    login.mockResolvedValue({ access_token: "token-tabs", token_type: "bearer" });
+    render(<App />);
+    const exampleSlot = await screen.findByTestId("tool-example");
+
+    fireEvent.click(screen.getByText("把背景换成纯白影棚"));
+    await waitFor(() => expect(exampleSlot.textContent).toBe("把背景换成纯白影棚"));
+
+    const rightTabs = screen.getByRole("tablist", { name: "右侧面板" });
+    fireEvent.click(within(rightTabs).getByRole("tab", { name: "历史" }));
+    await waitFor(() => expect(screen.getByText("暂无历史记录")).toBeTruthy());
+    expect(document.getElementById("history-panel")?.hasAttribute("hidden")).toBe(false);
+    expect(document.getElementById("layer-panel")?.hasAttribute("hidden")).toBe(true);
+
+    const lowerTabs = screen.getByRole("tablist", { name: "工作台下方" });
+    fireEvent.click(within(lowerTabs).getByRole("tab", { name: "背景素材库" }));
+    expect(document.getElementById("asset-panel")?.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("工具栏上传后“加入批量”把当前图送入批量面板", async () => {
+    login.mockResolvedValue({ access_token: "token-batchadd", token_type: "bearer" });
+    render(<App />);
+
+    const file = new File(["x"], "product.png", { type: "image/png" });
+    fireEvent.change(screen.getByTestId("upload-input") as HTMLInputElement, {
+      target: { files: [file] },
+    });
+    await waitFor(() => expect(api.uploadImage).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText("1 张图片")).toBeTruthy());
+
+    fireEvent.click(within(document.querySelector(".workspace-toolbar") as HTMLElement).getByText("加入批量"));
+    expect(screen.getByTestId("batch-add-request").textContent).toBe("img-1");
   });
 });

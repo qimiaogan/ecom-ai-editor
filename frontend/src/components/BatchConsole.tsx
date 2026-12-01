@@ -9,6 +9,9 @@ const MAX_BATCH = 50;
 interface Props {
   images: UploadedImage[];
   onDone?: () => void;  // 批量完成后通知父组件刷新剩余额度
+  addRequest?: { id: string; seq: number } | null;  // 工具栏「加入批量」请求
+  onAddImages?: () => void;  // 批量面板「添加图片」
+  onAddCurrent?: () => void; // 批量面板「当前画布」
 }
 
 /** @s6 默认值来自后端：按 param.default 初始化每个控件（与 ToolConsole 同逻辑）。 */
@@ -44,7 +47,7 @@ function buildPayload(tool: Tool, raw: Record<string, unknown>): Record<string, 
   return out;
 }
 
-export default function BatchConsole({ images, onDone }: Props) {
+export default function BatchConsole({ images, onDone, addRequest, onAddImages, onAddCurrent }: Props) {
   const [tools, setTools] = useState<Tool[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [tool, setTool] = useState<string>("");
@@ -58,6 +61,14 @@ export default function BatchConsole({ images, onDone }: Props) {
   useEffect(() => {
     api.listTools().then(setTools).catch(() => setError("工具清单加载失败"));
   }, []);
+
+  // 工具栏/画布的「加入批量」：seq 变化才追加，避免初次挂载误选。
+  const addSeq = addRequest?.seq;
+  const addId = addRequest?.id;
+  useEffect(() => {
+    if (!addSeq || !addId) return;
+    setSelectedIds((prev) => new Set(prev).add(addId));
+  }, [addSeq, addId]);
 
   const current = useMemo(() => tools.find((t) => t.name === tool) || null, [tools, tool]);
 
@@ -146,10 +157,16 @@ export default function BatchConsole({ images, onDone }: Props) {
 
   return (
     <div className="bc">
-      <div className="bc-title">批量面板（多图 × 工具 × 多尺寸 ZIP）</div>
+      <div className="bc-head">
+        <span className="bc-section">批量处理</span>
+        <span className="bc-head-actions">
+          <button className="btn bc-mini" onClick={() => onAddImages?.()}>添加图片</button>
+          <button className="btn bc-mini" onClick={() => onAddCurrent?.()}>当前画布</button>
+        </span>
+      </div>
 
       {/* 图库多选 */}
-      <div className="bc-section">已选 {selectedIds.size} / {images.length} 张{overLimit && `（超限 ${MAX_BATCH}）`}</div>
+      <div className="bc-section">图片（{selectedIds.size}）{overLimit && ` · 超限 ${MAX_BATCH}`}</div>
       <div className="bc-grid">
         {images.length === 0 && <div className="tc-empty">请先上传图片</div>}
         {images.map((im) => (
@@ -169,7 +186,9 @@ export default function BatchConsole({ images, onDone }: Props) {
       <div className="bc-tools">
         {grouped.map(([cat, list]) => (
           <div key={cat} className="tc-group">
-            <div className="tc-group-title">{cat}</div>
+            <div className="tc-group-title">
+              {{ region: "选取 REGION", retouch: "精修 RETOUCH", deliver: "交付 DELIVER", generate: "生成 GENERATE" }[cat] || cat}
+            </div>
             {list.map((t) => (
               <button
                 key={t.name}

@@ -7,7 +7,17 @@ interface Props {
   imageId: string | null;
   imageUrl: string | null;
   onResult: (resultId: string | null) => void;
+  examplePrompt?: { text: string; seq: number } | null;
+  selectedAssetId?: string | null;
+  onSelectAsset?: (id: string | null) => void;
 }
+
+const CATEGORY_LABEL: Record<string, string> = {
+  region: "选取 REGION",
+  retouch: "精修 RETOUCH",
+  deliver: "交付 DELIVER",
+  generate: "生成 GENERATE",
+};
 
 /** @s7 默认值来自后端：按 param.default 初始化每个控件。 */
 function initialParams(tool: Tool): Record<string, unknown> {
@@ -64,10 +74,12 @@ function canUseSse(tool: Tool, params: Record<string, unknown>): boolean {
   );
 }
 
-export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
+export default function ToolConsole({
+  imageId, imageUrl, onResult, examplePrompt, selectedAssetId, onSelectAsset,
+}: Props) {
   const [tools, setTools] = useState<Tool[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string>("");
+  const [selected, setSelected] = useState<string>("background_replace");
   const [params, setParams] = useState<Record<string, unknown>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -130,8 +142,20 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
 
   // @s7 切换工具时按后端 default 重建表单初值
   useEffect(() => {
-    if (current) setParams(initialParams(current));
-  }, [current]);
+    if (current) setParams({ ...initialParams(current), bg_asset_id: selectedAssetId || "" });
+  }, [current, selectedAssetId]);
+
+  // 设计稿示例提示词：切到换背景并填入描述（只在 seq 变化时生效）。
+  useEffect(() => {
+    if (!examplePrompt?.text) return;
+    setSelected("background_replace");
+    setParams((p) => ({ ...p, prompt: examplePrompt.text }));
+  }, [examplePrompt?.seq]);
+
+  // 素材库选中 id 与工具表单的 bg_asset_id 双向对齐。
+  useEffect(() => {
+    setParams((p) => ({ ...p, bg_asset_id: selectedAssetId || "" }));
+  }, [selectedAssetId]);
 
   // @s1 按 category 分栏展示
   const grouped = useMemo(() => {
@@ -198,7 +222,7 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
         {grouped.length === 0 && <div className="tc-empty">加载中…</div>}
         {grouped.map(([cat, list]) => (
           <div key={cat} className="tc-group">
-            <div className="tc-group-title">{cat}</div>
+            <div className="tc-group-title">{CATEGORY_LABEL[cat] || cat}</div>
             {list.map((t) => (
               <button
                 key={t.name}
@@ -222,6 +246,21 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
           {current.name === "background_replace" && (
             <div className="tc-assets">
               <div className="tc-group-title">背景素材库（不调模型，用素材图作背景）</div>
+              <select
+                className="pf-input tc-asset-select"
+                aria-label="背景素材"
+                value={selectedAssetId || ""}
+                onChange={(e) => {
+                  const id = e.target.value || null;
+                  setParam("bg_asset_id", id || "");
+                  onSelectAsset?.(id);
+                }}
+              >
+                <option value="">不使用素材</option>
+                {assets.map((a) => (
+                  <option key={a.asset_id} value={a.asset_id}>{a.filename || a.asset_id}</option>
+                ))}
+              </select>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -246,7 +285,7 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
                   <div
                     key={a.asset_id}
                     className={`tc-asset ${params.bg_asset_id === a.asset_id ? "active" : ""}`}
-                    onClick={() => setParam("bg_asset_id", a.asset_id)}
+                    onClick={() => { setParam("bg_asset_id", a.asset_id); onSelectAsset?.(a.asset_id); }}
                     title={a.filename || a.asset_id}
                   >
                     <img src={assetUrls[a.asset_id]} alt={a.filename || a.asset_id} width={64} height={64} />
@@ -260,6 +299,7 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
                         await api.deleteBgAsset(a.asset_id);
                         if (params.bg_asset_id === a.asset_id) {
                           setParams((p) => ({ ...p, bg_asset_id: "" }));
+                          onSelectAsset?.(null);
                         }
                         setAssets(await api.listBgAssets());
                       }}
@@ -276,10 +316,21 @@ export default function ToolConsole({ imageId, imageUrl, onResult }: Props) {
             </div>
           )}
 
-          {current.params.map((p) =>
-            current.name === "background_replace" && p.name === "bg_asset_id" ? null : (
+          {current.params
+            .filter((p) => !(current.name === "background_replace" && p.name === "bg_asset_id"))
+            .filter((p) => current.name !== "background_replace" || ["prompt", "provider", "blend", "seed"].includes(p.name))
+            .map((p) => (
               <ParamField key={p.name} param={p} value={params[p.name]} onChange={(v) => setParam(p.name, v)} />
-            )
+            ))}
+          {current.name === "background_replace" && (
+            <details className="tc-advanced">
+              <summary>高级选区与融合参数</summary>
+              {current.params
+                .filter((p) => !["prompt", "provider", "blend", "seed", "bg_asset_id", "layers"].includes(p.name))
+                .map((p) => (
+                  <ParamField key={p.name} param={p} value={params[p.name]} onChange={(v) => setParam(p.name, v)} />
+                ))}
+            </details>
           )}
 
           {/* @s4 queued 工具：执行期间按钮禁用 + 显示处理中 */}
