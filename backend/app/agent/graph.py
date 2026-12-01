@@ -22,6 +22,7 @@ ProgressFn = Callable[[str, str], None] | None
 class Step:
     tool: str
     params: dict = field(default_factory=dict)
+    depends_on: list[int] = field(default_factory=list)  # 前序步骤下标（0-based）
 
 
 @dataclass
@@ -76,6 +77,73 @@ def plan_by_llm(intent: str) -> list[Step]:
     raise NotImplementedError("LLM 规划未启用")
 
 
+# ───────────────────────── 校验（plan → verify） ─────────────────────────
+_MAX_STEPS = 8
+_TYPES = {
+    "str": str,
+    "int": int,
+    "float": (int, float),
+    "bool": bool,
+    "enum": str,
+    "strokes": list,
+    "ratios": list,
+}
+
+
+def verify_plan(steps: list[Step], confirmed: bool = False) -> bool:
+    """执行前校验：工具/参数/依赖/环/步数；多步需 confirmed=True。"""
+    if not steps:
+        raise ValueError("空计划")
+    if len(steps) > _MAX_STEPS:
+        raise ValueError(f"步数超限（最多 {_MAX_STEPS} 步）")
+
+    specs = []
+    for i, s in enumerate(steps):
+        try:
+            spec = get_tool(s.tool)
+        except KeyError:
+            raise ValueError(f"未知工具：{s.tool}")
+        specs.append(spec)
+        by_name = {p.name: p for p in getattr(spec, "params", [])}
+        for key, value in s.params.items():
+            param = by_name.get(key)
+            if param is None or param.type not in _TYPES:
+                continue  # 工具未声明的扩展参数由 handler 自行处理
+            expected = _TYPES[param.type]
+            if not isinstance(value, expected) or (param.type != "float" and isinstance(value, bool)):
+                raise ValueError(f"参数 {key} 类型错误，应为 {param.type}")
+            if param.type == "enum" and value not in param.options:
+                raise ValueError(f"参数 {key} 取值不在白名单内")
+        for param in getattr(spec, "params", []):
+            if param.required and param.name not in s.params \
+                    and (param.default is None or param.default == ""):
+                raise ValueError(f"缺少必填参数：{param.name}")
+        for dep in s.depends_on:
+            if not 0 <= dep < len(steps) or dep >= i:
+                raise ValueError("依赖必须指向已执行的前序步骤")
+
+    # 环检测（依赖图本应无环，防御任意构造的 Step）
+    visiting: set[int] = set()
+    visited: set[int] = set()
+
+    def dfs(i: int) -> None:
+        if i in visiting:
+            raise ValueError("依赖存在环")
+        if i in visited:
+            return
+        visiting.add(i)
+        for dep in steps[i].depends_on:
+            dfs(dep)
+        visiting.remove(i)
+        visited.add(i)
+
+    for i in range(len(steps)):
+        dfs(i)
+    if len(steps) > 1 and not confirmed:
+        raise ValueError("多步计划需用户确认后才能执行")
+    return True
+
+
 # ───────────────────────── 执行 ─────────────────────────
 def run(
     image: Image.Image,
@@ -83,8 +151,13 @@ def run(
     steps: list[Step] | None = None,
     overrides: dict | None = None,
     on_progress: ProgressFn = None,
+    confirmed: bool | None = None,
 ) -> PipelineResult:
+    explicit = steps is not None and len(steps) > 0
     steps = steps or plan(intent or "", overrides)
+    # 规则 planner 产出的计划视为已确认；显式 steps 多步必须 confirmed=True
+    verified = not explicit if confirmed is None else confirmed
+    verify_plan(steps, confirmed=verified)
     res = PipelineResult(steps=steps)
     cur = image
 
@@ -95,10 +168,10 @@ def run(
 
     for i, s in enumerate(steps, 1):
         spec = get_tool(s.tool)
-        emit("run", f"[{i}/{len(steps)}] 执行 {spec.label}")
+        emit("run", f"[{i}/{len(steps)}] 执行 {getattr(spec, 'label', s.tool)}")
         out = spec.handler(cur, s.params)
         cur = out.image
-        emit("done", f"{spec.label} 完成 {out.meta}")
+        emit("done", f"{getattr(spec, 'label', s.tool)} 完成 {out.meta}")
 
     res.image = cur
     return res
