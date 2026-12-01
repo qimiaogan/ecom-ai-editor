@@ -1,7 +1,10 @@
 # TASKS
 
 ## 进行中（七层流水线）
-- 无（P0–P5 与 2026-12-01 用户确认的 7 项任务全部完成并本地提交，未 push）
+- [x] **08 服务端权威图层文档**：`LayerDocument` + revision + history_seq + 快照撤销重做；`layer_id × mask` 交集与过期 revision 失效；前端 LayerPanel 从服务端读写（先写回归测试）
+- [x] **09 AI 局部替换 + 像素评测**：`replace_region`（prompt + mask 换材质/换物体），`app/eval` cases.json + alpha_iou/mae/psnr/size 指标接 CI
+- [x] **10 ToolSpec 注册表 + plan→verify**：工具参数一处定义供前端/服务端/LLM 共用；计划校验工具/参数/依赖/环/步数 + 多步确认
+- [ ] 前端 dev 依赖升级（npm audit：vitest 3→5、vite 8.2.4、source-map-js 1.2.2），回归 vitest/build
 
 ## 已完成（2026-11-30 process 批次）
 - [x] `P0 补齐` — 汇总 `docs/test-report.md`、归档真机截图、刷新 README 现状与文档索引

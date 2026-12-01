@@ -2,6 +2,14 @@
 
 更新时间：2026-12-01
 
+## 2026-12-01 追加三项（feature/agent-layer-eval，未 push）
+- 08 服务端权威图层：`layer_document` + `layer_snapshot` 表，revision 行锁、快照 undo/redo；前端 LayerPanel 服务端优先 + localStorage 兜底；工具执行注入权威 layers（锁定层不可编辑）。
+- 09 `replace_region` 工具（prompt + rect/点选/笔刷 + provider.fill + deai 融合，strength 生效）；`app/eval` 像素指标（alpha_iou/mae/psnr/size）+ cases.json 非退化数据集接 pytest。
+- 10 ToolSpec 注册表沿用并补 `layers` 参数；`plan→verify`（工具/类型/必填/enum/依赖/环/≤8 步/多步确认）+ `/api/agent/plan|run`。
+- judge/security blocker 全闭环，见 `docs/specs/layer-document/progress/{layer-document.review.md,security.md}`。
+- 验证：pytest **179 passed / 1 skipped**；vitest **28 passed**；npm run lint 全绿；build 通过；CDP `docs/evidence/layers-final-{375,768,1440}.png` pass=true。
+- 未闭环：前端 dev 依赖 CVE（vitest/vite/source-map-js，生产 bundle 不含）已登记 TASKS.md 下轮；前端 409 提示待优化。
+
 ## 用户确认批次 7 项全部完成（2026-12-01，未 push）
 1. 白底真机：`docs/evidence/live-whitebg-final.png` + `live-whitebg.json`，646×392 商品图四角/中心纯白、主体保留；provider 自动缩放 512~4096。
 2. 真实 provider：DashScope 文生图真机 768×768（`live-t2i-dashscope.png`）；FLUX 无有效 Key 标 NOT RUN（占位值显式拒绝）。
