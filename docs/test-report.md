@@ -24,6 +24,7 @@
 | 2026-12-01 | quota-tiers 多档配额（judge/security 闭环） | pytest **135 passed**（多档专项 11 + 尺寸边界 2）、vitest **16 passed** | `docs/specs/quota-tiers/progress/quota-tiers.review.md` |
 | 2026-12-01 | 用户确认 7 项任务（白底/真实 provider/安全/图层/compose/历史保留/计费） | pytest **164 passed / 1 skipped**、vitest **27 passed**、`npm run lint` 全绿、CDP 375/768/1440 pass | `docs/specs/billing/progress/billing.review.md`、`docs/evidence/compose-deploy.json` |
 | 2026-12-01 | 08/09/10（服务端图层/replace_region+eval/plan→verify） | pytest **179 passed / 1 skipped**、vitest **28 passed**、lint/build 绿、CDP 三断点 pass | `docs/specs/layer-document/progress/{layer-document.review.md,security.md}` |
+| 2026-12-01 | 真机 E2E 14 步逐步验证 + 缺陷修复 | pytest **179 passed / 1 skipped**、vitest **31 passed**、lint/build 绿；E2E **pass=true / 14/14 / errors=0** | `docs/evidence/e2e-full-report.json`、`HANDOFF.md` 顶部 |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 
@@ -33,6 +34,12 @@
 - 断言：`#root` 有子元素、工具数 >0、批量面板存在、控制台/网络错误 0（favicon 404 除外）。
 - 结果：`pass=true`、`errors=[]`；header 1440×52、侧栏 300×848、工具区 252×681；截图 `docs/evidence/visual-check-baseline.png`、`docs/evidence/visual-check-p3.png`。
 - 历史背景：此前只看 HTTP 200 漏掉 React TDZ 白屏与 401 竞态，两者已修复并加回归锁（见 `docs/evidence/home-verified-20261130.png`）。
+
+## 全链路真机 E2E（2026-12-01，14 步全通）
+- 剧本：首屏 → 上传 → 换背景 SSE → 历史选择 → 图层显隐/锁定/透明度 → 改色撤销重做 → AI 局部替换 → 抠图 → 文生图 → 素材库 → 批量 ZIP → 错误态 → 375/768/1440 布局 → 刷新持久化。
+- 断言：每步截图、工具数 8、结果/历史/JWT blob 渲染、SSE 进度文本、HTTP/控制台错误闸门。报告 `docs/evidence/e2e-full-report.json`：`pass=true`、14/14 steps、`errors=0`；仅 `ignored_errors=2` 为错误态步骤主动触发的空 prompt 400。
+- 本轮抓到并修复的真实缺陷：图层撤销与写回并发 409、素材缩略图 401、结果 blob 提前 revoke 导致 `ERR_FILE_NOT_FOUND`；均先写回归测试再修，详见 `HANDOFF.md`。
+- 回归：pytest **179 passed / 1 skipped**、vitest **31 passed**、`npm run lint`、`npm run build` 全绿。
 
 ## 真实模型真机验证（2026-11-30，已跑通）
 

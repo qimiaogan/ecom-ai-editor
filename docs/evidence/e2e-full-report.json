@@ -1,0 +1,1123 @@
+{
+  "started_at": "2026-12-01T08:18:40.989Z",
+  "url": "http://127.0.0.1:5173/",
+  "steps": [
+    {
+      "name": "01-boot",
+      "pass": true,
+      "ms": 502,
+      "title": "电商 AI 修图工作台套餐 free · 剩余 1000/1000",
+      "usage": "套餐 free · 剩余 1000/1000",
+      "tools": 8,
+      "batch": true,
+      "layers": true,
+      "history": true,
+      "token": true
+    },
+    {
+      "name": "02-upload-primary",
+      "pass": true,
+      "ms": 296,
+      "thumbs": 1,
+      "toast": "上传成功"
+    },
+    {
+      "name": "03-background-sse",
+      "pass": true,
+      "ms": 2584,
+      "result": "结果已在工作区显示，可对比 / 导出。导出 PNG",
+      "historyHead": "54952ad6e1e8424aadc37fd3ed581665",
+      "historyCount": 50,
+      "layers": 51,
+      "canvas": true,
+      "progress": "进度：处理完成",
+      "progressSeen": [
+        "进度：选区：准备中…",
+        "进度：选区：自动/笔刷生成 mask",
+        "进度：处理完成"
+      ]
+    },
+    {
+      "name": "04-history-pick",
+      "pass": true,
+      "ms": 1298,
+      "changed": true,
+      "items": 50
+    },
+    {
+      "name": "05-layer-controls",
+      "pass": true,
+      "ms": 185,
+      "activeId": "54952ad6e1e8424aadc37fd3ed581665",
+      "visible": true,
+      "lockable": true,
+      "opacity": 0.4
+    },
+    {
+      "name": "06-recolor-undo-redo",
+      "pass": true,
+      "ms": 1983,
+      "historyChanged": true,
+      "undo": true,
+      "redo": true,
+      "beforeState": "{\"undo\":false,\"redo\":true,\"active\":\"layer-b84fc4dfee2640d1b3f90d9f9f45ed69\",\"history\":50}",
+      "afterUndo": "{\"undo\":false,\"redo\":false,\"active\":\"layer-278c57c3e64a4424906b5c13928591b0\",\"history\":50}"
+    },
+    {
+      "name": "07-replace-region",
+      "pass": true,
+      "ms": 299,
+      "historyChanged": true
+    },
+    {
+      "name": "08-matting",
+      "pass": true,
+      "ms": 516,
+      "historyChanged": true
+    },
+    {
+      "name": "09-text-to-image",
+      "pass": true,
+      "ms": 270,
+      "historyChanged": true
+    },
+    {
+      "name": "10-asset-library",
+      "pass": true,
+      "ms": 796,
+      "beforeCount": 0,
+      "afterUpload": 1,
+      "selected": true,
+      "deleted": true
+    },
+    {
+      "name": "11-batch",
+      "pass": true,
+      "ms": 2415,
+      "selected": 2,
+      "zip": "批量完成，可下载 ZIP（含各图结果 + 多尺寸）。下载 ZIP",
+      "zipResponses": 1
+    },
+    {
+      "name": "12-error-state",
+      "pass": true,
+      "ms": 270,
+      "error": "执行失败：400 {\"detail\":\"background_replace 必须提供 bg_asset_id 或 prompt\"}"
+    },
+    {
+      "name": "13-responsive",
+      "pass": true,
+      "ms": 1666,
+      "layouts": [
+        {
+          "width": 375,
+          "tools": 8,
+          "header": {
+            "w": 375,
+            "h": 52
+          },
+          "sider": {
+            "w": 375,
+            "h": 414
+          },
+          "content": {
+            "w": 375,
+            "h": 434
+          }
+        },
+        {
+          "width": 768,
+          "tools": 8,
+          "header": {
+            "w": 768,
+            "h": 52
+          },
+          "sider": {
+            "w": 768,
+            "h": 414
+          },
+          "content": {
+            "w": 768,
+            "h": 434
+          }
+        },
+        {
+          "width": 1440,
+          "tools": 8,
+          "header": {
+            "w": 1440,
+            "h": 52
+          },
+          "sider": {
+            "w": 300,
+            "h": 848
+          },
+          "content": {
+            "w": 1140,
+            "h": 848
+          }
+        }
+      ]
+    },
+    {
+      "name": "14-reload-persistence",
+      "pass": true,
+      "ms": 290,
+      "before": 50,
+      "after": 50
+    }
+  ],
+  "errors": [],
+  "network": [
+    {
+      "url": "http://127.0.0.1:5173/",
+      "method": "GET",
+      "ts": 323815.229604,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/main.tsx?t=1796113017867",
+      "method": "GET",
+      "ts": 323815.247808,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/@react-refresh",
+      "method": "GET",
+      "ts": 323815.2497,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/@vite/client",
+      "method": "GET",
+      "ts": 323815.24761,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323815.254664,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323815.254545,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/App.tsx?t=1796113017867",
+      "method": "GET",
+      "ts": 323815.254632,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/vite/dist/client/env.mjs",
+      "method": "GET",
+      "ts": 323815.255551,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/rolldown-runtime-BvCyGRYZ.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323815.258352,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/BeforeAfterSlider.tsx",
+      "method": "GET",
+      "ts": 323815.259074,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/BatchConsole.tsx?t=1796112758852",
+      "method": "GET",
+      "ts": 323815.25947,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/ToolConsole.tsx?t=1796112801209",
+      "method": "GET",
+      "ts": 323815.259362,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/LayerPanel.tsx?t=1796113017867",
+      "method": "GET",
+      "ts": 323815.259604,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/HistoryPanel.tsx?t=1796112758852",
+      "method": "GET",
+      "ts": 323815.259546,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/app.css",
+      "method": "GET",
+      "ts": 323815.259766,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/api/client.ts?t=1796112758852",
+      "method": "GET",
+      "ts": 323815.25967,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/ParamField.tsx",
+      "method": "GET",
+      "ts": 323815.26738,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323815.254607,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323815.278205,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/auth/login",
+      "method": "POST",
+      "postData": "username=demo&password=demo1234",
+      "ts": 323815.34958,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools",
+      "method": "GET",
+      "ts": 323815.573331,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/usage",
+      "method": "GET",
+      "ts": 323815.574265,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323815.574033,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/billing/status",
+      "method": "GET",
+      "ts": 323815.57436,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/auth/login",
+      "method": "POST",
+      "postData": "username=demo&password=demo1234",
+      "ts": 323815.348606,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323815.574172,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools",
+      "method": "GET",
+      "ts": 323815.57361,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323815.574762,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools",
+      "method": "GET",
+      "ts": 323815.57451,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools",
+      "method": "GET",
+      "ts": 323815.574626,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/images/upload",
+      "method": "POST",
+      "ts": 323815.739248,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/8a3afd7c-87dc-4b7e-b056-cdb544295a15",
+      "method": "GET",
+      "ts": 323815.947478,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc?image_id=2adcd14a50fa4ac7932764946a2b677f",
+      "method": "GET",
+      "ts": 323815.952313,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":0,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323815.979361,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/assets/background",
+      "method": "GET",
+      "ts": 323816.030799,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/edit/background-replace/stream?image_id=2adcd14a50fa4ac7932764946a2b677f&prompt=%E6%9F%94%E5%92%8C%E5%BD%B1%E6%A3%9A%E8%83%8C%E6%99%AF%EF%BC%8C%E7%BA%AF%E7%99%BD%E8%83%8C%E6%99%AF",
+      "method": "GET",
+      "ts": 323816.061063,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/snapshot",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"result_id\":\"54952ad6e1e8424aadc37fd3ed581665\"}",
+      "ts": 323818.30483,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/54952ad6e1e8424aadc37fd3ed581665",
+      "method": "GET",
+      "ts": 323818.317286,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323818.341798,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc?image_id=2adcd14a50fa4ac7932764946a2b677f",
+      "method": "GET",
+      "ts": 323818.34228,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/b8296aaf-5d7c-416e-a3c8-173b6d5cd921",
+      "method": "GET",
+      "ts": 323818.360965,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323818.34206,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":2,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323818.372211,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":3,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a939d7277a5d4e7293c62a9614350831\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323818.40865,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools/recolor/run",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"params\":{\"target_color\":\"#C8102E\",\"strength\":1,\"strokes\":[[40,40,20,255]]}}",
+      "ts": 323818.632968,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/278c57c3e64a4424906b5c13928591b0",
+      "method": "GET",
+      "ts": 323819.002295,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/c60c6ed8-10ae-44cc-b73a-921a4f1806a2",
+      "method": "GET",
+      "ts": 323819.018631,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/snapshot",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"result_id\":\"278c57c3e64a4424906b5c13928591b0\"}",
+      "ts": 323818.997008,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323819.027128,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc?image_id=2adcd14a50fa4ac7932764946a2b677f",
+      "method": "GET",
+      "ts": 323819.027448,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323819.027339,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":5,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a939d7277a5d4e7293c62a9614350831\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323819.043209,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/54952ad6e1e8424aadc37fd3ed581665",
+      "method": "GET",
+      "ts": 323819.058727,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/f35f4952-1a80-4d9f-9eb5-15c67dbdf5d0",
+      "method": "GET",
+      "ts": 323819.07769,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/54952ad6e1e8424aadc37fd3ed581665",
+      "method": "GET",
+      "ts": 323819.078129,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":6,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323819.071255,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":7,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":false,\"locked\":false,\"opacity\":1},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323819.916759,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":8,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323819.941336,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":9,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":true,\"opacity\":1},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323819.983464,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":10,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323820.034238,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":11,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323820.048801,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/b4a29e54-4212-483a-a18a-1e048e8e46cf",
+      "method": "GET",
+      "ts": 323820.099768,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools/recolor/run",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"params\":{\"target_color\":\"#C8102E\",\"strength\":1,\"strokes\":[[40,40,20,255]]}}",
+      "ts": 323820.105885,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/b84fc4dfee2640d1b3f90d9f9f45ed69",
+      "method": "GET",
+      "ts": 323820.46728,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/8748f1ad-56c9-41bf-871a-73b67bd413b6",
+      "method": "GET",
+      "ts": 323820.478892,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/snapshot",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"result_id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\"}",
+      "ts": 323820.462116,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323820.484718,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc?image_id=2adcd14a50fa4ac7932764946a2b677f",
+      "method": "GET",
+      "ts": 323820.484943,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323820.484862,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":13,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323820.500405,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":14,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323820.513895,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/undo",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\"}",
+      "ts": 323820.527275,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/278c57c3e64a4424906b5c13928591b0",
+      "method": "GET",
+      "ts": 323820.541402,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/329cba82-306e-47fc-a7dc-f43a4e5d9f89",
+      "method": "GET",
+      "ts": 323820.555566,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":16,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a939d7277a5d4e7293c62a9614350831\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323820.545513,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/278c57c3e64a4424906b5c13928591b0",
+      "method": "GET",
+      "ts": 323820.557688,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/redo",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\"}",
+      "ts": 323821.426333,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/b84fc4dfee2640d1b3f90d9f9f45ed69",
+      "method": "GET",
+      "ts": 323821.450587,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":18,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323821.458214,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/7a17e9b0-2c67-4a9d-ab27-b9e7d233c07a",
+      "method": "GET",
+      "ts": 323821.485596,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/b84fc4dfee2640d1b3f90d9f9f45ed69",
+      "method": "GET",
+      "ts": 323821.486042,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/59cfcbbb-9525-4a2c-a750-d660eac377ff",
+      "method": "GET",
+      "ts": 323822.090926,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools/replace_region/run",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"params\":{\"prompt\":\"原木桌面材质，保留光照\",\"rect\":\"20,20,100,100\",\"strength\":1,\"lighting\":1,\"grain\":0.5}}",
+      "ts": 323822.120271,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/snapshot",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"result_id\":\"a8005c61b673440489fc38980d2d30a8\"}",
+      "ts": 323822.270503,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/a8005c61b673440489fc38980d2d30a8",
+      "method": "GET",
+      "ts": 323822.281227,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/66d22110-99dc-4321-bad8-30e8f31fc962",
+      "method": "GET",
+      "ts": 323822.302246,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323822.288247,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc?image_id=2adcd14a50fa4ac7932764946a2b677f",
+      "method": "GET",
+      "ts": 323822.28847,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323822.288387,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":20,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"7dcebf48fd294e6a946dbd6f54904b16\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d0e74feee5fe4d7ab7b4fd67c0ddfb40\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a8005c61b673440489fc38980d2d30a8\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323822.30937,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":21,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a8005c61b673440489fc38980d2d30a8\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323822.325599,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools/matting/run",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"params\":{\"white_bg\":false,\"expand\":2,\"feather\":1}}",
+      "ts": 323822.385202,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/snapshot",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"result_id\":\"48e40c20fed945b184624392f28edb5f\"}",
+      "ts": 323822.733808,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/48e40c20fed945b184624392f28edb5f",
+      "method": "GET",
+      "ts": 323822.750223,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/0590e5cd-4d42-495e-accd-7b7a43f42490",
+      "method": "GET",
+      "ts": 323822.779104,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323822.781303,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc?image_id=2adcd14a50fa4ac7932764946a2b677f",
+      "method": "GET",
+      "ts": 323822.781606,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323822.781487,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":23,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eeec6b640335493c9e0f6affd6c7e5cd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a8005c61b673440489fc38980d2d30a8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"48e40c20fed945b184624392f28edb5f\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323822.807592,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":24,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a8005c61b673440489fc38980d2d30a8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"48e40c20fed945b184624392f28edb5f\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323822.846449,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools/text_to_image/run",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"params\":{\"prompt\":\"电商白底商品主图，柔和影棚光\",\"width\":512,\"height\":512}}",
+      "ts": 323822.90757,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/results/1abc4621c59d45779c2015a2123c00f2",
+      "method": "GET",
+      "ts": 323823.010859,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/7141712e-8f3d-4ade-933a-ef23b9bf3e2e",
+      "method": "GET",
+      "ts": 323823.023722,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/snapshot",
+      "method": "POST",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"result_id\":\"1abc4621c59d45779c2015a2123c00f2\"}",
+      "ts": 323823.005227,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323823.033861,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc?image_id=2adcd14a50fa4ac7932764946a2b677f",
+      "method": "GET",
+      "ts": 323823.034076,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323823.034007,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":26,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a9cc846c797d41c093bf1da346d333b1\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a8005c61b673440489fc38980d2d30a8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"48e40c20fed945b184624392f28edb5f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"1abc4621c59d45779c2015a2123c00f2\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323823.050776,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"2adcd14a50fa4ac7932764946a2b677f\",\"revision\":27,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"54952ad6e1e8424aadc37fd3ed581665\",\"visible\":true,\"locked\":false,\"opacity\":0.4},{\"id\":\"55d7b68b81804b2681dc97d845b31f4d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"eb0405eb70bb4019a2c25e770859c49c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"de88f72214cd4ff3847ccfc6471f7853\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c01dfefbd64749f98ef4a9dcbce3dfbd\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ea989294492a48bc93f9ceba2a1a70af\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a8b3719b910461cbd781f9263e5732e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0f66c5b8270040eca903441595cf143c\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"df6b348b4b5840389e24473a07c947de\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"92cd0ff4bc0743c18b8530611acf3886\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"8210f1380698447a972ac7e8538ed63b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"f2f10c32ff884515b2da8fc90076238a\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"3784fbd687994597a869e9667b81e3cf\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e753539e4b1643179025f24c800b7b3b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d22e788da3d4420ca41be63892ca6e39\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"419190084d9348d2acf297a0e68700b6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"baa08885a208400ba6f8cd6cfc219015\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e5d24fb416174ab2a2ce0c688529b68b\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"e216a76d26434db4a87324071d2e959d\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a14b4f0906534b84a02ba0406456ee49\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"dc18118f7ed84e3c8faa4c3aab1ed097\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d35e258ad1cf4b7a83d3250d42b8faf6\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c24d274966224cbf98f3cc70f32e8e0f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"82423a330d1643e388de2fa0b5a78c13\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9c250659b23941c98ff8edc1a85023e2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b22118268ac4409aa35ae174778f682e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"73637dc92b264ded8f4c6081ff19d9e8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"95ceb00215694063bbc259348362c226\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"687908fe9a044ccd8f4a0f4bdba9dbe5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"cccd4656cc8b4a158117d2da8d3aee1e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"39aa97d91edc460ab0103d0bfd0e7433\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b72dc19028b14e38b3dc899091604521\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"bf378e37c2cb4468b0d7bdbd82e87d35\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"9601fad059944d1abc243407fb6cee87\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"ca0ba3f6ed854981a93288872ac021cb\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"6f29ebc58e7e45f4aa023b1c0904ff33\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"fe67fd89b1af4ca6978397a8999e043e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"5dc2e7c608a042739f2d1f1ad52eb464\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"33b067b0a90a431b8a541762ecae42b2\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"c14cdd3cf8f7472eb60e2b2b5ca28981\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"86d39fe28bf54873b8405874390ba802\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"0a5b513866ec4adf8b1b74d2ffde340e\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"4ea4800aa74e4bcc9e1f536276f5d724\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"2cc11f9fa8ae4e46afdb637c769b38b5\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"d10c6b82107e4fdf86d828d86ea682c9\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"278c57c3e64a4424906b5c13928591b0\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"b84fc4dfee2640d1b3f90d9f9f45ed69\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"a8005c61b673440489fc38980d2d30a8\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"48e40c20fed945b184624392f28edb5f\",\"visible\":true,\"locked\":false,\"opacity\":1},{\"id\":\"1abc4621c59d45779c2015a2123c00f2\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323823.06403,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/assets/background",
+      "method": "GET",
+      "ts": 323823.166701,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/assets/background",
+      "method": "POST",
+      "ts": 323823.188678,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/assets/background",
+      "method": "GET",
+      "ts": 323823.272754,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/assets/background/4ebddcddfce54b0ba87a5c9e70790634",
+      "method": "GET",
+      "ts": 323823.287413,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/9a210dd8-cad6-4da0-945c-f4507e44f4ba",
+      "method": "GET",
+      "ts": 323823.31447,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/assets/background/4ebddcddfce54b0ba87a5c9e70790634",
+      "method": "DELETE",
+      "ts": 323823.415691,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/assets/background",
+      "method": "GET",
+      "ts": 323823.451329,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/images/upload",
+      "method": "POST",
+      "ts": 323823.972274,
+      "status": 200
+    },
+    {
+      "url": "blob:http://127.0.0.1:5173/b7ec3231-88f0-438d-8548-aa9241fbbc99",
+      "method": "GET",
+      "ts": 323824.065507,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc?image_id=cc077489bf45413c9b39a63da4c4e964",
+      "method": "GET",
+      "ts": 323824.068668,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/layers/doc",
+      "method": "PUT",
+      "postData": "{\"image_id\":\"cc077489bf45413c9b39a63da4c4e964\",\"revision\":0,\"layers\":[{\"id\":\"base\",\"visible\":true,\"locked\":false,\"opacity\":1}]}",
+      "ts": 323824.083971,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/batches",
+      "method": "POST",
+      "postData": "{\"image_ids\":[\"2adcd14a50fa4ac7932764946a2b677f\",\"cc077489bf45413c9b39a63da4c4e964\"],\"tool\":\"adjust\",\"params\":{\"brightness\":1,\"contrast\":1,\"saturation\":1,\"temperature\":0},\"ratios\":[\"1:1\"]}",
+      "ts": 323824.20236,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/batches/cfb687c4b04d4b02895e65f7558ce18f/download",
+      "method": "GET",
+      "ts": 323824.825463,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools/background_replace/run",
+      "method": "POST",
+      "postData": "{\"image_id\":\"cc077489bf45413c9b39a63da4c4e964\",\"params\":{\"feather\":3,\"lighting\":1,\"grain\":0.6,\"blend\":1}}",
+      "ts": 323826.374022,
+      "status": 400
+    },
+    {
+      "url": "http://127.0.0.1:5173/",
+      "method": "GET",
+      "ts": 323828.313106,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/main.tsx?t=1796113017867",
+      "method": "GET",
+      "ts": 323828.321933,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323828.331749,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323828.33189,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323828.332104,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/rolldown-runtime-BvCyGRYZ.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323828.332351,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/.vite/deps/react-dom.js?v=3f014e25",
+      "method": "GET",
+      "ts": 323828.332517,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/@react-refresh",
+      "method": "GET",
+      "ts": 323828.32414,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/@vite/client",
+      "method": "GET",
+      "ts": 323828.321702,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/App.tsx?t=1796113017867",
+      "method": "GET",
+      "ts": 323828.331992,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/node_modules/vite/dist/client/env.mjs",
+      "method": "GET",
+      "ts": 323828.334986,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/BeforeAfterSlider.tsx",
+      "method": "GET",
+      "ts": 323828.336997,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/ToolConsole.tsx?t=1796112801209",
+      "method": "GET",
+      "ts": 323828.337093,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/BatchConsole.tsx?t=1796112758852",
+      "method": "GET",
+      "ts": 323828.337158,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/HistoryPanel.tsx?t=1796112758852",
+      "method": "GET",
+      "ts": 323828.337218,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/app.css",
+      "method": "GET",
+      "ts": 323828.337385,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/LayerPanel.tsx?t=1796113017867",
+      "method": "GET",
+      "ts": 323828.337272,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/api/client.ts?t=1796112758852",
+      "method": "GET",
+      "ts": 323828.337334,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/src/components/ParamField.tsx",
+      "method": "GET",
+      "ts": 323828.348982,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools",
+      "method": "GET",
+      "ts": 323828.362879,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/billing/status",
+      "method": "GET",
+      "ts": 323828.364225,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323828.363628,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/usage",
+      "method": "GET",
+      "ts": 323828.364077,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools",
+      "method": "GET",
+      "ts": 323828.363205,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323828.363919,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/history",
+      "method": "GET",
+      "ts": 323828.365108,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools",
+      "method": "GET",
+      "ts": 323828.364561,
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/tools",
+      "method": "GET",
+      "ts": 323828.364795,
+      "status": 200
+    }
+  ],
+  "pass": true,
+  "ignored_errors": [
+    "[12-error-state] HTTP 400 POST：http://127.0.0.1:5173/api/tools/background_replace/run body={\"image_id\":\"cc077489bf45413c9b39a63da4c4e964\",\"params\":{\"feather\":3,\"lighting\":1,\"grain\":0.6,\"blend\":1}}",
+    "[12-error-state] log：Failed to load resource: the server responded with a status of 400 (Bad Request) [http://127.0.0.1:5173/api/tools/background_replace/run network]"
+  ],
+  "finished_at": "2026-12-01T08:18:54.360Z"
+}

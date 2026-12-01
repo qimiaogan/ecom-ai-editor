@@ -2,6 +2,16 @@
 
 更新时间：2026-12-01
 
+## 2026-12-01 真机 E2E 14 步全通（feature/agent-layer-eval，未 push）
+- 按用户要求对每一步做实机 CDP 验证：`docs/evidence/e2e-full-report.json` **pass=true / 14 steps / failed=0 / errors=0 / ignored_errors=2**（仅 12-error-state 主动触发的空 prompt 400）；逐步截图 `docs/evidence/e2e-*.png`，375/768/1440 三断点布局与渲染数量均通过。
+- 修复 E2E 暴露的 4 个真实缺陷：
+  1. 历史保留上限（50 条）使“计数增加”断言失效 → 改判最新历史 id 变化。
+  2. 撤销/重做绕过文档队列，与未完成写回并发导致 `PUT /api/layers/doc` 409 → 撤销/重做与写回统一排队，并加文档代数校验；回归 `LayerPanel.test.tsx`。
+  3. 素材缩略图 `<img src>` 无 Authorization，GET `/api/assets/background/{id}` 401 → 新增 `fetchAssetUrl` 带 JWT 转 blob URL；回归 `client.test.ts`、`ToolConsole.test.tsx`。
+  4. 结果切换时提前 revoke 旧 blob URL，触发 `net::ERR_FILE_NOT_FOUND` → 等新图提交 DOM 后再释放；回归 `App.test.tsx`。
+- 验证：后端 pytest **179 passed / 1 skipped**；前端 vitest **31 passed**、`npm run lint`（tsc --noEmit）全绿、`npm run build` 通过（Node 20.16 有 Vite 版本警告但构建成功）。
+- 为跑完 E2E，本地后端以 `FORCE_MOCK=true QUOTA_DAILY=1000` 重启；前后端仍在线（5173 / 8000）。分支未 push，GitHub 443 网络不可达问题仍在。
+
 ## 2026-12-01 追加三项（feature/agent-layer-eval，未 push）
 - 08 服务端权威图层：`layer_document` + `layer_snapshot` 表，revision 行锁、快照 undo/redo；前端 LayerPanel 服务端优先 + localStorage 兜底；工具执行注入权威 layers（锁定层不可编辑）。
 - 09 `replace_region` 工具（prompt + rect/点选/笔刷 + provider.fill + deai 融合，strength 生效）；`app/eval` 像素指标（alpha_iou/mae/psnr/size）+ cases.json 非退化数据集接 pytest。

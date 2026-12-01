@@ -6,6 +6,9 @@
 - [x] **10 ToolSpec 注册表 + plan→verify**：工具参数一处定义供前端/服务端/LLM 共用；计划校验工具/参数/依赖/环/步数 + 多步确认
 - [ ] 前端 dev 依赖升级（npm audit：vitest 3→5、vite 8.2.4、source-map-js 1.2.2），回归 vitest/build
 
+## 已完成（2026-12-01 E2E 实机逐步验证）
+- [x] **11 真机 E2E 14 步全通 + 暴露缺陷修复**：CDP 逐步验证 boot/上传/SSE/历史/图层/撤销重做/局部替换/抠图/文生图/素材/批量/错误态/375-768-1440/刷新；修复历史保留上限导致的计数误判、撤销与写回并发 409、素材缩略图无 JWT 401、结果 blob 提前 revoke 的 `ERR_FILE_NOT_FOUND`，并以回归测试锁定（LayerPanel/App/ToolConsole/client）。证据 `docs/evidence/e2e-full-report.json`（pass=true、14/14、errors=0）。
+
 ## 已完成（2026-11-30 process 批次）
 - [x] `P0 补齐` — 汇总 `docs/test-report.md`、归档真机截图、刷新 README 现状与文档索引
 - [x] `P1 real-provider-verification` — 脱敏就绪脚本 + 边界测试；无 Key 标 NOT RUN，不声称实跑
