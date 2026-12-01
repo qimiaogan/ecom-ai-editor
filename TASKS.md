@@ -6,6 +6,9 @@
 - [x] **10 ToolSpec 注册表 + plan→verify**：工具参数一处定义供前端/服务端/LLM 共用；计划校验工具/参数/依赖/环/步数 + 多步确认
 - [ ] 前端 dev 依赖升级（npm audit：vitest 3→5、vite 8.2.4、source-map-js 1.2.2），回归 vitest/build
 
+## 待做（2026-12-01 用户截图可用性反馈）
+- [x] **14 侧栏滚动后工具不可见 / 首屏不知如何用**：新增顶栏常驻导航（上传/工具/批量/图层/历史）、画布三步引导、mock 演示标识，并补 `/api/health` 供前端读取 provider；真机复现滚动到底后工具不可见，修复后点击“工具/上传”均可带回视野，截图 `docs/evidence/browser-usability-fix.png`。
+
 ## 已完成（2026-12-01 失效 token 401 自愈）
 - [x] **13 真机复现并修复残留失效 token 导致工具清单 401**：全新 profile 没覆盖旧 token 场景；用 agent-browser 注入 `invalid-token` 后刷新，复现 `工具清单加载失败：401 invalid or missing token`。修复为启动先验活本地 token，401 则清 token 并重登，子面板拿到新凭证；补 `App.test.tsx` / `client.test.ts` 回归。真机复测工具数 8、错误提示消失、token 已刷新，截图 `docs/evidence/browser-token-fix.png`。
 

@@ -2,6 +2,12 @@
 
 更新时间：2026-12-01
 
+## 2026-12-01 可用性修复：滚动后找不到工具（feature/agent-layer-eval，未 push）
+- 用户截图反馈：侧栏滚到历史底部后上传/工具完全离开视野，画布右侧深色块看着像坏掉。承认此前视觉验证只查 DOM 存在性与固定状态截图，**没验证滚动后的可达性**。
+- 修复：顶栏新增常驻快捷导航（上传 / 工具 / 批量 / 图层 / 历史），点击滚动到对应区块；画布空状态改为三步引导；新增 `/api/health` 并在顶栏显示“演示模式”，避免 mock 色块被误认为故障。
+- 真机复测：把侧栏滚到底部后导航仍在顶栏可见，点“工具”回到工具卡列表，点“上传”上传按钮回到视口内；画布引导与演示模式标识均出现，console/errors 无报错。截图 `docs/evidence/browser-usability-fix.png`。
+- 验证：pytest **179 passed / 1 skipped**；vitest **36 passed**；tsc/lint、build 全绿。后端已重启加载 `/api/health`（`FORCE_MOCK=true QUOTA_DAILY=1000`）。分支未 push。
+
 ## 2026-12-01 失效 token 401 自愈（feature/agent-layer-eval，未 push）
 - 用户质疑“工具清单加载失败 401”时，承认此前真机用的是全新 profile，漏测“本地残留失效 token”。已用 agent-browser 注入 `localStorage.token='invalid-token'` 后刷新，真实复现 `工具清单加载失败：401 {"detail":"invalid or missing token"}`。
 - 修复：`App` 启动阶段先调 `/billing/status` 验活本地 token；失效（401）则 `api.clearToken()` 并自动重新登录，再挂载工具/批量/图层/历史面板，避免子面板带旧凭证请求。套餐变更的旧 token 仍可读取状态，保留“请重新登录”提示语义。

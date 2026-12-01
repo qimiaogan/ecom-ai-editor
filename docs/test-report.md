@@ -27,6 +27,7 @@
 | 2026-12-01 | 真机 E2E 14 步逐步验证 + 缺陷修复 | pytest **179 passed / 1 skipped**、vitest **31 passed**、lint/build 绿；E2E **pass=true / 14/14 / errors=0** | `docs/evidence/e2e-full-report.json`、`HANDOFF.md` 顶部 |
 | 2026-12-01 | agent-browser 直接操作复核 | vitest **32 passed**、tsc/build 绿；发现并修复额度显示不刷新，真机页面/后端同为 987/1000 | `docs/evidence/browser-check-final.png`、`HANDOFF.md` 顶部 |
 | 2026-12-01 | 残留失效 token 401 自愈 | vitest **34 passed**、tsc/build 绿；真机注入无效 token 复现 401，修复后工具数 8、错误消失、token 换新 | `docs/evidence/browser-token-fix.png`、`HANDOFF.md` 顶部 |
+| 2026-12-01 | 滚动后工具不可见可用性修复 | pytest **179 passed / 1 skipped**、vitest **36 passed**、tsc/build 绿；真机滚动复测导航可达 | `docs/evidence/browser-usability-fix.png`、`HANDOFF.md` 顶部 |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 
@@ -47,6 +48,12 @@
 - 工具：`agent-browser` 驱动系统 Chrome（非仅脚本断言），实际操作上传 → 换背景 SSE → 撤销/重做 → 素材上传缩略图 → 批量执行 ZIP。
 - 验证：前后对比区、进度文本、导出 PNG、图层导航、素材 blob URL、下载 ZIP 均真实出现；清空控制台后重新加载，`console`/`errors` 无报错。
 - 发现并修复：顶部剩余额度不随执行刷新；真机复测单图与批量后页面/后端均一致（987/1000）。截图 `docs/evidence/browser-check-final.png`。
+
+## 滚动后工具不可见可用性修复（2026-12-01）
+- 用户截图复现：侧栏滚到历史底部后上传/工具离开视野，画布 mock 深色块易被误认为故障。此前视觉验证漏掉“滚动后可达性”。
+- 修复：顶栏常驻导航（上传/工具/批量/图层/历史）＋画布三步引导＋`/api/health` 驱动的“演示模式”标识。
+- 真机复测：侧栏滚到底后点击“工具/上传”均可带回视野，引导与标识出现，console/errors 无报错；截图 `docs/evidence/browser-usability-fix.png`。
+- 验证：pytest **179 passed / 1 skipped**、vitest **36 passed**、tsc/lint/build 全绿。
 
 ## 残留失效 token 401 自愈（2026-12-01）
 - 复现：agent-browser 中把 `localStorage.token` 改成 `invalid-token` 并刷新，页面真实显示 `工具清单加载失败：401 {"detail":"invalid or missing token"}`。此前“全新 profile”验证漏掉该场景。

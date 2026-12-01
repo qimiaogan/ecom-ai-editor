@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor, act } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, act, within } from "@testing-library/react";
 import App from "./App";
 
 // 结果图切换由工具控制台驱动；测试中直接暴露两个入口，便于锁定 blob URL 生命周期。
@@ -31,6 +31,7 @@ vi.mock("./components/BatchConsole", async () => {
 vi.mock("./api/client", () => ({
   login: vi.fn(),
   clearToken: vi.fn(),
+  fetchHealth: vi.fn(),
   listTools: vi.fn(),
   listBgAssets: vi.fn(async () => []),
   uploadBgAsset: vi.fn(),
@@ -65,6 +66,7 @@ beforeEach(() => {
   listTools.mockResolvedValue([]);
   listHistory.mockResolvedValue([]);
   fetchUsage.mockResolvedValue({ plan: "free", limit: 100, used: 0, remaining: 100 });
+  (api.fetchHealth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ status: "ok", provider: "mock" });
   (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:default");
   (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ plan: "free", version: 0 });
 });
@@ -183,5 +185,23 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
     await waitFor(() => expect(screen.getByText("批量面板")).toBeTruthy());
     expect(screen.queryByText(/工具清单加载失败/)).toBeNull();
+  });
+});
+
+describe("App 可用性引导（用户截图回归）", () => {
+  it("侧栏滚动后也能通过常驻导航跳回工具，画布显示三步引导与 mock 标识", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView as unknown as typeof Element.prototype.scrollIntoView;
+    login.mockResolvedValue({ access_token: "token-guide", token_type: "bearer" });
+
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole("navigation", { name: "快捷导航" })).toBeTruthy());
+    const nav = screen.getByRole("navigation", { name: "快捷导航" });
+    fireEvent.click(within(nav).getByText("工具"));
+    expect(scrollIntoView).toHaveBeenCalled();
+
+    expect(screen.getByText(/先上传一张商品图/)).toBeTruthy();
+    expect(screen.getByText(/选工具并填写提示词/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/演示模式/)).toBeTruthy());
   });
 });

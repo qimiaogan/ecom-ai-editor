@@ -19,6 +19,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [provider, setProvider] = useState<string | null>(null);
   const [usageVersion, setUsageVersion] = useState(0);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyVersion, setHistoryVersion] = useState(0);
@@ -76,6 +77,10 @@ export default function App() {
     if (!authReady) return;
     api.fetchUsage().then(setUsage).catch(() => setUsage(null));
   }, [authReady, usageVersion]);
+
+  useEffect(() => {
+    api.fetchHealth().then((h) => setProvider(h.provider)).catch(() => setProvider(null));
+  }, []);
 
   // 订阅版本变化：套餐被管理员调整后旧 token 作废，提示重新登录。
   useEffect(() => {
@@ -181,10 +186,26 @@ export default function App() {
     }
   }, [notify, onHistoryPick]);
 
+  // 侧栏滚到底部后上传/工具仍在视野外；常驻导航直接定位到对应区块。
+  const jumpTo = (id: string) =>
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
   return (
     <div className="app">
       <header className="app-header">
-        电商 AI 修图工作台
+        <span className="brand">电商 AI 修图工作台</span>
+        <nav className="app-nav" aria-label="快捷导航">
+          <button data-testid="nav-upload" onClick={() => jumpTo("upload-panel")}>上传</button>
+          <button data-testid="nav-tools" onClick={() => jumpTo("tool-console")}>工具</button>
+          <button data-testid="nav-batch" onClick={() => jumpTo("batch-panel")}>批量</button>
+          <button data-testid="nav-layers" onClick={() => jumpTo("layer-panel")}>图层</button>
+          <button data-testid="nav-history" onClick={() => jumpTo("history-panel")}>历史</button>
+        </nav>
+        {provider === "mock" && (
+          <span className="provider-badge" title="当前后端使用 mock provider，出图为流程演示结果">
+            演示模式
+          </span>
+        )}
         {usage && (
           <span className="usage">
             套餐 {usage.plan} · 剩余 {usage.remaining}/{usage.limit}
@@ -194,7 +215,7 @@ export default function App() {
 
       <div className="app-body">
         <aside className="app-sider">
-          <div className="panel">
+          <div className="panel" id="upload-panel">
             <input
               ref={fileRef}
               type="file"
@@ -229,12 +250,20 @@ export default function App() {
 
           {authReady && (
             <>
-              <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={onToolResult} />
-              <BatchConsole images={images} onDone={onBatchDone} />
-              <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
-                          onLayersChange={onLayersChange} imageId={activeId}
-                          docVersion={layerDocVersion} />
-              <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />
+              <div id="tool-console">
+                <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={onToolResult} />
+              </div>
+              <div id="batch-panel">
+                <BatchConsole images={images} onDone={onBatchDone} />
+              </div>
+              <div id="layer-panel">
+                <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
+                            onLayersChange={onLayersChange} imageId={activeId}
+                            docVersion={layerDocVersion} />
+              </div>
+              <div id="history-panel">
+                <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />
+              </div>
             </>
           )}
         </aside>

@@ -14,7 +14,16 @@ export default function BeforeAfterSlider({ beforeUrl, afterUrl, activeId, layer
   const [pos, setPos] = useState(50);
   const active = layers.find((l) => l.id === activeId);
   const hidden = active?.visible === false;
-  if (!beforeUrl || !afterUrl) return <div style={{ color: "#999", padding: 20 }}>对比区：生成后可拖动比较</div>;
+  if (!beforeUrl || !afterUrl) return (
+    <div className="canvas-empty">
+      <div className="canvas-empty-title">从这里开始</div>
+      <ol className="canvas-empty-steps">
+        <li>先上传一张商品图</li>
+        <li>选工具并填写提示词，例如「白色电商影棚背景」</li>
+        <li>点执行，出图后在这里拖动滑杆对比并导出</li>
+      </ol>
+    </div>
+  );
   return (
     <div style={{ position: "relative", width: 640, height: 480, overflow: "hidden", border: "1px solid #ddd" }}>
       {!hidden && (

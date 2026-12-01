@@ -50,6 +50,9 @@ def create_app() -> FastAPI:
     def health():
         return {"status": "ok", "provider": settings.effective_provider}
 
+    # 前端 Vite/Nginx 只代理 /api，补同义端点供工作台读取 provider 状态。
+    app.add_api_route("/api/health", health, methods=["GET"])
+
     return app
 
 

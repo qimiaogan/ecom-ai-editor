@@ -60,6 +60,11 @@ export async function fetchUsage(): Promise<Usage> {
   return req<Usage>("/usage");
 }
 
+/** 服务健康与 provider：用于画布标注 mock 演示结果。 */
+export function fetchHealth(): Promise<{ status: string; provider: string }> {
+  return req<{ status: string; provider: string }>("/health");  // /api/health，走 Vite/Nginx 代理
+}
+
 /** 服务端权威图层文档（08）。 */
 export interface LayerDoc {
   image_id: string;

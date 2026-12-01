@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  clearToken, fetchAssetUrl, fetchLayerDoc, fetchMyPlan, layerUndo, layerUpdate, putLayerDoc, setToken,
+  clearToken, fetchAssetUrl, fetchHealth, fetchLayerDoc, fetchMyPlan, layerUndo, layerUpdate, putLayerDoc, setToken,
   snapshotLayers, streamBackgroundReplace,
 } from "./client";
 
@@ -28,6 +28,20 @@ describe("套餐状态（billing）", () => {
     const plan = await fetchMyPlan();
     expect(plan).toEqual({ plan: "pro", version: 1 });
     expect(String(fetchMock.mock.calls[0][0])).toContain("/billing/status");
+  });
+});
+
+describe("健康检查（可用性提示）", () => {
+  it("fetchHealth 走 /api/health，兼容 Vite/Nginx 代理", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: "ok", provider: "mock" }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const h = await fetchHealth();
+    expect(h.provider).toBe("mock");
+    expect(fetchMock.mock.calls[0][0]).toContain("/api/health");
   });
 });
 
