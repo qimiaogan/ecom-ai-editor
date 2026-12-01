@@ -39,7 +39,6 @@ def _load_state_from_db() -> None:
     try:
         m = _models()
         today = date.today().isoformat()
-        limit = get_settings().quota_daily
         with _db.session_scope() as s:
             for key, owner in s.query(m.ResourceOwner.key, m.ResourceOwner.owner):
                 _OWNERS[key] = owner
@@ -47,9 +46,9 @@ def _load_state_from_db() -> None:
                 m.QuotaUsage.user, m.QuotaUsage.day,
                 m.QuotaUsage.count, m.QuotaUsage.daily_limit,
             ):
-                # 上限变更视为新配额周期，旧计数不再生效
-                if day == today and daily_limit == limit:
-                    _QUOTA[user] = {"date": day, "count": count}
+                # 保留每行记录的上限：套餐升级/降级时与请求档位比对即自动重置
+                if day == today:
+                    _QUOTA[user] = {"date": day, "count": count, "limit": daily_limit}
             for aid, filename, content_type in s.query(
                 m.AssetMeta.asset_id, m.AssetMeta.filename, m.AssetMeta.content_type,
             ):
@@ -269,20 +268,28 @@ def list_assets(user: str) -> list[dict]:
 
 
 # ---------- 用量配额（usage-quota） ----------
-_QUOTA: dict[str, dict] = {}  # user -> {"date": "YYYY-MM-DD", "count": int}
+# limit 记录**历史最高档额度**（高水位），用于阻止「升级→降级→再升级」反复清零。
+_QUOTA: dict[str, dict] = {}  # user -> {"date": "YYYY-MM-DD", "count": int, "limit": int}
 # 内存镜像中没有当日记录的用户一律从 0 起算；冷启动时镜像由 DB 灌入，跨重启不受影响。
 _QUOTA_FRESH: set[str] = set()
 _QUOTA_LOCK = threading.Lock()  # 同进程内串行化 check-then-act；跨进程由 DB 行锁保证
 
 
-def _quota_record(user: str) -> dict:
-    """取/建今日配额记录；跨日自动重置。"""
+def _quota_record(user: str, limit: int | None = None) -> dict:
+    """取/建今日配额记录；仅跨日或**升级**时重置，降级保留用量。"""
     today = date.today().isoformat()
+    requested = get_settings().quota_daily if limit is None else limit
     q = _QUOTA.get(user)
     if q is None or q["date"] != today:
-        q = {"date": today, "count": 0}
+        q = {"date": today, "count": 0, "limit": requested}
         _QUOTA[user] = q
         _QUOTA_FRESH.add(user)
+    elif requested > q.get("limit", requested):
+        q["count"] = 0
+        q["limit"] = requested
+        _QUOTA_FRESH.add(user)
+    else:
+        q["limit"] = max(q.get("limit", requested), requested)  # 维持高水位
     return q
 
 
@@ -312,9 +319,9 @@ def _consume_quota_in_db(
                 except IntegrityError:
                     pass  # 并发下已被其他事务插入，继续按现有行扣减
                 row = _locked_row(s)
-            if fresh or row.daily_limit != limit:
-                row.count = 0  # 新建记录 / 上限变更 → 重新计算当日用量
-                row.daily_limit = limit
+            if fresh or row.daily_limit < limit:
+                row.count = 0  # 仅新建记录 / 升级 → 重置；降级保留用量
+            row.daily_limit = max(row.daily_limit, limit)  # 高水位防切档清零
             allowed = row.count + n <= limit
             if allowed:
                 row.count += n
@@ -324,24 +331,29 @@ def _consume_quota_in_db(
         return None
 
 
-def remaining_quota(user: str) -> int:
-    """返回用户今日剩余配额（跨日自动重置）。"""
-    return get_settings().quota_daily - _quota_record(user)["count"]
+def remaining_quota(user: str, limit: int | None = None) -> int:
+    """纯读：返回用户今日剩余配额，绝不能因查询而重置计数（GET /usage 依赖此语义）。"""
+    today = date.today().isoformat()
+    requested = get_settings().quota_daily if limit is None else limit
+    q = _QUOTA.get(user)
+    if q is None or q["date"] != today or requested > q.get("limit", requested):
+        return requested
+    return max(0, requested - q["count"])
 
 
-def consume_quota(user: str, n: int = 1) -> bool:
+def consume_quota(user: str, n: int = 1, limit: int | None = None) -> bool:
     """尝试消耗 n 单位配额；不足则不改变状态并返回 False（调用方应返回 429）。"""
     with _QUOTA_LOCK:
-        q = _quota_record(user)
+        requested = get_settings().quota_daily if limit is None else limit
+        q = _quota_record(user, requested)
         fresh = user in _QUOTA_FRESH
         _QUOTA_FRESH.discard(user)
-        limit = get_settings().quota_daily
-        result = _consume_quota_in_db(user, q["date"], n, limit, fresh=fresh)
+        result = _consume_quota_in_db(user, q["date"], n, requested, fresh=fresh)
         if result is None:  # DB 不可用
             if get_settings().app_env != "dev":
                 logger.error("生产环境配额存储不可用，拒绝执行（fail-closed）")
                 return False
-            if limit - q["count"] < n:  # dev 离线链路降级内存
+            if requested - q["count"] < n:  # dev 离线链路降级内存
                 return False
             q["count"] += n
             return True

@@ -26,19 +26,39 @@ def verify_password(raw: str, hashed: str) -> bool:
     return _pwd.verify(raw, hashed)
 
 
-def create_access_token(sub: str) -> str:
+def create_access_token(sub: str, plan: str | None = None) -> str:
     exp = datetime.now(timezone.utc) + timedelta(minutes=_settings.access_token_expire_minutes)
-    return jwt.encode({"sub": sub, "exp": exp}, _settings.secret_key, algorithm="HS256")
+    payload = {"sub": sub, "exp": exp, "plan": plan or get_settings().default_plan}
+    return jwt.encode(payload, _settings.secret_key, algorithm="HS256")
 
 
-def decode_token(token: str | None) -> str | None:
+def decode_token_payload(token: str | None) -> dict | None:
     if not token:
         return None
     try:
-        payload = jwt.decode(token, _settings.secret_key, algorithms=["HS256"])
-        return payload.get("sub")
+        return jwt.decode(token, _settings.secret_key, algorithms=["HS256"])
     except JWTError:
         return None
+
+
+def decode_token(token: str | None) -> str | None:
+    payload = decode_token_payload(token)
+    return payload.get("sub") if payload else None
+
+
+def get_current_plan(token: str = Depends(_oauth2)) -> str:
+    """套餐来自服务端签发的 JWT claim；未知/缺失一律回落免费档。"""
+    payload = decode_token_payload(token)
+    if not payload or not payload.get("sub"):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid or missing token")
+    settings = get_settings()
+    limits = settings.quota_limits
+    assignments = settings.plan_assignments
+    if assignments:
+        plan = assignments.get(payload["sub"])  # 配置订阅后，未分配用户不得自述高档
+    else:
+        plan = payload.get("plan")
+    return plan if isinstance(plan, str) and plan in limits else "free"
 
 
 def get_current_user(token: str = Depends(_oauth2)) -> str:

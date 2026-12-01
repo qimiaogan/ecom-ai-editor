@@ -53,6 +53,11 @@ class Settings(BaseSettings):
 
     # 用量配额（usage-quota）：免费层每日工具执行上限（A04 滥用防护，订阅计费基座）
     quota_daily: int = 100
+    # 订阅计费多档：free 档沿用 quota_daily，其余档由 "pro:300,max:1000" 配置
+    quota_tiers: str = "pro:300,max:1000"
+    default_plan: str = "free"
+    # 服务端订阅关系 "user:plan,..."，覆盖 JWT 自述 claim；为空时走 claim（本机演示）
+    user_plans: str = ""
 
     # 主体分割（sam-segmentation）：auto=尝试 rembg/SAM 失败回退；rembg=严格；corner=强制启发式
     matting_provider: str = "auto"  # auto | rembg | corner
@@ -67,11 +72,58 @@ class Settings(BaseSettings):
             raise ValueError("matting_provider 必须是 auto / rembg / corner")
         return v
 
+    @field_validator("quota_tiers")
+    @classmethod
+    def _validate_quota_tiers(cls, v: str) -> str:
+        for part in v.split(","):
+            name, sep, value = part.partition(":")
+            if not sep or not name.strip() or not value.strip().isdigit():
+                raise ValueError("quota_tiers 格式应为 name:整数，逗号分隔")
+        return v
+
+    @field_validator("user_plans")
+    @classmethod
+    def _validate_user_plans(cls, v: str) -> str:
+        for part in filter(None, v.split(",")):
+            name, sep, plan = part.partition(":")
+            if not sep or not name.strip() or not plan.strip():
+                raise ValueError("user_plans 格式应为 user:plan，逗号分隔")
+        return v
+
+    @model_validator(mode="after")
+    def _validate_default_plan(self):
+        limits = self.quota_limits
+        if self.default_plan not in limits:
+            raise ValueError("default_plan 必须存在于 quota_tiers（或为 free）")
+        for plan in self.plan_assignments.values():
+            if plan not in limits:
+                raise ValueError(f"user_plans 引用未知套餐：{plan}")
+        return self
+
     @model_validator(mode="after")
     def _prod_guard(self):
         if self.app_env != "dev" and self.secret_key == "change-me-in-prod":
             raise ValueError("生产环境必须配置 SECRET_KEY（不得使用默认值）")
         return self
+
+    @property
+    def quota_limits(self) -> dict[str, int]:
+        """套餐名 → 每日额度；free 始终取 quota_daily（兼容既有配置）。"""
+        limits = {"free": self.quota_daily}
+        for part in self.quota_tiers.split(","):
+            name, _, value = part.partition(":")
+            if name.strip():
+                limits[name.strip()] = int(value)
+        return limits
+
+    @property
+    def plan_assignments(self) -> dict[str, str]:
+        """服务端订阅关系；配置后未分配用户一律按免费档处理。"""
+        out: dict[str, str] = {}
+        for part in filter(None, self.user_plans.split(",")):
+            name, _, plan = part.partition(":")
+            out[name.strip()] = plan.strip()
+        return out
 
     @property
     def effective_provider(self) -> str:
@@ -83,3 +135,9 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def plan_limit(plan: str) -> int:
+    """未知套餐一律按免费档处理，绝不放大额度。"""
+    limits = get_settings().quota_limits
+    return limits.get(plan, limits["free"])

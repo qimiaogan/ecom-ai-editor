@@ -14,8 +14,8 @@ import zipfile
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_current_user
-from app.core.config import get_settings
+from app.api.deps import get_current_plan, get_current_user
+from app.core.config import get_settings, plan_limit
 from app.core.store import (
     asset_owner,
     consume_quota,
@@ -47,6 +47,13 @@ class BatchIn(BaseModel):
     tool: str
     params: dict = Field(default_factory=dict)
     ratios: list[str] | None = None      # 需要多尺寸交付时传
+
+
+def _consume(user: str, plan: str, n: int = 1) -> bool:
+    """免费档沿用默认额度（兼容既有调用），付费档按套餐上限计量。"""
+    if plan == "free":
+        return consume_quota(user, n)
+    return consume_quota(user, n, limit=plan_limit(plan))
 
 
 def _load(image_id: str, user: str):
@@ -89,8 +96,21 @@ def list_tools_api(user: str = Depends(get_current_user)):
     return {"tools": describe()}
 
 
+@router.get("/usage")
+def usage_api(user: str = Depends(get_current_user), plan: str = Depends(get_current_plan)):
+    """订阅套餐与今日剩余额度（供前端展示）。"""
+    limit = plan_limit(plan)
+    remaining = remaining_quota(user, limit)
+    return {"plan": plan, "limit": limit, "used": limit - remaining, "remaining": remaining}
+
+
 @router.post("/tools/{name}/run")
-def run_tool(name: str, body: RunIn, user: str = Depends(get_current_user)):
+def run_tool(
+    name: str,
+    body: RunIn,
+    user: str = Depends(get_current_user),
+    plan: str = Depends(get_current_plan),
+):
     try:
         spec = get_tool(name)
     except KeyError:
@@ -98,11 +118,15 @@ def run_tool(name: str, body: RunIn, user: str = Depends(get_current_user)):
     # generate 类工具（文生图）无需源图；其余工具必须提供 image_id
     if spec.category == "generate":
         img = None
+        width = int(body.params.get("width", 1024))
+        height = int(body.params.get("height", 1024))
+        if not (64 <= width <= 2048 and 64 <= height <= 2048) or width * height > 4_000_000:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "生成尺寸超出允许范围")
     else:
         if not body.image_id:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "该工具需要 image_id")
         img = _load(body.image_id, user)
-    if not consume_quota(user, 1):  # usage-quota：单图执行消耗 1 单位，超额 429
+    if not _consume(user, plan):  # 单图 1 单位，按套餐档位，超额 429
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     if name == "background_replace":
         _check_bg_asset(body.params, user)  # @b1 存在 / @b2 越权统一 404
@@ -118,7 +142,11 @@ def run_tool(name: str, body: RunIn, user: str = Depends(get_current_user)):
 
 
 @router.post("/batches")
-def run_batch(body: BatchIn, user: str = Depends(get_current_user)):
+def run_batch(
+    body: BatchIn,
+    user: str = Depends(get_current_user),
+    plan: str = Depends(get_current_plan),
+):
     """批量：对每张图跑工具；若指定 ratios，再输出各投放尺寸并打包 ZIP。
 
     M3（A04 滥用）：空批 / 超量 / 打包体积超限显式拒绝。
@@ -133,8 +161,13 @@ def run_batch(body: BatchIn, user: str = Depends(get_current_user)):
         spec = get_tool(body.tool)
     except KeyError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "未知工具")
+    if spec.category == "generate":
+        width = int(body.params.get("width", 1024))
+        height = int(body.params.get("height", 1024))
+        if not (64 <= width <= 2048 and 64 <= height <= 2048) or width * height > 4_000_000:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "生成尺寸超出允许范围")
 
-    if not consume_quota(user, len(body.image_ids)):  # usage-quota：批量按张消耗，超额 429
+    if not _consume(user, plan, len(body.image_ids)):  # 批量按张消耗，超额 429
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
 
     if body.tool == "background_replace":

@@ -14,7 +14,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_plan, get_current_user
+from app.core.config import plan_limit
 from app.core.store import consume_quota, get_image, log_edit, owner_of, put_image
 from app.providers.base import ProviderError
 from app.tools import get_tool
@@ -41,6 +42,13 @@ class BackgroundReplaceIn(BaseModel):
     grain: float = 0.6
 
 
+def _consume(user: str, plan: str, n: int = 1) -> bool:
+    """免费档沿用默认额度（兼容既有调用），付费档按套餐上限计量。"""
+    if plan == "free":
+        return consume_quota(user, n)
+    return consume_quota(user, n, limit=plan_limit(plan))
+
+
 def _load(image_id: str, user: str):
     # M1（A01）：资源归属校验；存在与否与授权统一返回 404（IDOR 防护）
     if owner_of(image_id) not in (None, user):
@@ -63,10 +71,14 @@ def _params(inp: BackgroundReplaceIn) -> dict:
 
 
 @router.post("/background-replace")
-def background_replace(inp: BackgroundReplaceIn, user: str = Depends(get_current_user)):
+def background_replace(
+    inp: BackgroundReplaceIn,
+    user: str = Depends(get_current_user),
+    plan: str = Depends(get_current_plan),
+):
     spec = get_tool("background_replace")
     img = _load(inp.image_id, user)
-    if not consume_quota(user):
+    if not _consume(user, plan):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     try:
         res = spec.handler(img, _params(inp))
@@ -88,14 +100,15 @@ async def background_replace_stream(
     prompt: str = Query(...),
     provider: str | None = Query(None),
     user: str = Depends(get_current_user),
+    plan: str = Depends(get_current_plan),
 ):
     """SSE：select → fill → fuse → done，结束带 result_id。"""
-    if not consume_quota(user):
+    img = _load(image_id, user)  # 先校验归属：越权请求不得先扣配额再在线程内失败
+    if not _consume(user, plan):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     queue: asyncio.Queue = asyncio.Queue()
 
     def _run():
-        img = _load(image_id, user)
         spec = get_tool("background_replace")
         queue.put_nowait(("select", "选区：自动/笔刷生成 mask"))
         res = spec.handler(img, {"prompt": prompt, "provider": provider})

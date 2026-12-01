@@ -48,6 +48,22 @@ def test_sync_and_stream_consume_quota_and_log(client, sample_image_bytes: bytes
     assert len(logged) == 2
 
 
+def test_stream_does_not_charge_for_unauthorized_image(
+    client, sample_image_bytes: bytes, monkeypatch
+) -> None:
+    """越权/不存在图片在扣费前 404，不能先扣配额再在线程内失败。"""
+    calls: list[tuple[str, int]] = []
+    monkeypatch.setattr(routes_edit, "consume_quota", lambda u, n=1: calls.append((u, n)) or True)
+    iid = _upload(client, sample_image_bytes, "quota-owner")
+    r = client.get(
+        "/api/edit/background-replace/stream",
+        params={"image_id": iid, "prompt": "白底"},
+        headers=_hdr("quota-attacker"),
+    )
+    assert r.status_code == 404
+    assert calls == []
+
+
 def test_over_quota_returns_429_before_stream_starts(client, sample_image_bytes: bytes, monkeypatch) -> None:
     monkeypatch.setattr(routes_edit, "consume_quota", lambda u, n=1: False)
     iid = _upload(client, sample_image_bytes, "quota-user-2")
