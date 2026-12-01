@@ -564,4 +564,154 @@ def result_owner(result_id: str) -> str | None:
     return owner_of(f"res:{result_id}")
 
 
+# ---------- 服务端权威图层文档（layer-document） ----------
+def _base_layers() -> list[dict]:
+    return [{"id": "base", "visible": True, "locked": False, "opacity": 1.0}]
+
+
+def _iterate_layer_documents(user: str):
+    """枚举用户所有图层文档（测试/审计用）。"""
+    m = _models()
+    with _db.session_scope() as s:
+        rows = s.query(m.LayerDocument).filter(m.LayerDocument.user == user).all()
+        for row in rows:
+            yield _doc_from_row(row)
+
+
+def _doc_from_row(row) -> dict:
+    return {
+        "image_id": row.image_id,
+        "revision": row.revision,
+        "history_seq": row.history_seq,
+        "layers": json.loads(row.layers_json),
+    }
+
+
+def get_layer_document(user: str, image_id: str) -> dict:
+    """读图层文档；不存在则创建默认文档（base 图层，revision=0）。"""
+    m = _models()
+    with _db.session_scope() as s:
+        row = s.query(m.LayerDocument).filter(
+            m.LayerDocument.user == user, m.LayerDocument.image_id == image_id,
+        ).first()
+        if row is None:
+            s.add(m.LayerDocument(
+                user=user, image_id=image_id, revision=0, history_seq=0,
+                layers_json=json.dumps(_base_layers()),
+            ))
+            s.add(m.LayerSnapshot(
+                user=user, image_id=image_id, seq=0, result_id=None,
+                layers_json=json.dumps(_base_layers()),
+            ))
+            return {"image_id": image_id, "revision": 0, "history_seq": 0,
+                    "layers": _base_layers()}
+        return _doc_from_row(row)
+
+
+def update_layer_document(user: str, image_id: str, layers: list[dict],
+                          expected_revision: int | None = None) -> dict:
+    """写图层文档；revision 单调 +1，expected_revision 不匹配抛 ValueError（409）。"""
+    m = _models()
+    with _db.session_scope() as s:
+        row = s.query(m.LayerDocument).filter(
+            m.LayerDocument.user == user, m.LayerDocument.image_id == image_id,
+        ).with_for_update().first()
+        if row is None:
+            doc = get_layer_document(user, image_id)
+            row = s.query(m.LayerDocument).filter(
+                m.LayerDocument.user == user, m.LayerDocument.image_id == image_id,
+            ).first()
+            current_rev = doc["revision"]
+        else:
+            current_rev = row.revision
+        if expected_revision is not None and expected_revision != current_rev:
+            raise ValueError(f"revision 冲突：expected={expected_revision}, current={current_rev}")
+        row.layers_json = json.dumps(layers, ensure_ascii=False)
+        row.revision = current_rev + 1
+        s.flush()
+        out = _doc_from_row(row)
+    return out
+
+
+def snapshot_layers(user: str, image_id: str, result_id: str | None,
+                    layers: list[dict], expected_revision: int | None = None) -> dict:
+    """工具产出后拍快照：截断 redo 分支（seq > 当前），history_seq +1。"""
+    m = _models()
+    with _db.session_scope() as s:
+        doc = s.query(m.LayerDocument).filter(
+            m.LayerDocument.user == user, m.LayerDocument.image_id == image_id,
+        ).with_for_update().first()
+        if doc is None:
+            raise ValueError("图层文档不存在")
+        if expected_revision is not None and expected_revision != doc.revision:
+            raise ValueError(f"revision 冲突：expected={expected_revision}, current={doc.revision}")
+        if not layers:  # 未提交 layers 时从服务端权威文档派生（只追加结果层）
+            layers = json.loads(doc.layers_json)
+            if result_id and result_id not in [x["id"] for x in layers]:
+                layers.append({"id": result_id, "visible": True, "locked": False, "opacity": 1.0})
+        next_seq = doc.history_seq + 1
+        s.query(m.LayerSnapshot).filter(
+            m.LayerSnapshot.user == user, m.LayerSnapshot.image_id == image_id,
+            m.LayerSnapshot.seq >= next_seq,
+        ).delete(synchronize_session=False)
+        s.add(m.LayerSnapshot(
+            user=user, image_id=image_id, seq=next_seq, result_id=result_id,
+            layers_json=json.dumps(layers, ensure_ascii=False),
+        ))
+        # 快照上限：每人每图最多 200 份，旧的先删（防 A04 无限膨胀）
+        old_seqs = [r[0] for r in s.query(m.LayerSnapshot.seq).filter(
+            m.LayerSnapshot.user == user, m.LayerSnapshot.image_id == image_id,
+        ).order_by(m.LayerSnapshot.seq.desc()).offset(200).all()]
+        if old_seqs:
+            s.query(m.LayerSnapshot).filter(
+                m.LayerSnapshot.user == user, m.LayerSnapshot.image_id == image_id,
+                m.LayerSnapshot.seq.in_(old_seqs),
+            ).delete(synchronize_session=False)
+        doc.history_seq = next_seq
+        doc.layers_json = json.dumps(layers, ensure_ascii=False)
+        doc.revision += 1
+        s.flush()
+        out = {"image_id": image_id, "revision": doc.revision,
+               "history_seq": next_seq, "layers": layers}
+    return out
+
+
+def _jump_history(user: str, image_id: str, delta: int) -> dict:
+    m = _models()
+    with _db.session_scope() as s:
+        doc = s.query(m.LayerDocument).filter(
+            m.LayerDocument.user == user, m.LayerDocument.image_id == image_id,
+        ).with_for_update().first()
+        if doc is None:
+            raise ValueError("图层文档不存在")
+        target = doc.history_seq + delta
+        if target < 0:
+            return _doc_from_row(doc)
+        snap = s.query(m.LayerSnapshot).filter(
+            m.LayerSnapshot.user == user, m.LayerSnapshot.image_id == image_id,
+            m.LayerSnapshot.seq == target,
+        ).first()
+        if snap is None:
+            return _doc_from_row(doc)
+        doc.history_seq = target
+        doc.layers_json = snap.layers_json
+        doc.revision += 1
+        s.flush()
+        return _doc_from_row(doc)
+
+
+def undo_layers(user: str, image_id: str) -> dict:
+    return _jump_history(user, image_id, -1)
+
+
+def redo_layers(user: str, image_id: str) -> dict:
+    return _jump_history(user, image_id, 1)
+
+
+def assert_image_owner(user: str, image_id: str) -> None:
+    """图层文档归属校验：无 owner 记录视为不存在（fail-closed）。"""
+    if owner_of(image_id) != user:
+        raise KeyError(image_id)
+
+
 _load_state_from_db()  # 导入即回放持久化状态（等价进程冷启动）

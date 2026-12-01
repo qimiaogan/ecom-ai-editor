@@ -101,6 +101,30 @@ class EditHistoryArchive(Base):
     archived_at = Column(Float, nullable=False)
 
 
+class LayerDocument(Base):
+    """服务端权威图层文档：revision 单调增；快照用于 undo/redo。"""
+
+    __tablename__ = "layer_document"
+
+    user = Column(String(64), primary_key=True)
+    image_id = Column(String(64), primary_key=True)
+    revision = Column(Integer, nullable=False, default=0)
+    history_seq = Column(Integer, nullable=False, default=0)
+    layers_json = Column(Text, nullable=False)
+
+
+class LayerSnapshot(Base):
+    """图层文档快照（按 history_seq 索引，redo 分支截断）。"""
+
+    __tablename__ = "layer_snapshot"
+
+    user = Column(String(64), primary_key=True)
+    image_id = Column(String(64), primary_key=True)
+    seq = Column(Integer, primary_key=True)
+    result_id = Column(String(64), nullable=True)
+    layers_json = Column(Text, nullable=False)
+
+
 class AssetMeta(Base):
     """背景素材元信息（校准用 filename / content_type）+ 归属。"""
 
