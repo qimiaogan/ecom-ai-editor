@@ -54,6 +54,57 @@ export async function fetchUsage(): Promise<Usage> {
   return req<Usage>("/usage");
 }
 
+/** 服务端权威图层文档（08）。 */
+export interface LayerDoc {
+  image_id: string;
+  revision: number;
+  history_seq: number;
+  layers: Array<{ id: string; visible: boolean; locked: boolean; opacity: number }>;
+}
+
+export function fetchLayerDoc(imageId: string): Promise<LayerDoc> {
+  return req<LayerDoc>(`/layers/doc?image_id=${encodeURIComponent(imageId)}`);
+}
+
+export function putLayerDoc(imageId: string, revision: number | null,
+                            layers: LayerDoc["layers"]): Promise<LayerDoc> {
+  return req<LayerDoc>("/layers/doc", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image_id: imageId, revision, layers }),
+  });
+}
+
+export function snapshotLayers(imageId: string, resultId: string | null,
+                               layers: LayerDoc["layers"]): Promise<LayerDoc> {
+  return req<LayerDoc>("/layers/snapshot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image_id: imageId, result_id: resultId, layers }),
+  });
+}
+
+export function layerUpdate(imageId: string, revision: number,
+                            layers: LayerDoc["layers"]): Promise<LayerDoc> {
+  return putLayerDoc(imageId, revision, layers);
+}
+
+export function layerUndo(imageId: string): Promise<LayerDoc> {
+  return req<LayerDoc>("/layers/undo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image_id: imageId }),
+  });
+}
+
+export function layerRedo(imageId: string): Promise<LayerDoc> {
+  return req<LayerDoc>("/layers/redo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image_id: imageId }),
+  });
+}
+
 /** 对单图执行某个工具（@s3：POST /api/tools/{name}/run）。 */
 export async function runTool(name: string, imageId: string | null, params: Record<string, unknown>) {
   return req<RunToolResp>(`/tools/${encodeURIComponent(name)}/run`, {

@@ -17,6 +17,11 @@ vi.mock("./api/client", () => ({
   fetchBatchZip: vi.fn(),
   fetchUsage: vi.fn(),
   fetchMyPlan: vi.fn(),
+  fetchLayerDoc: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
+  putLayerDoc: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
+  snapshotLayers: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
+  layerUndo: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
+  layerRedo: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
   resultUrl: vi.fn(() => ""),
   DELIVERY_RATIOS: ["1:1"],
 }));

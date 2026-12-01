@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fetchMyPlan, setToken, streamBackgroundReplace } from "./client";
+import {
+  fetchLayerDoc, fetchMyPlan, layerUndo, layerUpdate, putLayerDoc, setToken,
+  snapshotLayers, streamBackgroundReplace,
+} from "./client";
 
 const originalFetch = globalThis.fetch;
 
@@ -23,6 +26,27 @@ describe("套餐状态（billing）", () => {
     const plan = await fetchMyPlan();
     expect(plan).toEqual({ plan: "pro", version: 1 });
     expect(String(fetchMock.mock.calls[0][0])).toContain("/billing/status");
+  });
+});
+
+describe("服务端图层文档（08）", () => {
+  it("fetchLayerDoc / putLayerDoc / snapshot / undo 走正确端点", async () => {
+    const calls: string[] = [];
+    globalThis.fetch = vi.fn(async (url: string) => {
+      calls.push(String(url));
+      return {
+        ok: true,
+        json: async () => ({ image_id: "img-1", revision: 1, history_seq: 0, layers: [] }),
+      } as Response;
+    }) as unknown as typeof fetch;
+    await fetchLayerDoc("img-1");
+    await putLayerDoc("img-1", 0, []);
+    await snapshotLayers("img-1", "res-1", []);
+    await layerUndo("img-1");
+    expect(calls.some((u) => u.includes("/layers/doc?image_id=img-1"))).toBe(true);
+    expect(calls.some((u) => u.includes("/layers/snapshot"))).toBe(true);
+    expect(calls.some((u) => u.includes("/layers/undo"))).toBe(true);
+    expect(layerUpdate("img-1", 1, [])).toBeInstanceOf(Promise);
   });
 });
 

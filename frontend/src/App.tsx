@@ -117,8 +117,15 @@ export default function App() {
   const onToolResult = useCallback((id: string | null) => {
     setResultId(id);
     setPickedResultUrl(null);
-    if (id) setHistoryVersion((v) => v + 1);  // 新结果入历史 → 图层/撤销重做刷新
-  }, []);
+    if (id) {
+      setHistoryVersion((v) => v + 1);  // 新结果入历史 → 图层/撤销重做刷新
+      if (activeId) {
+        api.snapshotLayers(activeId, id, layers.map((x) => ({
+          id: x.id, visible: x.visible, locked: x.locked, opacity: x.opacity / 100,
+        }))).catch(() => undefined);
+      }
+    }
+  }, [activeId, layers]);
 
   const onHistoryPick = useCallback((id: string, url: string) => {
     setResultId(id);
@@ -186,7 +193,7 @@ export default function App() {
               <ToolConsole imageId={activeId} imageUrl={activeUrl} onResult={onToolResult} />
               <BatchConsole images={images} />
               <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
-                          onLayersChange={onLayersChange} />
+                          onLayersChange={onLayersChange} imageId={activeId} />
               <HistoryPanel onPick={onHistoryPick} />
             </>
           )}

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import * as api from "../api/client";
 import type { HistoryItem } from "../types";
 
 const KEY = "retouch.layers";
@@ -45,13 +46,15 @@ interface Props {
   activeId: string | null;
   onPick: (resultId: string) => void;
   onLayersChange?: (layers: LayerView[]) => void;
+  imageId?: string | null; // 有值则读写服务端权威文档（08），否则 localStorage 兜底
 }
 
-/** 图层面板：图层树（可见/锁定/顺序/透明度）+ 基于编辑历史的撤销重做。
- *  状态写 localStorage（按 result_id 匹配），刷新后自动恢复。 */
-export default function LayerPanel({ history, activeId, onPick, onLayersChange }: Props) {
+/** 图层面板：图层树（可见/锁定/顺序/透明度）+ 撤销重做。
+ *  imageId 存在时以服务端 LayerDocument 为准；缺图/离线回退 localStorage。 */
+export default function LayerPanel({ history, activeId, onPick, onLayersChange, imageId }: Props) {
   const ids = Array.from(new Set(history.map((h) => h.result_id).filter(Boolean))) as string[];
   const [saved] = useState(readSaved);
+  const revisionRef = useRef<number | null>(null);
   const [order, setOrder] = useState<string[]>(() => {
     const known = [BASE, ...ids];
     const kept = saved.order.filter((id) => known.includes(id));
@@ -79,10 +82,33 @@ export default function LayerPanel({ history, activeId, onPick, onLayersChange }
     });
   }, [history]);
 
+  // 服务端权威文档：加载后写本地镜像；任何图层变更写穿服务端（revision 乐观并发）。
+  useEffect(() => {
+    if (!imageId) return;
+    api.fetchLayerDoc(imageId).then((doc) => {
+      revisionRef.current = doc.revision;
+      const docOrder = doc.layers.map((x) => x.id);
+      if (docOrder.length) {
+        setOrder(docOrder);
+        setStates(Object.fromEntries(doc.layers.map((x) => [x.id, {
+          visible: x.visible, locked: x.locked, opacity: Math.round(x.opacity * 100),
+        }])));
+      }
+    }).catch(() => undefined);
+  }, [imageId]);
+
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify({ order, states, activeId } satisfies Saved));
     onLayersChange?.(order.map((id) => ({ id, ...(states[id] || defaults()) })));
-  }, [order, states, activeId, onLayersChange]);
+    if (imageId && revisionRef.current !== null) {
+      api.putLayerDoc(imageId, revisionRef.current,
+        order.map((id) => {
+          const st = states[id] || defaults();
+          return { id, visible: st.visible, locked: st.locked, opacity: st.opacity / 100 };
+        }),
+      ).then((doc) => { revisionRef.current = doc.revision; }).catch(() => undefined);
+    }
+  }, [order, states, activeId, onLayersChange, imageId]);
 
   const change = (id: string, patch: Partial<LayerState>) =>
     setStates((prev) => ({ ...prev, [id]: { ...defaults(), ...prev[id], ...patch } }));
@@ -101,14 +127,28 @@ export default function LayerPanel({ history, activeId, onPick, onLayersChange }
   const undoDisabled = currentIndex <= 0;
   const redoDisabled = currentIndex < 0 || currentIndex >= valid.length - 1;
 
+  const jump = async (delta: -1 | 1) => {
+    const fallback = valid[currentIndex + delta];
+    if (!imageId) { if (fallback) onPick(fallback); return; }
+    const doc = delta < 0 ? await api.layerUndo(imageId) : await api.layerRedo(imageId);
+    revisionRef.current = doc.revision;
+    setOrder(doc.layers.map((x) => x.id));
+    setStates(Object.fromEntries(doc.layers.map((x) => [x.id, {
+      visible: x.visible, locked: x.locked, opacity: Math.round(x.opacity * 100),
+    }])));
+    const top = [...doc.layers].reverse().find((x) => x.id !== "base")?.id;
+    if (top) onPick(top);
+    else if (fallback) onPick(fallback);
+  };
+
   return (
     <div className="lp">
       <div className="bc-title">图层</div>
       <div className="lp-actions">
         <button data-testid="layer-undo" disabled={undoDisabled}
-                onClick={() => valid[currentIndex - 1] && onPick(valid[currentIndex - 1])}>撤销</button>
+                onClick={() => void jump(-1)}>撤销</button>
         <button data-testid="layer-redo" disabled={redoDisabled}
-                onClick={() => valid[currentIndex + 1] && onPick(valid[currentIndex + 1])}>重做</button>
+                onClick={() => void jump(1)}>重做</button>
       </div>
       <div className="lp-list">
         {order.map((id) => {
