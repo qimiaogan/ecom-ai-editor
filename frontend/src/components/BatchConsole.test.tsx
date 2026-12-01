@@ -91,13 +91,26 @@ describe("BatchConsole 工具栏联动（设计稿）", () => {
     render(
       <BatchConsole
         images={[{ id: "a", url: "u" }, { id: "b", url: "u2" }]}
-        addRequest={{ id: "b", seq: 1 }}
+        addRequest={{ ids: ["b"], seq: 1 }}
       />
     );
     await waitFor(() => expect(screen.getByText("图片（1）")).toBeTruthy());
     fireEvent.click(screen.getByText(ERASE.label));
     fireEvent.click(await screen.findByText("批量执行"));
     await waitFor(() => expect(createBatch.mock.calls[0][0].image_ids).toEqual(["b"]));
+  });
+
+  it("addRequest 一次可加入多张图片", async () => {
+    render(
+      <BatchConsole
+        images={[{ id: "a", url: "u" }, { id: "b", url: "u2" }]}
+        addRequest={{ ids: ["a", "b"], seq: 1 }}
+      />
+    );
+    await waitFor(() => expect(screen.getByText("图片（2）")).toBeTruthy());
+    fireEvent.click(screen.getByText(ERASE.label));
+    fireEvent.click(await screen.findByText("批量执行"));
+    await waitFor(() => expect(createBatch.mock.calls[0][0].image_ids).toEqual(["a", "b"]));
   });
 
   it("“添加图片”按钮调用外层上传入口", () => {

@@ -262,6 +262,7 @@ export default function ToolConsole({
                 ))}
               </select>
               <input
+                className="tc-asset-file"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 disabled={assetBusy}

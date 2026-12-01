@@ -23,14 +23,16 @@ vi.mock("./components/BatchConsole", async () => {
   const React = await import("react");
   const api = await import("./api/client");
   return {
-    default: ({ onDone, addRequest }: {
+    default: ({ onDone, addRequest, onAddImages }: {
       onDone?: () => void;
-      addRequest?: { id: string; seq: number } | null;
+      addRequest?: { ids: string[]; seq: number } | null;
+      onAddImages?: () => void;
     }) => {
       React.useEffect(() => { void api.listTools().catch(() => undefined); }, []);
       return React.createElement("div", null,
         React.createElement("div", null, "批量面板"),
-        React.createElement("span", { "data-testid": "batch-add-request" }, addRequest ? addRequest.id : ""),
+        React.createElement("button", { "data-testid": "batch-add-images", onClick: () => onAddImages?.() }, "添加图片"),
+        React.createElement("span", { "data-testid": "batch-add-request" }, addRequest?.ids.join(",") || ""),
         React.createElement("button", { "data-testid": "batch-done", onClick: () => onDone?.() }, "batch done")
       );
     },
@@ -253,5 +255,19 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
 
     fireEvent.click(within(document.querySelector(".workspace-toolbar") as HTMLElement).getByText("加入批量"));
     expect(screen.getByTestId("batch-add-request").textContent).toBe("img-1");
+  });
+
+  it("批量面板“添加图片”上传后自动加入批量选中集", async () => {
+    login.mockResolvedValue({ access_token: "token-batch-add", token_type: "bearer" });
+    render(<App />);
+
+    fireEvent.click(await screen.findByTestId("batch-add-images"));
+    const file = new File(["x"], "batch.png", { type: "image/png" });
+    fireEvent.change(screen.getByTestId("upload-input") as HTMLInputElement, {
+      target: { files: [file] },
+    });
+
+    await waitFor(() => expect(screen.getByTestId("batch-add-request").textContent).toBe("img-1"));
+    expect(document.getElementById("batch-panel")?.hasAttribute("hidden")).toBe(false);
   });
 });

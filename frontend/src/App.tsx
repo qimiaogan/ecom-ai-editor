@@ -31,8 +31,10 @@ export default function App() {
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [examplePrompt, setExamplePrompt] = useState<{ text: string; seq: number } | null>(null);
   const [batchAddSeq, setBatchAddSeq] = useState(0);
+  const [batchAddIds, setBatchAddIds] = useState<string[]>([]);
   const onLayersChange = useCallback((next: LayerView[]) => setLayers(next), []);
   const fileRef = useRef<HTMLInputElement>(null);
+  const fileModeRef = useRef<"normal" | "batch">("normal");
   const renderedResultUrlRef = useRef<string | null>(null);
 
   const notify = useCallback((m: string) => {
@@ -109,6 +111,12 @@ export default function App() {
       setResultId(null);
       setPickedResultUrl(null);
       setToolResultUrl(null);
+      if (fileModeRef.current === "batch") {
+        setBatchAddIds([id]);
+        setBatchAddSeq((v) => v + 1);
+        setCenterTab("batch");
+      }
+      fileModeRef.current = "normal";
       notify("上传成功");
     },
     [notify]
@@ -195,8 +203,14 @@ export default function App() {
   const applyExample = (text: string) =>
     setExamplePrompt((p) => ({ text, seq: (p?.seq || 0) + 1 }));
 
+  const openUpload = (mode: "normal" | "batch") => {
+    fileModeRef.current = mode;
+    fileRef.current?.click();
+  };
+
   const addToBatch = () => {
     if (!activeId) { notify("请先上传图片"); return; }
+    setBatchAddIds([activeId]);
     setBatchAddSeq((v) => v + 1);
     setCenterTab("batch");
   };
@@ -222,7 +236,9 @@ export default function App() {
     setToolResultUrl(null);
   };
 
-  const addRequest = activeId && batchAddSeq > 0 ? { id: activeId, seq: batchAddSeq } : null;
+  const addRequest = batchAddSeq > 0 && batchAddIds.length
+    ? { ids: batchAddIds, seq: batchAddSeq }
+    : null;
 
   return (
     <div className="app">
@@ -248,7 +264,7 @@ export default function App() {
 
         <main className="workspace">
           <div className="workspace-toolbar">
-            <button className="btn" onClick={() => fileRef.current?.click()}>上传图片</button>
+            <button className="btn btn-primary" onClick={() => openUpload("normal")}>上传图片</button>
             <button className="btn" onClick={addToBatch}>加入批量</button>
             <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>
             {provider === "mock" && (
@@ -281,7 +297,7 @@ export default function App() {
               afterUrl={pickedResultUrl || toolResultUrl}
               activeId={resultId}
               layers={layers}
-              onUpload={() => fileRef.current?.click()}
+              onUpload={() => openUpload("normal")}
               onExample={applyExample}
             />
           </section>
@@ -297,7 +313,7 @@ export default function App() {
                 </div>
                 <div id="batch-panel" hidden={centerTab !== "batch"}>
                   <BatchConsole images={images} onDone={onBatchDone} addRequest={addRequest}
-                                onAddImages={() => fileRef.current?.click()}
+                                onAddImages={() => openUpload("batch")}
                                 onAddCurrent={addToBatch} />
                 </div>
                 <div id="asset-panel" hidden={centerTab !== "assets"}>
@@ -331,6 +347,7 @@ export default function App() {
         type="file"
         accept="image/*"
         hidden
+        aria-label="选择商品图片"
         data-testid="upload-input"
         onChange={(e) => e.target.files && void onUpload(e.target.files[0])}
       />

@@ -9,7 +9,7 @@ const MAX_BATCH = 50;
 interface Props {
   images: UploadedImage[];
   onDone?: () => void;  // 批量完成后通知父组件刷新剩余额度
-  addRequest?: { id: string; seq: number } | null;  // 工具栏「加入批量」请求
+  addRequest?: { ids: string[]; seq: number } | null;  // 工具栏/上传「加入批量」请求
   onAddImages?: () => void;  // 批量面板「添加图片」
   onAddCurrent?: () => void; // 批量面板「当前画布」
 }
@@ -62,13 +62,18 @@ export default function BatchConsole({ images, onDone, addRequest, onAddImages, 
     api.listTools().then(setTools).catch(() => setError("工具清单加载失败"));
   }, []);
 
-  // 工具栏/画布的「加入批量」：seq 变化才追加，避免初次挂载误选。
+  // 工具栏/画布/批量上传的「加入批量」：seq 变化才追加，避免初次挂载误选。
   const addSeq = addRequest?.seq;
-  const addId = addRequest?.id;
+  const addIdsKey = addRequest?.ids.join(",") || "";
   useEffect(() => {
-    if (!addSeq || !addId) return;
-    setSelectedIds((prev) => new Set(prev).add(addId));
-  }, [addSeq, addId]);
+    if (!addSeq || !addIdsKey) return;
+    const ids = addIdsKey.split(",");
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.add(id));
+      return next;
+    });
+  }, [addSeq, addIdsKey]);
 
   const current = useMemo(() => tools.find((t) => t.name === tool) || null, [tools, tool]);
 
