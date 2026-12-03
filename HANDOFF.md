@@ -2,6 +2,13 @@
 
 更新时间：2026-12-03
 
+## 2026-12-03 切真实模型跑通 + 历史 401 根因修复（feature/agent-layer-eval，未 push）
+- 用户质疑"为什么还是 mock，切真实跑一下"：`backend/.env` 原本 `FORCE_MOCK=true` 挡住了已接好的真实 provider（Key 已配）。改为 `FORCE_MOCK=false` + `PREMIUM_PROVIDER=dashscope`（`FLUX_API_KEY=false` 无效，故 premium 也指向 dashscope），重启后端（PID 26536）。
+- 确认生效：`/api/health` 返回 `provider=dashscope`，前端「演示模式」标识消失，`resolve_provider('background_replace')` 返回 dashscope。
+- 真机真实出图：上传测试图 → prompt「把背景换成纯白影棚，保留商品主体原像素」→ DashScope `wanx2.1-imageedit` 异步任务约 50s 完成 → 结果图出现、对比滑杆可用、额度 82→81、历史写入、console/page errors 干净。证据 `docs/evidence/real-dashscope-white-result.png`。**注意**：会产生真实 API 费用；当前 `.env` 保持真实模式，若要回演示模式需改回 `FORCE_MOCK=true` 并重启。
+- 暴露并根治反复出现的 `历史加载失败：401`（此前记为"未复现"的竞态）：根因有两层——① `HistoryPanel` 在 `App` 里无条件挂载，`authReady=false` 时就用空 token 请求 `/api/history`；② bootstrap 用 `/billing/status` 验活，该端点（`routes_billing.py:46-55`）刻意不校验套餐版本 `pv`，旧 token 也会误判为有效。修复：验活改用真正校验 pv 的 `/usage`；`HistoryPanel` 加 `authReady` 守卫。新增 2 条回归（App.test.tsx），真机首屏历史 50 条、错误 null，证据 `docs/evidence/real-boot-no401.png`、`real-token-401-fix.png`。
+- 验证：vitest **53 passed**、tsc/lint/build 绿、pytest **185 passed / 1 skipped**。分支未 push。
+
 ## 2026-12-03 演示模式「说红色出蓝色」修复（feature/agent-layer-eval，未 push）
 - 用户截图反馈：prompt 写「换成红色」，结果背景是蓝色 + 一圈黄白光晕，质疑换背景不准。
 - 两层根因：① `MockProvider` 用 `md5(prompt)` 前 6 位当 RGB，`"换成红色"` 哈希恰好是蓝色，完全没解析颜色语义（演示模式误导用户）；② `fusion.poisson_blend` 对纯色 patch 走 `cv2.seamlessClone`，纯色区梯度为零会被边界原图色整块拉回，产生光晕/残块。

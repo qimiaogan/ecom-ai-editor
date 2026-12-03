@@ -49,7 +49,9 @@ export default function App() {
     const bootstrap = async () => {
       if (localStorage.getItem("token")) {
         try {
-          await api.fetchMyPlan();  // 套餐变更的旧 token 仍可读状态，失效 token 会 401
+          // 必须用真正校验套餐版本的端点验活：/billing/status 特例允许旧 token，
+          // 拿它验活会让旧 token 混入子面板，随后 /history 等返回 401。
+          await api.fetchUsage();
           if (!cancelled) setAuthReady(true);
           return;
         } catch (e) {
@@ -337,7 +339,7 @@ export default function App() {
                         docVersion={layerDocVersion} />
           </div>
           <div id="history-panel" hidden={rightTab !== "history"}>
-            <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />
+            {authReady && <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />}
           </div>
         </aside>
       </div>

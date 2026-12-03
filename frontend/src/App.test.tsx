@@ -88,6 +88,24 @@ beforeEach(() => {
 });
 
 describe("App 首屏鉴权顺序（401 回归）", () => {
+  it("登录完成前不挂载历史面板（避免空 token 请求 401）", async () => {
+    let resolveLogin!: () => void;
+    login.mockReturnValue(
+      new Promise((resolve) => {
+        resolveLogin = () => resolve({ access_token: "token-hist", token_type: "bearer" });
+      })
+    );
+    const listHistorySpy = listHistory as unknown as ReturnType<typeof vi.fn>;
+
+    render(<App />);
+    await waitFor(() => expect(login).toHaveBeenCalled());
+    expect(document.getElementById("history-panel")?.textContent).toBe("");
+    expect(listHistorySpy).not.toHaveBeenCalled();
+
+    await act(async () => { resolveLogin(); });
+    await waitFor(() => expect(listHistorySpy).toHaveBeenCalled());
+  });
+
   it("登录完成前不调用工具清单，登录后再加载", async () => {
     let resolveLogin!: () => void;
     login.mockReturnValue(
@@ -192,15 +210,33 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
   it("本地 token 失效时清理并重新登录，不让工具清单拿到 401", async () => {
     localStorage.setItem("token", "invalid-token");
     login.mockResolvedValue({ access_token: "fresh-token", token_type: "bearer" });
-    (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>)
+    (api.fetchUsage as unknown as ReturnType<typeof vi.fn>)
       .mockRejectedValueOnce(new Error('401 {"detail":"invalid or missing token"}'))
-      .mockResolvedValue({ plan: "free", version: 0 });
+      .mockResolvedValue({ plan: "free", limit: 100, used: 0, remaining: 100 });
 
     render(<App />);
     await waitFor(() => expect(api.clearToken).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
     await waitFor(() => expect(screen.getByTestId("batch-done")).toBeTruthy());
     expect(screen.queryByText(/工具清单加载失败/)).toBeNull();
+  });
+
+  it("套餐变更后的旧 token 也能验活识破（/billing/status 不校验 pv）", async () => {
+    localStorage.setItem("token", "stale-plan-token");
+    login.mockResolvedValue({ access_token: "fresh-token", token_type: "bearer" });
+    // /billing/status 特例允许旧 token：它成功返回，不能作为"token 有效"的依据
+    (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValue({ plan: "pro", version: 5 });
+    // 真正校验 pv 的 /usage 返回 401：必须清 token 并重新登录
+    (api.fetchUsage as unknown as ReturnType<typeof vi.fn>)
+      .mockRejectedValueOnce(new Error('401 {"detail":"token 已因套餐变更作废，请重新登录"}'))
+      .mockResolvedValue({ plan: "free", limit: 100, used: 0, remaining: 100 });
+
+    render(<App />);
+    await waitFor(() => expect(api.clearToken).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
+    await waitFor(() => expect(screen.getByTestId("batch-done")).toBeTruthy());
+    expect(screen.queryByText(/历史加载失败/)).toBeNull();
   });
 });
 
