@@ -2,6 +2,13 @@
 
 更新时间：2026-12-03
 
+## 2026-12-03 背景素材可见性改进（feature/agent-layer-eval，未 push）
+- 用户问"更换背景素材怎么办、都看不到素材是啥"。真机确认素材链路正常（640×640 原图、blob 缩略图），问题是呈现：缩略图仅 66×54、名称截断成 `browser-che...`，且工具控制台选中后只显示 asset_id 字符串。
+- 修复（TDD 先红后绿）：`ToolConsole` 新增 `.tc-asset-preview`——选中素材后显示 88×66 大图预览 + 完整文件名 + `宽×高 · 不调模型，直接融合` 说明，替代原来的一串 ID；`AssetLibrary` 缩略图 78×54 → 112×84（图片 98×84）、文件名两行完整显示、hover 高亮；下方面板 244px → 268px 容纳放大后的素材卡。新增 1 条回归测试，修复前 failed → 修复后绿。
+- 真机验证：素材缩略图 98×84、文件名完整、选中后工具面板预览 blob 大图可见；上传商品图 → 选素材 → 执行换背景成功（结果图出现、无错误、额度 81→80）。证据 `docs/evidence/asset-check-{before,after}.png`、`asset-preview-selected.png`、`asset-mode-result.png`。
+- 操作路径（给用户）：中栏下方「背景素材库」→「上传素材」→ 点素材卡选中 → 左侧工具面板看到预览 → 执行（素材模式不调模型，Poisson 融合）。
+- 验证：vitest **54 passed**、tsc/lint/build 绿、pytest **185 passed / 1 skipped**。分支未 push；当前 `.env` 为真实 DashScope 模式。
+
 ## 2026-12-03 切真实模型跑通 + 历史 401 根因修复（feature/agent-layer-eval，未 push）
 - 用户质疑"为什么还是 mock，切真实跑一下"：`backend/.env` 原本 `FORCE_MOCK=true` 挡住了已接好的真实 provider（Key 已配）。改为 `FORCE_MOCK=false` + `PREMIUM_PROVIDER=dashscope`（`FLUX_API_KEY=false` 无效，故 premium 也指向 dashscope），重启后端（PID 26536）。
 - 确认生效：`/api/health` 返回 `provider=dashscope`，前端「演示模式」标识消失，`resolve_provider('background_replace')` 返回 dashscope。

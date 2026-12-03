@@ -141,9 +141,9 @@ describe("ToolConsole 素材删除回归（E2E）", () => {
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(BACKGROUND.label) }));
     await waitFor(() => expect(document.querySelector(".tc-asset-name")?.textContent).toContain("a.png"));
     fireEvent.click(document.querySelector(".tc-asset") as HTMLElement);
-    await waitFor(() => expect(screen.getByText(/已选素材/)).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(".tc-asset-preview")).toBeTruthy());
     fireEvent.click(document.querySelector(".tc-asset-del") as HTMLElement);
-    await waitFor(() => expect(screen.queryByText(/已选素材/)).toBeNull());
+    await waitFor(() => expect(document.querySelector(".tc-asset-preview")).toBeNull());
     fireEvent.change(screen.getByLabelText(/新背景描述/), { target: { value: "白底" } });
     // 非默认融合参数强制走标准 POST 路径，才能断言 payload 里没有已删除素材 id
     fireEvent.change(screen.getByLabelText(/光照/), { target: { value: "0.8" } });
@@ -213,6 +213,28 @@ describe("ToolConsole 设计稿联动", () => {
     );
     await waitFor(() => expect((screen.getByLabelText(/新背景描述/) as HTMLInputElement).value)
       .toBe("把背景换成纯白影棚"));
+  });
+
+  it("选中素材后显示大图预览与文件名，不再只显示一串 ID", async () => {
+    listTools.mockResolvedValue([BACKGROUND]);
+    listBgAssets.mockResolvedValue([
+      { asset_id: "asset-1", url: "/u1", width: 800, height: 600, filename: "studio-bg.png", content_type: "image/png" },
+    ]);
+    fetchAssetUrl.mockResolvedValue("blob:preview");
+    render(
+      <ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}} selectedAssetId="asset-1" />
+    );
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(BACKGROUND.label) }));
+
+    const preview = await waitFor(() => {
+      const el = document.querySelector(".tc-asset-preview");
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(preview.querySelector("img")?.getAttribute("src")).toBe("blob:preview");
+    expect(preview.textContent).toContain("studio-bg.png");
+    expect(preview.textContent).toContain("800×600");
+    expect(screen.queryByText(/asset-1/)).toBeNull();
   });
 
   it("素材库选中的 id 写入执行参数", async () => {

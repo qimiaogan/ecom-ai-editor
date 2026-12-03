@@ -311,9 +311,18 @@ export default function ToolConsole({
                 ))}
               </div>
               {assets.length === 0 && <div className="tc-hint">暂无素材，可上传 PNG/JPG/WEBP（≤10MB）</div>}
-              {Boolean(params.bg_asset_id) && (
-                <div className="tc-hint">已选素材：{String(params.bg_asset_id)}（留空则用 prompt 生成）</div>
-              )}
+              {Boolean(params.bg_asset_id) && (() => {
+                const chosen = assets.find((a) => a.asset_id === params.bg_asset_id);
+                return (
+                  <div className="tc-asset-preview" data-testid="asset-preview">
+                    <img src={assetUrls[String(params.bg_asset_id)]} alt={chosen?.filename || "已选背景素材"} />
+                    <div className="tc-asset-preview-info">
+                      <strong>{chosen?.filename || String(params.bg_asset_id)}</strong>
+                      <span>{chosen ? `${chosen.width}×${chosen.height}` : "背景素材"} · 不调模型，直接融合</span>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 

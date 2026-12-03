@@ -33,6 +33,7 @@
 | 2026-12-03 | 上传后无大图修复 + 逐功能真机走通 | pytest **179 passed / 1 skipped**、vitest **51 passed**、tsc/lint/build 绿；BeforeAfterSlider 4 条回归；8 工具/批量/素材/历史/图层/对比滑杆/导出全通，三断点无溢出、console errors 0 | `docs/evidence/detail-01..12-*.png`、`HANDOFF.md` 顶部 |
 | 2026-12-03 | 演示模式颜色语义 + Poisson 纯色丢色修复 | pytest **185 passed / 1 skipped**（颜色回归 6 条）；真机「换成红色」出红底、白底场景正确 | `docs/evidence/color-fix-red-result.png`、`color-fix-white-result.png`、`HANDOFF.md` 顶部 |
 | 2026-12-03 | 切真实 DashScope + 历史 401 根因修复 | pytest **185 passed / 1 skipped**、vitest **53 passed**、lint/build 绿；真实模型白底换背景出图成功（~50s），首屏历史 50 条无 401 | `docs/evidence/real-dashscope-white-result.png`、`real-boot-no401.png`、`HANDOFF.md` 顶部 |
+| 2026-12-03 | 背景素材可见性改进 | vitest **54 passed**、lint/build 绿；素材卡 98×84、选中即见大图预览、素材模式换背景真机成功 | `docs/evidence/asset-preview-selected.png`、`asset-mode-result.png`、`HANDOFF.md` 顶部 |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 
