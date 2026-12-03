@@ -2,6 +2,13 @@
 
 更新时间：2026-12-03
 
+## 2026-12-03 演示模式「说红色出蓝色」修复（feature/agent-layer-eval，未 push）
+- 用户截图反馈：prompt 写「换成红色」，结果背景是蓝色 + 一圈黄白光晕，质疑换背景不准。
+- 两层根因：① `MockProvider` 用 `md5(prompt)` 前 6 位当 RGB，`"换成红色"` 哈希恰好是蓝色，完全没解析颜色语义（演示模式误导用户）；② `fusion.poisson_blend` 对纯色 patch 走 `cv2.seamlessClone`，纯色区梯度为零会被边界原图色整块拉回，产生光晕/残块。
+- 修复（TDD 先红后绿）：新增 `tests/test_mock_color_intent.py` 6 条回归（中英文颜色词/变体、哈希回退、融合后颜色保留、主体像素不变），修复前 4 failed → 修复后 6 passed。实现 `mock.py:_resolve_color()` 颜色词优先级匹配（白/红/蓝/绿/黄/黑/灰/紫/粉/橙），无颜色词才哈希；`fusion.poisson_blend()` 对 mask 内纯色短路直接贴回 + 羽化过渡，有纹理的真实模型输出照常走 Poisson。
+- 真机复测：后端重启后上传图片执行「换成红色」→ 红底结果、无报错、进度完成；再执行白底 prompt → 白底结果；console/page errors 干净。证据 `docs/evidence/color-fix-red-result.png`、`color-fix-white-result.png`。
+- 验证：pytest **185 passed / 1 skipped**。分支未 push，provider 仍为 mock（真实模型未参与）。
+
 ## 2026-12-03 上传后无大图修复 + 逐功能真机走通（feature/agent-layer-eval，未 push）
 - 用户截图反馈：顶栏显示“1 张图片”、缩略图有图，中间画布却是空状态「先上传一张商品图，再选工具」，质疑此前视觉验证没走通功能。
 - 根因：`BeforeAfterSlider` 判空用 `!beforeUrl || !afterUrl`——已上传原图但无结果时把原图一起藏掉；文生图只有结果无原图时同样错误显示空状态。

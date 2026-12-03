@@ -35,6 +35,20 @@ def poisson_blend(
     ys, xs = np.where(arr >= 128)
     if len(xs) == 0:
         return b
+
+    # 纯色 patch 短路：seamlessClone 解泊松方程时纯色区梯度为零，会被边界
+    # （原图色）整块拉回，导致「换成红色」反而丢色。纯色背景直接贴回，边缘
+    # 仍由 feather 提供过渡；真实模型输出有纹理，照常走 Poisson。
+    p_arr = np.asarray(p)
+    region_pixels = p_arr[arr >= 128]
+    if len(region_pixels) and np.all(region_pixels == region_pixels[0]):
+        out = np.asarray(b).copy()
+        out[arr >= 128] = region_pixels[0]
+        # 羽化过渡：用 soft alpha 再混一圈，避免硬边
+        soft = np.clip(arr.astype(np.float32) / 255.0, 0, 1)[..., None]
+        out = np.asarray(b).astype(np.float32) * (1 - soft) + out.astype(np.float32) * soft
+        return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
+
     center = (int(xs.mean()), int(ys.mean()))
 
     try:
