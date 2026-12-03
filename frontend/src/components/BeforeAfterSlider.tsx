@@ -21,7 +21,9 @@ export default function BeforeAfterSlider({
   const [pos, setPos] = useState(50);
   const active = layers.find((l) => l.id === activeId);
   const hidden = active?.visible === false;
-  if (!beforeUrl || !afterUrl) return (
+  const hasBefore = Boolean(beforeUrl);
+  const hasAfter = Boolean(afterUrl);
+  if (!hasBefore && !hasAfter) return (
     <div className="canvas-empty">
       <div className="canvas-empty-icon" aria-hidden="true">▣</div>
       <div className="canvas-empty-title">先上传一张商品图，再选工具</div>
@@ -35,20 +37,25 @@ export default function BeforeAfterSlider({
       </div>
     </div>
   );
+  const compare = hasBefore && hasAfter;
   return (
     <div className="canvas-compare">
-      {!hidden && (
-        <img data-testid="canvas-after" src={afterUrl} className="canvas-img"
+      {hasAfter && !hidden && (
+        <img data-testid="canvas-after" src={afterUrl as string} className="canvas-img"
              style={{ opacity: (active?.opacity ?? 100) / 100 }} alt="after" />
       )}
-      <div className="canvas-before-clip" style={{ width: `${pos}%` }}>
-        <img src={beforeUrl} className="canvas-img" alt="before" />
-      </div>
-      <input
-        type="range" min={0} max={100} value={pos}
-        onChange={(e) => setPos(Number(e.target.value))}
-        className="canvas-range" aria-label="修前修后对比"
-      />
+      {hasBefore && (
+        <div className="canvas-before-clip" style={{ width: compare ? `${pos}%` : "100%" }}>
+          <img data-testid="canvas-before" src={beforeUrl as string} className="canvas-img" alt="before" />
+        </div>
+      )}
+      {compare && (
+        <input
+          type="range" min={0} max={100} value={pos}
+          onChange={(e) => setPos(Number(e.target.value))}
+          className="canvas-range" aria-label="修前修后对比"
+        />
+      )}
     </div>
   );
 }

@@ -30,6 +30,7 @@
 | 2026-12-01 | 滚动后工具不可见可用性修复 | pytest **179 passed / 1 skipped**、vitest **36 passed**、tsc/build 绿；真机滚动复测导航可达 | `docs/evidence/browser-usability-fix.png`、`HANDOFF.md` 顶部 |
 | 2026-12-01 | 按用户设计稿重做工作台 | vitest **45 passed**、tsc/lint/build 绿；1440/768/375 真机无溢出、交互全通 | `docs/evidence/design-1440.png`、`HANDOFF.md` 顶部 |
 | 2026-12-01 | 三栏工作台视觉精细化 | pytest **179 passed / 1 skipped**、vitest **47 passed**、tsc/lint/build 绿；1440/768/375 真机点击与截图通过 | `docs/evidence/polish-1440.png`、`HANDOFF.md` 顶部 |
+| 2026-12-03 | 上传后无大图修复 + 逐功能真机走通 | pytest **179 passed / 1 skipped**、vitest **51 passed**、tsc/lint/build 绿；BeforeAfterSlider 4 条回归；8 工具/批量/素材/历史/图层/对比滑杆/导出全通，三断点无溢出、console errors 0 | `docs/evidence/detail-01..12-*.png`、`HANDOFF.md` 顶部 |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 

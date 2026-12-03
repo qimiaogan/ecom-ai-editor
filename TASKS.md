@@ -1,5 +1,8 @@
 # TASKS
 
+## 已完成（2026-12-03 用户截图反馈：上传后没有大图 / 逐功能真机走通）
+- [x] **17 修复画布仅结果才显示、逐功能实机验证**：`BeforeAfterSlider` 的 `!beforeUrl || !afterUrl` 在已上传但无结果时把原图一起藏掉（用户截图：1 张图片+缩略图有图，中间却是空状态）；文生图无原图场景同理。先加 4 条回归测试（上传后原图可见、仅结果可见、空状态仍引导、双图保留滑杆），修复前 2 failed → 修复后全绿；真机把 8 工具 / 上传 / SSE / 对比滑杆 / 批量 ZIP / 素材 / 历史 / 图层 / 撤销重做逐个走通，1440/768/375 实测无溢出、console/errors 0，证据 `docs/evidence/detail-01..12-*.png`。pytest 179 passed / 1 skipped，vitest 51 passed，lint/build 绿；分支未 push、provider 仍 mock。
+
 ## 进行中（七层流水线）
 - [x] **08 服务端权威图层文档**：`LayerDocument` + revision + history_seq + 快照撤销重做；`layer_id × mask` 交集与过期 revision 失效；前端 LayerPanel 从服务端读写（先写回归测试）
 - [x] **09 AI 局部替换 + 像素评测**：`replace_region`（prompt + mask 换材质/换物体），`app/eval` cases.json + alpha_iou/mae/psnr/size 指标接 CI

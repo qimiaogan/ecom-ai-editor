@@ -23,3 +23,30 @@ describe("BeforeAfterSlider 图层联动", () => {
     expect(screen.queryByTestId("canvas-after")).toBeNull();
   });
 });
+
+describe("BeforeAfterSlider 单图展示（用户截图回归）", () => {
+  it("@b3 已上传原图但还未出结果时展示原图大图，不再显示空状态", () => {
+    render(<BeforeAfterSlider beforeUrl="/before.png" afterUrl={null} />);
+    expect(screen.queryByText("先上传一张商品图，再选工具")).toBeNull();
+    const before = screen.getByTestId("canvas-before") as HTMLImageElement;
+    expect(before.getAttribute("src")).toBe("/before.png");
+    expect(screen.queryByTestId("canvas-after")).toBeNull();
+  });
+
+  it("@b4 文生图只有结果没有原图时展示结果大图", () => {
+    render(<BeforeAfterSlider beforeUrl={null} afterUrl="/after.png" />);
+    expect(screen.queryByText("先上传一张商品图，再选工具")).toBeNull();
+    const after = screen.getByTestId("canvas-after") as HTMLImageElement;
+    expect(after.getAttribute("src")).toBe("/after.png");
+  });
+
+  it("@b5 两者都无才显示空状态引导", () => {
+    render(<BeforeAfterSlider beforeUrl={null} afterUrl={null} />);
+    expect(screen.getByText("先上传一张商品图，再选工具")).toBeTruthy();
+  });
+
+  it("@b6 两者都有时保留对比滑杆", () => {
+    render(<BeforeAfterSlider beforeUrl="/before.png" afterUrl="/after.png" />);
+    expect(screen.getByLabelText("修前修后对比")).toBeTruthy();
+  });
+});
