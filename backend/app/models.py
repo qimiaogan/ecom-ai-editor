@@ -28,6 +28,16 @@ class EditTask(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class User(Base):
+    """注册用户（用户名唯一；密码仅存 bcrypt hash，绝不存明文）。"""
+
+    __tablename__ = "users"
+
+    username = Column(String(64), primary_key=True)
+    password_hash = Column(String(255), nullable=False)
+    created_at = Column(Float, nullable=False)
+
+
 class ResourceOwner(Base):
     """资源归属：store.owner_of 的持久源（IDOR 校验基础）。"""
 

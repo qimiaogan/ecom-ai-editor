@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     app_env: str = "dev"
     secret_key: str = "change-me-in-prod"
     access_token_expire_minutes: int = 1440
+    # 注册开关：默认关闭（fail-closed）；dev 测试/试用需显式 ALLOW_REGISTRATION=true
+    allow_registration: bool = False
+    registration_rate_limit: int = 5  # 每个 IP 每分钟注册次数（白名单端点滥用防护）
 
     default_provider: str = "mock"
     force_mock: bool = True  # CI / 无 GPU 机器强制走 mock

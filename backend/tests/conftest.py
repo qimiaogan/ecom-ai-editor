@@ -12,6 +12,8 @@ from pathlib import Path
 _TEST_DB_DIR = Path(tempfile.mkdtemp(prefix="retouch_pytest_"))
 
 os.environ["FORCE_MOCK"] = "true"
+os.environ["ALLOW_REGISTRATION"] = "true"  # 注册默认关闭；测试显式开启
+os.environ["REGISTRATION_RATE_LIMIT"] = "1000"  # 全量测试不受限流干扰；专项用例单独 monkeypatch
 # 强制覆盖（不用 setdefault）：外部 shell 里残留的 DATABASE_URL 不得污染测试
 os.environ["DATABASE_URL"] = f"sqlite:///{(_TEST_DB_DIR / 'test_ecom.db').as_posix()}"
 

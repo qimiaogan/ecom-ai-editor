@@ -36,6 +36,17 @@ export async function login(user: string, pwd: string) {
   return data;
 }
 
+/** 多用户注册：返回 JWT 并写入本地 token（白名单端点）。 */
+export async function register(user: string, pwd: string) {
+  const data = await req<{ username: string; access_token: string; token_type: string }>("/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: user, password: pwd }),
+  });
+  setToken(data.access_token);
+  return data;
+}
+
 export async function uploadImage(file: File) {
   const fd = new FormData();
   fd.append("file", file);

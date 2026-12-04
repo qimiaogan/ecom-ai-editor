@@ -8,7 +8,7 @@ import * as api from "../api/client";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof api>();
-  return { ...actual, login: vi.fn(), uploadImage: vi.fn() };
+  return { ...actual, login: vi.fn(), register: vi.fn(), uploadImage: vi.fn() };
 });
 
 describe("多页面产品结构", () => {
@@ -36,6 +36,31 @@ describe("多页面产品结构", () => {
     expect((screen.getByTestId("auth-user") as HTMLInputElement).value).toBe("demo");
     fireEvent.click(screen.getByTestId("auth-submit"));
     await waitFor(() => expect(api.login).toHaveBeenCalledWith("demo", "demo1234"));
+  });
+
+  it("@p3b 注册模式调用 register 并写入 token", async () => {
+    (api.register as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      username: "owner", access_token: "t", token_type: "bearer",
+    });
+    render(<MemoryRouter initialEntries={["/auth"]}>
+      <Routes><Route path="/auth" element={<AuthPage />} /><Route path="/" element={<div>工作台</div>} /></Routes>
+    </MemoryRouter>);
+    fireEvent.click(screen.getByTestId("auth-mode"));
+    fireEvent.change(screen.getByTestId("auth-user"), { target: { value: "owner" } });
+    fireEvent.change(screen.getByTestId("auth-pwd"), { target: { value: "StrongPass123!" } });
+    fireEvent.click(screen.getByTestId("auth-submit"));
+    await waitFor(() => expect(api.register).toHaveBeenCalledWith("owner", "StrongPass123!"));
+  });
+
+  it("@p3c 注册失败仅展示固定文案，不回显服务端原文", async () => {
+    (api.register as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("409 internal path /secret"));
+    render(<MemoryRouter initialEntries={["/auth"]}>
+      <Routes><Route path="/auth" element={<AuthPage />} /><Route path="/" element={<div>工作台</div>} /></Routes>
+    </MemoryRouter>);
+    fireEvent.click(screen.getByTestId("auth-mode"));
+    fireEvent.click(screen.getByTestId("auth-submit"));
+    await waitFor(() => expect(screen.getByTestId("auth-error").textContent).toContain("用户名已存在"));
+    expect(screen.getByTestId("auth-error").textContent).not.toContain("/secret");
   });
 
   it("@p4 创作页比例/数量切换与上传入口", () => {

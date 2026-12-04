@@ -8,7 +8,7 @@ from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
-from app.core import store
+from app.core import db, store
 from app.core.config import get_settings
 
 _settings = get_settings()
@@ -19,12 +19,52 @@ _oauth2 = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 _DEMO_USERS: dict[str, str] = {"demo": _pwd.hash("demo1234")}
 
 
+def validate_password(raw: str) -> str:
+    """bcrypt 只取前 72 字节：显式拒绝超长口令，避免静默截断。"""
+    if len(raw.encode("utf-8")) > 72:
+        raise ValueError("密码不得超过 72 字节")
+    return raw
+
+
 def hash_password(raw: str) -> str:
-    return _pwd.hash(raw)
+    return _pwd.hash(validate_password(raw))
 
 
 def verify_password(raw: str, hashed: str) -> bool:
     return _pwd.verify(raw, hashed)
+
+
+class UserExists(ValueError):
+    """用户名已被占用（注册端点映射 409）。"""
+
+
+def register_user(username: str, password: str) -> str:
+    """创建注册用户：只落 bcrypt hash，用户名唯一由 DB 主键保证。"""
+    import time
+
+    from app.models import User
+
+    reserved = {"demo", *(u.casefold() for u in get_settings().admin_set)}
+    if username.casefold() in reserved:
+        raise UserExists("用户名已被保留")
+    with db.session_scope() as s:
+        if s.query(User).filter(User.username == username).first():
+            raise UserExists("用户名已存在")
+        s.add(User(username=username, password_hash=hash_password(password),
+                   created_at=time.time()))
+    return username
+
+
+def _registered_hash(username: str) -> str | None:
+    """查注册用户密码 hash；DB 不可用时返回 None（登录拒绝，不静默放行）。"""
+    try:
+        from app.models import User
+
+        with db.session_scope() as s:
+            row = s.query(User).filter(User.username == username).first()
+            return row.password_hash if row else None
+    except Exception:
+        return None
 
 
 def create_access_token(sub: str, plan: str | None = None, pv: int | None = None) -> str:
@@ -92,7 +132,11 @@ def authenticate(username: str, password: str) -> str | None:
         if admin_hash and verify_password(password, admin_hash):
             return username
         return None
-    hashed = _DEMO_USERS.get(username)
-    if hashed and verify_password(password, hashed):
+    try:
+        raw = validate_password(password)
+    except ValueError:
+        return None
+    hashed = _DEMO_USERS.get(username) or _registered_hash(username)
+    if hashed and verify_password(raw, hashed):
         return username
     return None
