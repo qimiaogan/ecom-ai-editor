@@ -54,3 +54,11 @@ class MockProvider(BaseProvider):
         # 用 prompt 派生稳定底色 + 尺寸，模拟文生图结果（确定性、可验证）
         img = Image.new("RGB", (req.width, req.height), _resolve_color(req.prompt))
         return GenerateResult(image=img, provider=self.name, seed=req.seed)
+
+    def upscale(self, image: Image.Image, scale: float, prompt: str = "") -> Image.Image:
+        """离线档：Lanczos + 轻锐化（不调模型，明确标注 provider=mock）。"""
+        size = (max(1, int(image.width * scale)), max(1, int(image.height * scale)))
+        out = image.convert("RGB").resize(size, Image.Resampling.LANCZOS)
+        return out.filter(__import__("PIL.ImageFilter", fromlist=["UnsharpMask"]).UnsharpMask(
+            radius=1.2, percent=100, threshold=3,
+        ))

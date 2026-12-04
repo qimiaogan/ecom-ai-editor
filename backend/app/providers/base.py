@@ -72,3 +72,18 @@ class BaseProvider(ABC):
     def generate(self, req: GenerateRequest) -> GenerateResult:
         """文生图：默认不支持，真实 provider 需各自实现（绝不静默降级）。"""
         raise ProviderError(f"provider {self.name} 不支持文生图")
+
+    def upscale(self, image: Image.Image, scale: float, prompt: str = "") -> Image.Image:
+        """超分：用全图 mask 调 fill 让模型在目标尺寸上重绘细节（真实 provider 覆盖）。
+
+        默认实现即真模型路径——先在目标尺寸画布上生成，再由 fill 补细节；
+        MockProvider 覆写为本地 Lanczos，保证离线可跑（不静默冒充真模型）。
+        """
+        size = (max(1, int(image.width * scale)), max(1, int(image.height * scale)))
+        resampled = image.convert("RGB").resize(size, Image.Resampling.LANCZOS)
+        filled = self.fill(FillRequest(
+            image=resampled,
+            mask=Image.new("L", size, 255),
+            prompt=prompt or "提高图片清晰度与细节，保留商品原色与构图",
+        ))
+        return filled.image

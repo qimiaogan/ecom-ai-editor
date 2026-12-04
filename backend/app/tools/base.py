@@ -27,6 +27,8 @@ class ToolParam:
 class ToolResult:
     image: Image.Image
     meta: dict[str, Any] = field(default_factory=dict)
+    # 多输出工具（如 layer_split 的主体层/背景层）：键 → 附加图，路由层持久化并回传 id。
+    assets: dict[str, Image.Image] = field(default_factory=dict)
 
 
 @dataclass

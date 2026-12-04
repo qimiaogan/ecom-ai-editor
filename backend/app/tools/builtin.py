@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 from app.edits import fusion, mask as mask_ops, pixels, segment
 from app.edits.fusion import deai
@@ -449,6 +449,135 @@ def _upscale(img: Image.Image, p: dict) -> ToolResult:
     return ToolResult(out, {"upscale": scale, "size": list(size)})
 
 
+# ───────────────────── 30 outpaint（扩图） ─────────────────────
+_OUTPAINT_DIRECTIONS = {"left", "right", "top", "bottom", "all"}
+
+
+def _outpaint(img: Image.Image, p: dict) -> ToolResult:
+    """在原图外扩展画布，扩展区交给 provider 按 prompt 重绘；原像素严格保留。"""
+    direction = str(p.get("direction", "all")).lower()
+    if direction not in _OUTPAINT_DIRECTIONS:
+        raise ValueError(f"direction 必须是 {sorted(_OUTPAINT_DIRECTIONS)} 之一")
+    try:
+        ratio = float(p.get("ratio", 0.25) or 0)
+    except (TypeError, ValueError) as e:
+        raise ValueError("ratio 必须是 0~2 的数值") from e
+    if ratio <= 0 or ratio > 2:
+        raise ValueError("ratio 必须大于 0 且不超过 2")
+
+    w, h = img.size
+    dw, dh = int(w * ratio), int(h * ratio)
+    left = dw if direction in ("left", "all") else 0
+    right = dw if direction in ("right", "all") else 0
+    top = dh if direction in ("top", "all") else 0
+    bottom = dh if direction in ("bottom", "all") else 0
+    if left + right + top + bottom == 0:
+        raise ValueError("direction 参数未产生扩展区域")
+    size = (w + left + right, h + top + bottom)
+
+    canvas = Image.new("RGB", size, (255, 255, 255))
+    canvas.paste(pixels.to_rgb(img), (left, top))
+    m = Image.new("L", size, 0)
+    ImageDraw.Draw(m).rectangle((0, 0, size[0] - 1, size[1] - 1), fill=255)
+    ImageDraw.Draw(m).rectangle((left, top, left + w - 1, top + h - 1), fill=0)
+
+    provider = resolve_provider("outpaint", p.get("provider"))
+    filled = provider.fill(FillRequest(
+        image=canvas, mask=m,
+        prompt=p.get("prompt") or "延续原图光线与纹理，扩展商品背景",
+        seed=p.get("seed"),
+    ))
+    out = pixels.composite_over(canvas, filled.image, m)
+    # 主体区严格来自原图（真模型可能在 mask 边界渗出，做一道硬约束）
+    out.paste(pixels.to_rgb(img), (left, top))
+    return ToolResult(out, {
+        "provider": filled.provider, "direction": direction, "ratio": ratio,
+        "size": list(size), "original_offset": [left, top],
+    })
+
+
+# ───────────────────── 31 upscale premium（真模型超分） ─────────────────────
+def _upscale_pro(img: Image.Image, p: dict) -> ToolResult:
+    """premium 档：走 provider.upscale（真模型重绘细节）；mock 档显式标记本地近似。"""
+    try:
+        scale = float(p.get("scale", 2) or 2)
+    except (TypeError, ValueError) as e:
+        raise ValueError("scale 必须是数值") from e
+    scale = max(1.0, min(4.0, scale))
+    provider = resolve_provider("upscale_pro", p.get("provider"))
+    out = provider.upscale(img, scale, p.get("prompt") or "")
+    return ToolResult(out, {"provider": provider.name, "upscale": scale,
+                            "size": list(out.size)})
+
+
+# ───────────────────── 32 layer_split（拆层） ─────────────────────
+def _layer_split(img: Image.Image, p: dict) -> ToolResult:
+    """输出主体层（透明底 RGBA）与背景层（inpaint 重建），供图层文档写回。"""
+    fg_mask = mask_ops.normalize(segment.auto_background_mask(img))
+    subject_alpha = Image.fromarray(
+        255 - np.asarray(fg_mask), "L"
+    )  # 背景选区 255 → 主体 255
+    subject_alpha = mask_ops.dilate(subject_alpha, int(p.get("expand", 1)))
+    subject_alpha = mask_ops.feather(subject_alpha, int(p.get("feather", 1)))
+    rgba = pixels.to_rgb(img).convert("RGBA")
+    rgba.putalpha(subject_alpha)
+
+    # 背景重建：只重绘「原主体所在区域」，原背景像素必须严格保留。
+    subject_mask = Image.fromarray(255 - np.asarray(fg_mask), "L")
+    provider = resolve_provider("layer_split", p.get("provider"))
+    filled = provider.fill(FillRequest(
+        image=img.convert("RGB"), mask=mask_ops.normalize(subject_mask),
+        prompt=p.get("prompt") or "移除主体后补全背景，保持原背景色调与纹理",
+        seed=p.get("seed"),
+    ))
+    background = pixels.composite_over(img, filled.image, subject_mask)
+    return ToolResult(
+        pixels.to_rgb(img).copy(),
+        {"provider": filled.provider, "coverage": mask_ops.coverage(subject_alpha),
+         "layers": ["subject", "background"]},
+        assets={"subject": rgba, "background": background},
+    )
+
+
+# ───────────────────── 33 brush（独立笔刷） ─────────────────────
+def _rasterize_polylines(size: tuple[int, int], strokes: list) -> Image.Image:
+    """strokes = [[[x,y], [x,y], ...], ...]：连续折线 + 端点圆帽，避免只画散点。"""
+    m = Image.new("L", size, 0)
+    d = ImageDraw.Draw(m)
+    for path in strokes:
+        pts = [(int(x), int(y)) for x, y in path]
+        if not pts:
+            continue
+        radius = 3
+        if len(pts) >= 2:
+            d.line(pts, fill=255, width=2 * radius + 1, joint="curve")
+        for x, y in pts:
+            d.ellipse((x - radius, y - radius, x + radius, y + radius), fill=255)
+    return m
+
+
+def _brush(img: Image.Image, p: dict) -> ToolResult:
+    """独立笔刷：按颜色绘制或擦除（RGBA alpha=0），支持连续笔画。"""
+    color = p.get("color") or "#FFFFFF"
+    rgb = _parse_hex_color(color)  # 非法颜色显式报错（@b）
+    strokes = p.get("strokes") or []
+    if not isinstance(strokes, (list, tuple)) or not strokes:
+        raise ValueError("strokes 必须提供至少一条笔画")
+    m = _rasterize_polylines(img.size, strokes)
+    erase = bool(p.get("erase", False))
+    base = pixels.to_rgb(img).convert("RGBA")
+    if erase:
+        alpha = np.where(np.asarray(m) >= 128, 0, 255).astype(np.uint8)
+        base.putalpha(Image.fromarray(alpha, "L"))
+        out = base
+    else:
+        flat = Image.new("RGBA", img.size, rgb + (255,))
+        out = Image.composite(flat, base, m)
+        out = out.convert("RGB")
+    return ToolResult(out, {"color": color.upper(), "erase": erase,
+                            "strokes": len(strokes)})
+
+
 for _name, _label, _handler in (
     ("flip_horizontal", "水平翻转", _flip_horizontal),
     ("flip_vertical", "垂直翻转", _flip_vertical),
@@ -470,6 +599,70 @@ for _name, _label, _handler in (
         handler=_handler, category="retouch", queued=False, params=_params,
     ))
 
+
+register(ToolSpec(
+    name="outpaint",
+    label="扩图 / 延展画布",
+    description="按方向与比例扩展画布，扩展区由模型按 prompt 重绘，原图像素严格保留。",
+    handler=_outpaint,
+    category="retouch",
+    queued=True,
+    cost_tier="premium",
+    params=[
+        ToolParam("direction", type="enum", default="all",
+                  options=["all", "left", "right", "top", "bottom"], description="扩展方向"),
+        ToolParam("ratio", type="float", default=0.25, description="扩展比例 0~2（相对原边长）"),
+        ToolParam("prompt", description="扩展区背景描述"),
+        ToolParam("provider", description="模型 provider（默认取配置）"),
+        ToolParam("seed", type="int", description="随机种子"),
+    ],
+))
+
+register(ToolSpec(
+    name="upscale_pro",
+    label="AI 超分（真模型）",
+    description="用真模型重绘放大细节；本地 Lanczos 快速档请用 upscale。",
+    handler=_upscale_pro,
+    category="retouch",
+    queued=True,
+    cost_tier="premium",
+    params=[
+        ToolParam("scale", type="float", default=2, description="放大倍率 1~4"),
+        ToolParam("prompt", description="超分细节提示（可选）"),
+        ToolParam("provider", description="模型 provider（默认取配置）"),
+    ],
+))
+
+register(ToolSpec(
+    name="layer_split",
+    label="拆层（主体/背景）",
+    description="分离主体透明层与重建背景层，写入图层文档供画布独立编辑。",
+    handler=_layer_split,
+    category="retouch",
+    queued=True,
+    cost_tier="premium",
+    params=[
+        ToolParam("prompt", description="背景重建描述"),
+        ToolParam("expand", type="int", default=1, description="主体边缘外扩 px"),
+        ToolParam("feather", type="int", default=1, description="主体边缘羽化 px"),
+        ToolParam("provider", description="模型 provider（默认取配置）"),
+        ToolParam("seed", type="int", description="随机种子"),
+    ],
+))
+
+register(ToolSpec(
+    name="brush",
+    label="笔刷绘制",
+    description="按折线笔刷涂抹颜色或擦除为透明，原图未触及像素不变。",
+    handler=_brush,
+    category="retouch",
+    queued=False,
+    params=[
+        ToolParam("strokes", type="strokes", description="笔画折线 [[[x,y], ...], ...]"),
+        ToolParam("color", default="#FFFFFF", description="HEX 颜色 #RGB/#RRGGBB"),
+        ToolParam("erase", type="bool", default=False, description="true=擦除为透明"),
+    ],
+))
 
 register(ToolSpec(
     name="text_to_image",

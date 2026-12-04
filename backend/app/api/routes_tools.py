@@ -23,6 +23,7 @@ from app.core.store import (
     get_bytes,
     get_image,
     get_layer_document,
+    update_layer_document,
     log_edit,
     owner_allowed,
     owner_of,
@@ -143,6 +144,21 @@ def run_tool(
 
     result_id = uuid.uuid4().hex
     put_image(f"res:{result_id}", res.image, owner=user)
+    # 多输出工具（layer_split）：逐张持久化，并把层 id 写入 meta 与服务端图层文档
+    if res.assets:
+        layer_ids: list[str] = []
+        for key, extra in res.assets.items():
+            extra_id = uuid.uuid4().hex
+            put_image(f"res:{extra_id}", extra, owner=user)
+            res.meta[f"{key}_result_id"] = extra_id
+            layer_ids.append(extra_id)
+        if body.image_id and layer_ids:
+            doc = get_layer_document(user, body.image_id)
+            layers = list(doc["layers"]) + [
+                {"id": rid, "visible": True, "locked": False, "opacity": 1.0}
+                for rid in layer_ids
+            ]
+            update_layer_document(user, body.image_id, layers)
     log_edit(user, name, body.image_id, result_id, res.meta)  # 审计 + 撤销重做基线
     return {"result_id": result_id, "tool": name, "meta": res.meta}
 
@@ -192,6 +208,10 @@ def run_batch(
             res = _run_tool(spec, img, body.params)
             entry: dict = {"result_id": uuid.uuid4().hex}
             put_image(f"res:{entry['result_id']}", res.image, owner=user)
+            for key, extra in res.assets.items():
+                extra_id = uuid.uuid4().hex
+                put_image(f"res:{extra_id}", extra, owner=user)
+                res.meta[f"{key}_result_id"] = extra_id
             log_edit(user, body.tool, iid, entry["result_id"], res.meta)
             entry["meta"] = res.meta
             entry["sizes"] = {}
