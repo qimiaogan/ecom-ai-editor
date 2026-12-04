@@ -57,4 +57,4 @@ jobs:
       - name: Chrome CDP visual gate (real render / Konva / console errors)
         env:
           CHROME_PATH: /usr/bin/google-chrome
-        run: node scripts/visual_check.mjs --url http://127.0.0.1:5173/ --upload backend/app/eval/dataset/white-bg-actual.png --out docs/evidence/ci-visual.png --width 1440 --height 900 --wait 7000
+        run: node scripts/visual_check.mjs --url http://127.0.0.1:5173/editor --upload backend/app/eval/dataset/white-bg-actual.png --out docs/evidence/ci-visual.png --width 1440 --height 900 --wait 7000

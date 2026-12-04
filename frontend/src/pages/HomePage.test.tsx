@@ -34,4 +34,11 @@ describe("工作台首页", () => {
     fireEvent.change(screen.getByTestId("home-search"), { target: { value: "耳机" } });
     expect(document.querySelectorAll(".hp-template-card").length).toBe(1);
   });
+
+  it("@s6 点击效果图携带 prompt 与模板 id 进入创作页", () => {
+    renderHome();
+    const card = document.querySelector(".hp-template-card") as HTMLAnchorElement;
+    expect(card.getAttribute("href")).toContain("/create?prompt=");
+    expect(card.getAttribute("href")).toContain("&template=");
+  });
 });

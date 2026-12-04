@@ -30,6 +30,11 @@ test("--inject-token 可注入鉴权 JWT", () => {
   assert.equal(o.injectToken, "abc.def");
 });
 
+test("首页与工作台 URL 均可解析", () => {
+  assert.equal(parseArgs(["--url", "http://127.0.0.1:5173/"]).url, "http://127.0.0.1:5173/");
+  assert.equal(parseArgs(["--url", "http://127.0.0.1:5173/editor"]).url, "http://127.0.0.1:5173/editor");
+});
+
 test("帮助文本包含关键选项", () => {
   assert.match(helpText(), /--url/);
   assert.match(helpText(), /--out/);

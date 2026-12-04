@@ -2,7 +2,7 @@
 .SYNOPSIS
   Real-browser visual check (picks Node >= 22 automatically, then calls visual_check.mjs).
 .EXAMPLE
-  .\scripts\visual-check.ps1 --url http://127.0.0.1:5173/ --out docs/evidence/home.png
+  .\scripts\visual-check.ps1 --url http://127.0.0.1:5173/editor --out docs/evidence/editor.png
 #>
 $ErrorActionPreference = "Stop"
 $script = Join-Path $PSScriptRoot "visual_check.mjs"

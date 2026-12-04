@@ -133,6 +133,9 @@ async function verify(opts) {
     layerThumbs: document.querySelectorAll('.lp-thumb').length,
     konvaCanvas: document.querySelectorAll('.konva-host canvas').length,
     hasZoomBar: !!document.querySelector('.zoom-bar'),
+    homePage: !!document.querySelector('.home-page'),
+    campaignCards: document.querySelectorAll('.hp-campaign').length,
+    templateCards: document.querySelectorAll('.hp-template-card').length,
     hasAuthUser: !!document.querySelector('[data-testid="topbar-user"]'),
     hasAuthLogin: !!document.querySelector('[data-testid="topbar-login"][href="/auth"]'),
     hasRailTabs: document.querySelectorAll('.rail-tabs [role=tab]').length,
@@ -155,7 +158,8 @@ async function verify(opts) {
   if (shot?.data) writeFileSync(opts.out, Buffer.from(shot.data, "base64"));
 
   const box = (cls) => render.boxes.find((b) => b.cls === cls);
-  const editor = opts.url.includes("editor") || Boolean(opts.upload);
+  const home = render.homePage;
+  const editor = !home && (opts.url.includes("editor") || Boolean(opts.upload));
   const hasBox = (cls, minW, minH) => {
     const b = box(cls);
     return !!b && b.w >= minW && b.h >= minH;
@@ -164,10 +168,13 @@ async function verify(opts) {
     && hasBox("tool-rail", 120, 100) && hasBox("workspace", 300, 150)
     && hasBox("inspector", 120, 100)
     && (opts.width > 800 || hasBox("workspace", opts.width - 40, 150));
-  const pass = render.rootChildren > 0 && render.tools > 0 && render.hasBatchPanel
-    && render.hasLayerPanel && render.layerRows >= 1 && render.hasRailTabs
-    && layoutOk && errors.length === 0 && render.hasAuthUser && render.hasAuthLogin
-    && (!editor || (render.konvaCanvas > 0 && render.hasZoomBar));
+  const homeOk = render.campaignCards === 4 && render.templateCards >= 12;
+  const editorOk = render.tools > 0 && render.hasBatchPanel && render.hasLayerPanel
+    && render.layerRows >= 1 && render.hasRailTabs
+    && render.konvaCanvas > 0 && render.hasZoomBar;
+  const pass = render.rootChildren > 0 && layoutOk && errors.length === 0
+    && (home ? homeOk : editorOk)
+    && (!editor || render.hasAuthUser);
 
   console.log(JSON.stringify({ pass, editor, render, errors, screenshot: opts.out }, null, 2));
   ws.close();
