@@ -4,21 +4,21 @@
 > 来源：HANDOFF.md 各轮「未做 / 仍未做」条目 + 参考项目 ai-picture-editor 22 工具对比 + 用户历史反馈。按 P0（架构/核心能力）→ P1（体验深化）→ P2（产品化/质量）排序。完成一项勾选一项，并在 HANDOFF.md 顶部追加完成记录。
 
 ### P0 架构与核心画布能力
-- [ ] **29 真正 react-konva 文档画布**：当前画布仍是 `img + CSS transform`（`BeforeAfterSlider.tsx`），`konva`/`react-konva` 虽在 `frontend/package.json` 但未真正接入。参考项目 `ai-picture-editor` 的权威数据是后端 `LayerDocument`，前端只做交互预览、变换写回（`backend/app/layers.py`、`edits/document.py`）。需把选区/变换/笔刷从 DOM 事件迁到 Konva Stage/Layer/Shape，保持现有 `data-testid` 与后端图层文档一致。约束：先加回归测试锁住现有行为，再分阶段替换，避免一次性重构引入回归。
-- [ ] **30 扩图（outpaint）走 provider 真模型**：参考项目 `providers/dashscope.py` 的真扩图能力。当前我们**没有** outpaint 工具（`expand` 仅是 mask 膨胀参数，`builtin.py:73-75`）。需新增 `outpaint` 工具（参数：方向/扩展比例/prompt），接 provider 真模型重绘扩展区域；TDD 覆盖参数校验与本地兜底；真机验证扩展区域与主体边缘融合。
-- [ ] **31 超分走 provider 真模型**：当前 `upscale` 是 Lanczos + UnsharpMask 本地近似（`builtin.py:_upscale`），不是参考项目 `providers/dashscope.py` 的真超分。需接真模型 provider，保留本地放大作为 `queued=False` 快速档，真模型作 premium 档；TDD + 真机对比清晰度。
-- [ ] **32 拆层（layer_split）**：参考项目 = rembg + OpenCV inpaint + OCR + provider 重建背景。当前**无**此工具。需输出主体层/背景层两张图，落后端 `LayerDocument`；TDD 覆盖层分离与文档写入；真机验证图层面板可见两层。
-- [ ] **33 笔刷（brush）独立工具**：当前笔刷仅是 `strokes` 参数（选区输入），不是独立工具。参考项目笔刷 = PIL 光栅化（`edits/mask.py:31`）。需新增 `brush` 工具（参数：strokes/颜色/半径/擦除模式），支持前景补充与背景擦除；TDD 覆盖笔画光栅化；真机在画布上涂抹出图。
+- [x] **29 真正 react-konva 文档画布**：当前画布仍是 `img + CSS transform`（`BeforeAfterSlider.tsx`），`konva`/`react-konva` 虽在 `frontend/package.json` 但未真正接入。参考项目 `ai-picture-editor` 的权威数据是后端 `LayerDocument`，前端只做交互预览、变换写回（`backend/app/layers.py`、`edits/document.py`）。需把选区/变换/笔刷从 DOM 事件迁到 Konva Stage/Layer/Shape，保持现有 `data-testid` 与后端图层文档一致。约束：先加回归测试锁住现有行为，再分阶段替换，避免一次性重构引入回归。
+- [x] **30 扩图（outpaint）走 provider 真模型**：参考项目 `providers/dashscope.py` 的真扩图能力。当前我们**没有** outpaint 工具（`expand` 仅是 mask 膨胀参数，`builtin.py:73-75`）。需新增 `outpaint` 工具（参数：方向/扩展比例/prompt），接 provider 真模型重绘扩展区域；TDD 覆盖参数校验与本地兜底；真机验证扩展区域与主体边缘融合。
+- [x] **31 超分走 provider 真模型**：当前 `upscale` 是 Lanczos + UnsharpMask 本地近似（`builtin.py:_upscale`），不是参考项目 `providers/dashscope.py` 的真超分。需接真模型 provider，保留本地放大作为 `queued=False` 快速档，真模型作 premium 档；TDD + 真机对比清晰度。
+- [x] **32 拆层（layer_split）**：参考项目 = rembg + OpenCV inpaint + OCR + provider 重建背景。当前**无**此工具。需输出主体层/背景层两张图，落后端 `LayerDocument`；TDD 覆盖层分离与文档写入；真机验证图层面板可见两层。
+- [x] **33 笔刷（brush）独立工具**：当前笔刷仅是 `strokes` 参数（选区输入），不是独立工具。参考项目笔刷 = PIL 光栅化（`edits/mask.py:31`）。需新增 `brush` 工具（参数：strokes/颜色/半径/擦除模式），支持前景补充与背景擦除；TDD 覆盖笔画光栅化；真机在画布上涂抹出图。
 
 ### P1 体验深化（对标羚珑/参考项目视觉）
-- [ ] **34 左侧模板库缩略图瀑布流**：参考项目与京东羚珑均有模板/素材瀑布流入口，当前左侧只有工具控制台与紧凑工具卡。需在工具 rail 加模板库 tab，支持缩略图瀑布流 + 点击套用模板 prompt。
-- [ ] **35 画布右下角浮动缩放条**：当前画布缩放依赖固定 CSS 尺寸，无浮动缩放控件。参考项目有右下角浮动 zoom bar（缩放/适应/百分比回显）。需加浮动控件并接 Konva Stage scale（依赖任务 29）。
-- [ ] **36 右侧图层缩略图**：当前 LayerPanel 只显语义名 + 层级序号 + 滑块，无缩略图。需在每行加结果图缩略图（走 `/api/results/{id}` 带 JWT），保持紧凑密度；TDD + 真机 1440/768/375 无溢出。
+- [x] **34 左侧模板库缩略图瀑布流**：参考项目与京东羚珑均有模板/素材瀑布流入口，当前左侧只有工具控制台与紧凑工具卡。需在工具 rail 加模板库 tab，支持缩略图瀑布流 + 点击套用模板 prompt。
+- [x] **35 画布右下角浮动缩放条**：当前画布缩放依赖固定 CSS 尺寸，无浮动缩放控件。参考项目有右下角浮动 zoom bar（缩放/适应/百分比回显）。需加浮动控件并接 Konva Stage scale（依赖任务 29）。
+- [x] **36 右侧图层缩略图**：当前 LayerPanel 只显语义名 + 层级序号 + 滑块，无缩略图。需在每行加结果图缩略图（走 `/api/results/{id}` 带 JWT），保持紧凑密度；TDD + 真机 1440/768/375 无溢出。
 
 ### P2 产品化与质量
-- [ ] **37 注册端点 + 多用户账号体系**：当前后端仅 `demo/demo1234` 硬编码账号、**无 register 端点**；`AuthPage` 按 YAGNI 只做登录。企业级需补注册/邮箱验证/密码重置，且数据隔离按 user 维度（当前 `owner=user` 已预留）。注意安全铁律：不得硬编码凭证，JWT 鉴权全覆盖。
-- [ ] **38 u2net 分割精度（第二只袋鼠被当背景）**：素材模式去光晕后剩余边界——u2net 对画面右侧第二只袋鼠分割不准，被当作背景换色（见任务 22）。已提供 P0-3 点选补主体作为交互修正路径，但自动分割模型仍未替换。需评估换 IS-Net/BiRefNet（权重 179MB 下载慢，上次放弃）或加多实例后处理。
-- [ ] **39 真机验证机制常态化**：按记忆规则，每次功能/UI 改动完成前必须做真浏览器视觉验证（不能只凭 tsc/vite build 通过就声称完成），含真实渲染尺寸 `getBoundingClientRect`、关键资源 HTTP 状态、渲染数量、console 错误=0；UI 改动还需与参照物截图并排目视核对。当前为人工执行，需固化进脚本/CI 减少漏检。
+- [x] **37 注册端点 + 多用户账号体系**：当前后端仅 `demo/demo1234` 硬编码账号、**无 register 端点**；`AuthPage` 按 YAGNI 只做登录。企业级需补注册/邮箱验证/密码重置，且数据隔离按 user 维度（当前 `owner=user` 已预留）。注意安全铁律：不得硬编码凭证，JWT 鉴权全覆盖。
+- [x] **38 u2net 分割精度（第二只袋鼠被当背景）**：素材模式去光晕后剩余边界——u2net 对画面右侧第二只袋鼠分割不准，被当作背景换色（见任务 22）。已提供 P0-3 点选补主体作为交互修正路径，但自动分割模型仍未替换。需评估换 IS-Net/BiRefNet（权重 179MB 下载慢，上次放弃）或加多实例后处理。
+- [x] **39 真机验证机制常态化**：按记忆规则，每次功能/UI 改动完成前必须做真浏览器视觉验证（不能只凭 tsc/vite build 通过就声称完成），含真实渲染尺寸 `getBoundingClientRect`、关键资源 HTTP 状态、渲染数量、console 错误=0；UI 改动还需与参照物截图并排目视核对。当前为人工执行，需固化进脚本/CI 减少漏检。
 
 ## 已完成（2026-12-04 续：依赖升级 + 新增旋转/放大画布工具）
 - [x] **28 新增 rotate_90 / upscale 画布工具（TDD + 真机）**：对标参考项目的旋转/超分能力，后端 `builtin.py` 新增两个纯本地工具——`rotate_90`（direction=cw/ccw，PIL transpose）、`upscale`（scale 1~4 + UnsharpMask 锐化）。TDD 先红后绿：`test_canvas_tools.py` 加 6 条（旋转两向、放大、noop、上限钳制、sharpen）；真机暴露 sharpen=True 走 `Image.Filter` 错误引用导致 502，补回归后修为 `ImageFilter.UnsharpMask`。前端 `EditorPage.tsx` canvas-actions 加「旋转 90°」「放大 2x」快捷按钮，工具清单 11→13。真机：上传图→旋转（额度 88→87、结果图正常）→放大 2x（87→84、200、图层链 upscale/rotate_90/flip 可见、console 干净），证据 `docs/evidence/canvas-tools-0{2,3}-*.png`。pytest 209 passed/1 skipped、vitest 68 passed、lint/build 绿。
