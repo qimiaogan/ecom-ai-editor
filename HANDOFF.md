@@ -10,7 +10,7 @@
 - **真机**：Chrome CDP 1440/768/375 三断点全部 pass（真实 `getBoundingClientRect` + 横向溢出 0 + console/HTTP 错误 0 + `konvaCanvas>0`），证据 `docs/evidence/konva-verified-{1440,768,375}.png`；注册流程真机完成（token 落地 + 跳工作台）；四工具 HTTP smoke 200（**provider=mock，非真模型**）。误标为工作台截图的 `konva-zoom-real-1440.png`（实为参考项目素材）已删除。
 - **验证**：后端 pytest **239 passed / 1 skipped**、前端 vitest **83 passed**、tsc/lint/build 绿、`node --test scripts/visual_check.test.mjs` 5/5。CI 已加 Chrome CDP 1440 门（Linux CI 未在本机实跑）。分支未 push；provider 配置未改（真实 DashScope）。
 - **judge r2 整改**：注册限流从 check-then-insert 改为 `registration_windows` 唯一键 + 原子 upsert，补 8 线程并发回归（只放行 limit 次）、limit=0→429、DB 故障→503；Konva 右键背景点补 `@k5`；安全/B2 记录同步更新。security-reviewer r2 已 **APPROVED**（无 serious/critical），`attempts=None` fail-open 隐患与死表清理已进一步整改。
-- **限制与后续**：合并契约 `docs/specs/tasks-29-39/contract.md` 记录真模型效果/第二只袋鼠真机/图层面板双层截图/专用超分端点四项未验证；judge r1 的 blocker/serious 已逐项整改或如实降级记录，待 r2 复核。
+- **限制与后续**：合并契约 `docs/specs/tasks-29-39/contract.md` 记录真模型效果/第二只袋鼠真机/图层面板双层截图/专用超分端点四项未验证；judge r1/r2 blocker 已逐项整改或如实降级记录，**judge r3 APPROVED**（3 个 blocker 全关，security-reviewer r2 APPROVED）。未 push。
 
 ## 未完成项统一索引（2026-12-04 全量盘点，已全部完成）
 用户指令："没做的都写进文档"。所有未完成项已统一登记到 **`TASKS.md` 顶部「待做（2026-12-04 全量缺口盘点）」章节**，共 11 项（编号 29~39），按 P0/P1/P2 分组。HANDOFF 以下各轮散落的「未做/仍未做」条目保留为历史口径，但**以 TASKS.md 待办队列为唯一执行清单**。摘要：
