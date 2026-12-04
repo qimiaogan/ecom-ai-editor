@@ -162,8 +162,35 @@ def _rembg_alpha(img: Image.Image) -> Image.Image:
 
 
 def _sam_auto(img: Image.Image) -> Image.Image:
-    alpha = np.asarray(_rembg_alpha(img))
-    return Image.fromarray(np.where(alpha >= 128, 0, 255).astype(np.uint8), "L")
+    """整图 u2net + 左右重叠裁剪并集：补回被整图模型误判为背景的次级主体。
+
+    不做 IS-Net/BiRefNet 权重替换（179MB 下载不可靠）；裁剪复用同一 rembg session，
+    成本可控。某次裁剪推理失败只跳过该裁剪，整图结果仍有效。
+    """
+    # 纯色/近纯色素材：u2net 输出是弱噪声（本例 alpha 中心 71/255），
+    # 没有可靠主体边界；显式回退中心启发式，避免把商品区整片当背景重绘。
+    arr = np.asarray(img.convert("RGB"))
+    if float(arr.reshape(-1, 3).std(axis=0).max()) < 3.0:
+        return _corner_background(img)
+    whole = np.asarray(_rembg_alpha(img)) >= 128
+    if whole.mean() < 0.005:
+        return _corner_background(img)
+    subject = whole.copy()
+    if get_settings().multi_instance_segment and img.width >= 80 and img.height >= 80:
+        w, h = img.size
+        crops = [(0, 0, int(w * 0.75), h), (int(w * 0.25), 0, w, h)]
+        for x0, y0, x1, y1 in crops:
+            try:
+                crop_alpha = np.asarray(_rembg_alpha(img.crop((x0, y0, x1, y1)))) >= 128
+            except Exception as e:
+                logger.debug("多实例裁剪分割失败，跳过：%s", e)
+                continue
+            coverage = float(crop_alpha.mean())
+            # 整块被判主体几乎必然是误判；过小碎片也不并入，避免噪点扩散
+            if coverage > 0.95 or coverage < 0.005:
+                continue
+            subject[y0:y1, x0:x1] |= crop_alpha
+    return Image.fromarray(np.where(subject, 0, 255).astype(np.uint8), "L")
 
 
 def _sam_session():
