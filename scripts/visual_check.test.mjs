@@ -25,7 +25,13 @@ test("非法参数抛错", () => {
   assert.throws(() => parseArgs(["--unknown"]), /未知参数/);
 });
 
+test("--inject-token 可注入鉴权 JWT", () => {
+  const o = parseArgs(["--inject-token", "abc.def"]);
+  assert.equal(o.injectToken, "abc.def");
+});
+
 test("帮助文本包含关键选项", () => {
   assert.match(helpText(), /--url/);
   assert.match(helpText(), /--out/);
+  assert.match(helpText(), /--inject-token/);
 });

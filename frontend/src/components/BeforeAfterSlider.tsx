@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 
+import CanvasZoomBar from "./CanvasZoomBar";
+import KonvaDocumentCanvas from "./KonvaDocumentCanvas";
 import type { LayerView } from "./LayerPanel";
 
 export interface Transform {
@@ -33,6 +35,7 @@ export default function BeforeAfterSlider({
   pointMode = false, points = [], onPointsChange, onPointModeToggle,
 }: Props) {
   const [pos, setPos] = useState(50);
+  const [zoom, setZoom] = useState(1);
   const naturalRef = useRef({ w: 1, h: 1 });
   const active = layers.find((l) => l.id === activeId);
   const hidden = active?.visible === false;
@@ -72,6 +75,20 @@ export default function BeforeAfterSlider({
   };
   return (
     <div className="canvas-compare">
+      {(hasBefore || hasAfter) && (
+        <KonvaDocumentCanvas
+          beforeUrl={beforeUrl}
+          afterUrl={hasAfter && !hidden ? afterUrl : null}
+          comparePos={pos}
+          transform={transform}
+          afterOpacity={(active?.opacity ?? 100) / 100}
+          pointMode={pointMode}
+          points={points}
+          zoom={zoom}
+          onPointAdd={(x, y, label) => onPointsChange?.([...points, [x, y, label]])}
+        />
+      )}
+      {/* DOM 图片保留为无 Canvas 环境降级与既有 data-testid 契约；Konva 层为其视觉呈现。 */}
       {hasAfter && !hidden && (
         <div className="canvas-transform" style={transformStyle}>
           <img data-testid="canvas-after" src={afterUrl as string} className="canvas-img"
@@ -106,6 +123,9 @@ export default function BeforeAfterSlider({
           <button onClick={() => onPointsChange?.([])} aria-label="清空点选">清空({points.length})</button>
         )}
       </div>
+      {(hasBefore || hasAfter) && (
+        <CanvasZoomBar zoom={zoom} onChange={setZoom} onFit={() => setZoom(1)} />
+      )}
       {hasAfter && (
         <div className="canvas-transform-controls">
           <button aria-label="向左移动" onClick={() => apply({ x: transform.x - 10 })}>←</button>

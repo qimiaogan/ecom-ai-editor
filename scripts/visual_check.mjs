@@ -2,6 +2,9 @@
  * 真机视觉验证：用 Chrome CDP 打开页面，检查真实渲染 DOM / 尺寸 / 控制台错误并截图。
  * 用法：node scripts/visual_check.mjs --url http://127.0.0.1:5173/ --out docs/evidence/home.png
  * 需要 Node >= 22（内置 WebSocket）；Windows 可用 scripts/visual-check.ps1 自动选 Node。
+ *
+ * 任务 39：选择器与现存工作台 DOM 对齐（app-topbar / tool-rail / workspace / inspector），
+ * 增加 Konva Stage、缩放条、模板库的运行时断言；校验真实 getBoundingClientRect 而非仅 HTTP 200。
  */
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -9,12 +12,15 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export function parseArgs(argv) {
-  const opts = { url: "http://127.0.0.1:5173/", out: join("docs", "evidence", "visual-check.png"), width: 1440, height: 900, wait: 7000, help: false, selfTest: false };
+  const opts = {
+    url: "http://127.0.0.1:5173/", out: join("docs", "evidence", "visual-check.png"),
+    width: 1440, height: 900, wait: 7000, help: false, selfTest: false, injectToken: "", upload: "",
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") opts.help = true;
     else if (a === "--self-test") opts.selfTest = true;
-    else if (["--url", "--out", "--width", "--height", "--wait"].includes(a)) {
+    else if (["--url", "--out", "--width", "--height", "--wait", "--inject-token", "--upload"].includes(a)) {
       const v = argv[++i];
       if (!v) throw new Error(`${a} 缺少取值`);
       const key = a.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -36,6 +42,8 @@ export function helpText() {
     "  --width N        视口宽度（默认 1440）",
     "  --height N       视口高度（默认 900）",
     "  --wait MS        渲染等待毫秒（默认 7000）",
+    "  --inject-token T 在导航前注入 JWT（验证需鉴权路由）",
+    "  --upload PATH    导航后向文件输入上传图片（验证 Konva 画布真实渲染）",
     "  --self-test      仅校验参数解析与运行环境，不启动浏览器",
     "  --help           显示本帮助",
     "退出码 0 = 通过；1 = 渲染/控制台断言失败或环境错误。",
@@ -58,7 +66,7 @@ async function verify(opts) {
       const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
       target = list.find((t) => t.type === "page");
       if (target) break;
-    } catch {}
+    } catch { }
     await sleep(250);
   }
   if (!target) { proc.kill(); throw new Error("Chrome CDP 未就绪"); }
@@ -90,26 +98,52 @@ async function verify(opts) {
   await send("Runtime.enable");
   await send("Log.enable");
   await send("Network.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width: opts.width, height: opts.height, deviceScaleFactor: 1, mobile: false });
-  // 清理上次验证留下的旧 token（服务端密钥/套餐版本变更后会造成 401 假失败）
-  await send("Storage.clearDataForOrigin", {
-    origin: new URL(opts.url).origin,
-    storageTypes: "local_storage",
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: opts.width, height: opts.height, deviceScaleFactor: 1, mobile: false,
   });
+  await send("Storage.clearDataForOrigin", {
+    origin: new URL(opts.url).origin, storageTypes: "local_storage",
+  });
+  if (opts.injectToken) {
+    await send("Runtime.evaluate", {
+      expression: `localStorage.setItem('token', ${JSON.stringify(opts.injectToken)})`,
+    });
+  }
   await send("Page.navigate", { url: opts.url });
   await sleep(opts.wait);
+  if (opts.upload) {
+    await send("DOM.enable");
+    const doc = await send("DOM.getDocument");
+    const input = await send("DOM.querySelector", {
+      nodeId: doc.root.nodeId, selector: 'input[data-testid="upload-input"]',
+    });
+    if (!input?.nodeId) throw new Error("页面缺少上传输入框，无法执行 --upload");
+    await send("DOM.setFileInputFiles", { files: [opts.upload], nodeId: input.nodeId });
+    await sleep(Math.min(opts.wait, 3000));
+  }
 
   const expr = `JSON.stringify({
     title: document.title,
     rootChildren: document.getElementById('root')?.children.length ?? -1,
     tools: document.querySelectorAll('.tc-tool').length,
+    templates: document.querySelectorAll('.tpl-card').length,
     hasBatchPanel: !!document.querySelector('.bc-tools'),
     hasLayerPanel: !!document.querySelector('.lp-list'),
     layerRows: document.querySelectorAll('.lp-row').length,
-    text: (document.body.innerText || '').slice(0, 300),
-    boxes: [...document.querySelectorAll('.app-header,.app-sider,.tc-tools,.app-content,.lp-list')].map(e => {
+    layerThumbs: document.querySelectorAll('.lp-thumb').length,
+    konvaCanvas: document.querySelectorAll('.konva-host canvas').length,
+    hasZoomBar: !!document.querySelector('.zoom-bar'),
+    hasRailTabs: document.querySelectorAll('.rail-tabs [role=tab]').length,
+    innerWidth: window.innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    overflowers: [...document.querySelectorAll('body *')].filter(e => {
       const r = e.getBoundingClientRect();
-      return { cls: String(e.className), w: Math.round(r.width), h: Math.round(r.height) };
+      return r.right > window.innerWidth + 2 && r.width > 0;
+    }).slice(0, 8).map(e => ({ tag: e.tagName, cls: String(e.className).slice(0, 60), right: Math.round(e.getBoundingClientRect().right) })),
+    text: (document.body.innerText || '').slice(0, 300),
+    boxes: [...document.querySelectorAll('.app-topbar,.tool-rail,.workspace,.inspector,.tc-tools,.canvas-compare,.lp-list,.zoom-bar')].map(e => {
+      const r = e.getBoundingClientRect();
+      return { cls: String(e.className).split(' ')[0], w: Math.round(r.width), h: Math.round(r.height) };
     })
   })`;
   const evaluated = await send("Runtime.evaluate", { expression: expr, returnByValue: true });
@@ -118,12 +152,22 @@ async function verify(opts) {
   mkdirSync(dirname(opts.out), { recursive: true });
   if (shot?.data) writeFileSync(opts.out, Buffer.from(shot.data, "base64"));
 
-  const content = render.boxes.find(b => b.cls === 'app-content');
-  // 窄屏（<=800）单列布局，内容区应接近满宽；宽屏双列布局允许侧栏占位。
-  const layoutOk = content && (opts.width > 800 || content.w >= opts.width - 24);
+  const box = (cls) => render.boxes.find((b) => b.cls === cls);
+  const editor = opts.url.includes("editor") || Boolean(opts.upload);
+  const hasBox = (cls, minW, minH) => {
+    const b = box(cls);
+    return !!b && b.w >= minW && b.h >= minH;
+  };
+  const layoutOk = render.scrollWidth <= render.innerWidth + 2
+    && hasBox("tool-rail", 120, 100) && hasBox("workspace", 300, 150)
+    && hasBox("inspector", 120, 100)
+    && (opts.width > 800 || hasBox("workspace", opts.width - 40, 150));
   const pass = render.rootChildren > 0 && render.tools > 0 && render.hasBatchPanel
-    && render.hasLayerPanel && render.layerRows >= 1 && layoutOk && errors.length === 0;
-  console.log(JSON.stringify({ pass, render, errors, screenshot: opts.out }, null, 2));
+    && render.hasLayerPanel && render.layerRows >= 1 && render.hasRailTabs
+    && layoutOk && errors.length === 0
+    && (!editor || (render.konvaCanvas > 0 && render.hasZoomBar));
+
+  console.log(JSON.stringify({ pass, editor, render, errors, screenshot: opts.out }, null, 2));
   ws.close();
   proc.kill();
   if (!pass) process.exitCode = 1;

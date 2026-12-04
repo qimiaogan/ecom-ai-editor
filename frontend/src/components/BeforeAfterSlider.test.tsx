@@ -102,6 +102,27 @@ describe("BeforeAfterSlider 主体变换（P0-2）", () => {
   });
 });
 
+describe("BeforeAfterSlider Konva 文档画布 + 浮动缩放条（任务 29/35）", () => {
+  it("@k1 渲染 Konva Stage 容器与浮动缩放条", () => {
+    render(<BeforeAfterSlider beforeUrl="/b.png" afterUrl="/a.png" />);
+    expect(screen.getByTestId("konva-stage-host")).toBeTruthy();
+    expect(screen.getByTestId("zoom-value").textContent).toBe("100%");
+  });
+
+  it("@k2 缩放按钮改变百分比并回显", () => {
+    render(<BeforeAfterSlider beforeUrl="/b.png" afterUrl="/a.png" />);
+    fireEvent.click(screen.getByLabelText("放大画布"));
+    expect(screen.getByTestId("zoom-value").textContent).toBe("125%");
+  });
+
+  it("@k3 适应按钮回到 100%", () => {
+    render(<BeforeAfterSlider beforeUrl="/b.png" afterUrl="/a.png" />);
+    fireEvent.click(screen.getByLabelText("放大画布"));
+    fireEvent.click(screen.getByLabelText("适应画布"));
+    expect(screen.getByTestId("zoom-value").textContent).toBe("100%");
+  });
+});
+
 describe("BeforeAfterSlider 单图展示（用户截图回归）", () => {
   it("@b3 已上传原图但还未出结果时展示原图大图，不再显示空状态", () => {
     render(<BeforeAfterSlider beforeUrl="/before.png" afterUrl={null} />);
