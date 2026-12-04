@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
+import { HOME_TEMPLATES } from "../data/home";
 import HomePage from "./HomePage";
 
 const renderHome = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
@@ -24,9 +25,17 @@ describe("工作台首页", () => {
   it("@s4 分类筛选只显示该分类效果图", () => {
     renderHome();
     fireEvent.click(screen.getByRole("button", { name: "美妆" }));
-    const cards = document.querySelectorAll(".hp-template-card");
-    expect(cards.length).toBeGreaterThan(0);
-    expect(cards.length).toBeLessThan(12);
+    const cards = [...document.querySelectorAll(".hp-template-card")];
+    const expected = HOME_TEMPLATES.filter((t) => t.category === "美妆").map((t) => `template-${t.id}`);
+    expect(cards.length).toBe(expected.length);
+    expect(cards.map((c) => c.getAttribute("data-testid")).sort()).toEqual(expected.sort());
+  });
+
+  it("@s7 品牌分类有可展示效果图，不出现死 Tab", () => {
+    renderHome();
+    fireEvent.click(screen.getByRole("button", { name: "品牌" }));
+    expect(document.querySelectorAll(".hp-template-card").length).toBe(1);
+    expect(screen.queryByText("没有匹配的效果图，换个关键词试试。")).toBeNull();
   });
 
   it("@s5 搜索按标题/标签/提示词过滤", () => {

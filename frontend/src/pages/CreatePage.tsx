@@ -31,7 +31,7 @@ export default function CreatePage() {
       <header className="app-topbar">
         <div className="brand"><span className="brand-mark">RB</span><strong>RetouchBench</strong></div>
         <div className="topbar-actions">
-          <button className="btn" onClick={() => nav("/")}>工作台</button>
+          <button className="btn" onClick={() => nav("/editor")}>工作台</button>
           <span className="toolbar-status">创作</span>
         </div>
       </header>
@@ -48,7 +48,7 @@ export default function CreatePage() {
             <div className="create-option"><label>数量</label>{COUNTS.map((c) => (
               <button key={c} className={c === count ? "active" : ""} onClick={() => setCount(c)}>{c}</button>
             ))}</div>
-            <button className="btn btn-primary" onClick={() => nav("/")} data-testid="create-generate">生成</button>
+            <button className="btn btn-primary" onClick={() => nav("/editor")} data-testid="create-generate">生成</button>
           </div>
         </section>
 

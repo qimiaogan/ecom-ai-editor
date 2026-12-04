@@ -79,4 +79,16 @@ describe("多页面产品结构", () => {
     </MemoryRouter>);
     expect((screen.getByTestId("create-prompt") as HTMLTextAreaElement).value).toBe("红底");
   });
+
+  it("@p6 创作页生成与工作台按钮都进入 /editor", () => {
+    render(<MemoryRouter initialEntries={["/create"]}>
+      <Routes>
+        <Route path="/create" element={<CreatePage />} />
+        <Route path="/editor" element={<div data-testid="editor-route">工作台</div>} />
+        <Route path="/" element={<div data-testid="home-route">首页</div>} />
+      </Routes>
+    </MemoryRouter>);
+    fireEvent.click(screen.getByTestId("create-generate"));
+    expect(screen.getByTestId("editor-route")).toBeTruthy();
+  });
 });

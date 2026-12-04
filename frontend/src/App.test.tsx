@@ -94,7 +94,7 @@ afterEach(() => {
 });
 
 describe("App 首页路由", () => {
-  it("根路径渲染工作台首页", () => {
+  it("根路径渲染工作台式首页", () => {
     window.history.pushState({}, "", "/");
     render(<App />);
     expect(document.querySelector(".home-page")).toBeTruthy();

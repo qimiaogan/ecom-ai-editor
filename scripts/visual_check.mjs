@@ -8,7 +8,7 @@
  */
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export function parseArgs(argv) {
@@ -118,7 +118,7 @@ async function verify(opts) {
       nodeId: doc.root.nodeId, selector: 'input[data-testid="upload-input"]',
     });
     if (!input?.nodeId) throw new Error("页面缺少上传输入框，无法执行 --upload");
-    await send("DOM.setFileInputFiles", { files: [opts.upload], nodeId: input.nodeId });
+    await send("DOM.setFileInputFiles", { files: [resolve(opts.upload)], nodeId: input.nodeId });
     await sleep(Math.min(opts.wait, 3000));
   }
 
@@ -136,6 +136,7 @@ async function verify(opts) {
     homePage: !!document.querySelector('.home-page'),
     campaignCards: document.querySelectorAll('.hp-campaign').length,
     templateCards: document.querySelectorAll('.hp-template-card').length,
+    loadedTemplateImages: [...document.querySelectorAll('.hp-template-card img')].filter(i => i.complete && i.naturalWidth > 0).length,
     hasAuthUser: !!document.querySelector('[data-testid="topbar-user"]'),
     hasAuthLogin: !!document.querySelector('[data-testid="topbar-login"][href="/auth"]'),
     hasRailTabs: document.querySelectorAll('.rail-tabs [role=tab]').length,
@@ -146,7 +147,7 @@ async function verify(opts) {
       return r.right > window.innerWidth + 2 && r.width > 0;
     }).slice(0, 8).map(e => ({ tag: e.tagName, cls: String(e.className).slice(0, 60), right: Math.round(e.getBoundingClientRect().right) })),
     text: (document.body.innerText || '').slice(0, 300),
-    boxes: [...document.querySelectorAll('.app-topbar,.tool-rail,.workspace,.inspector,.tc-tools,.canvas-compare,.lp-list,.zoom-bar')].map(e => {
+    boxes: [...document.querySelectorAll('.app-topbar,.tool-rail,.workspace,.inspector,.tc-tools,.canvas-compare,.lp-list,.zoom-bar,.home-main,.hp-template-card')].map(e => {
       const r = e.getBoundingClientRect();
       return { cls: String(e.className).split(' ')[0], w: Math.round(r.width), h: Math.round(r.height) };
     })
@@ -164,11 +165,14 @@ async function verify(opts) {
     const b = box(cls);
     return !!b && b.w >= minW && b.h >= minH;
   };
-  const layoutOk = render.scrollWidth <= render.innerWidth + 2
-    && hasBox("tool-rail", 120, 100) && hasBox("workspace", 300, 150)
+  const homeLayoutOk = hasBox("home-main", 300, 150) && hasBox("hp-template-card", 120, 120);
+  const editorLayoutOk = hasBox("tool-rail", 120, 100) && hasBox("workspace", 300, 150)
     && hasBox("inspector", 120, 100)
     && (opts.width > 800 || hasBox("workspace", opts.width - 40, 150));
-  const homeOk = render.campaignCards === 4 && render.templateCards >= 12;
+  const layoutOk = render.scrollWidth <= render.innerWidth + 2
+    && (home ? homeLayoutOk : editorLayoutOk);
+  const homeOk = render.campaignCards === 4 && render.templateCards >= 12
+    && render.loadedTemplateImages === render.templateCards;
   const editorOk = render.tools > 0 && render.hasBatchPanel && render.hasLayerPanel
     && render.layerRows >= 1 && render.hasRailTabs
     && render.konvaCanvas > 0 && render.hasZoomBar;

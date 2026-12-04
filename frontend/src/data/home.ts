@@ -66,7 +66,7 @@ export const HOME_TEMPLATES: HomeTemplate[] = [
   { id: "winter-skincare", title: "冬季护肤场景", category: "营销广告", cover: "/templates/winter-skincare.svg", prompt: "冬季护肤套装置于冰蓝色背景，柔和光线与水珠细节，高级感商品广告", ratio: "1:1", tag: "冬季营销" },
   { id: "beauty-flatlay", title: "美妆种草平铺", category: "美妆", cover: "/templates/beauty-flatlay.svg", prompt: "粉色系美妆产品平铺，搭配鲜花与柔和阴影，生活方式种草图", ratio: "1:1", tag: "内容种草" },
   { id: "year-end-clearance", title: "年底清仓数码", category: "活动运营", cover: "/templates/year-end-clearance.svg", prompt: "数码产品与橙色促销元素组合，明亮的年底清仓活动氛围", ratio: "1:1", tag: "促销" },
-  { id: "serum-blush", title: "精华美妆静物", category: "美妆", cover: "/templates/serum-blush.svg", prompt: "极简高端精华瓶静物，柔和粉色背景与细腻阴影，品牌主视觉", ratio: "1:1", tag: "品牌" },
+  { id: "serum-blush", title: "精华美妆静物", category: "品牌", cover: "/templates/serum-blush.svg", prompt: "极简高端精华瓶静物，柔和粉色背景与细腻阴影，品牌主视觉", ratio: "1:1", tag: "品牌" },
   { id: "headphones-mint", title: "薄荷绿耳机", category: "商品主图", cover: "/templates/headphones-mint.svg", prompt: "无线耳机悬浮在薄荷绿几何场景中，干净的商品主图构图", ratio: "1:1", tag: "耳机" },
   { id: "running-shoes", title: "运动鞋场景", category: "商品主图", cover: "/templates/running-shoes.svg", prompt: "运动鞋置于明亮跑道上，暖黄色活力配色，动态商品摄影", ratio: "1:1", tag: "运动" },
   { id: "home-decor", title: "家居装饰组合", category: "营销素材", cover: "/templates/home-decor.svg", prompt: "陶艺花瓶与绿植组成温暖家居场景，自然采光，生活方式素材", ratio: "1:1", tag: "家居" },
