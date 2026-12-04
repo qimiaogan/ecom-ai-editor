@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from app.edits import fusion, mask as mask_ops, pixels, segment
 from app.edits.fusion import deai
@@ -406,6 +406,70 @@ register(ToolSpec(
                   description="cover=裁切填满，contain=留白补齐"),
     ],
 ))
+
+def _flip_horizontal(img: Image.Image, p: dict) -> ToolResult:
+    return ToolResult(img.transpose(Image.Transpose.FLIP_LEFT_RIGHT), {"flip": "horizontal"})
+
+
+def _flip_vertical(img: Image.Image, p: dict) -> ToolResult:
+    return ToolResult(img.transpose(Image.Transpose.FLIP_TOP_BOTTOM), {"flip": "vertical"})
+
+
+def _crop(img: Image.Image, p: dict) -> ToolResult:
+    raw = p.get("box")
+    if not raw or len(raw) != 4:
+        return ToolResult(img.copy(), {"crop": None})
+    x0, y0, x1, y1 = (int(v) for v in raw)
+    x0, y0 = max(0, x0), max(0, y0)
+    x1, y1 = min(img.width, x1), min(img.height, y1)
+    if x1 <= x0 or y1 <= y0:
+        return ToolResult(img.copy(), {"crop": None})
+    return ToolResult(img.crop((x0, y0, x1, y1)), {"crop": [x0, y0, x1, y1]})
+
+
+def _rotate_90(img: Image.Image, p: dict) -> ToolResult:
+    direction = str(p.get("direction", "cw")).lower()
+    transpose = Image.Transpose.ROTATE_90 if direction == "ccw" else Image.Transpose.ROTATE_270
+    return ToolResult(img.transpose(transpose), {"rotate": direction})
+
+
+def _upscale(img: Image.Image, p: dict) -> ToolResult:
+    try:
+        scale = float(p.get("scale", 1) or 1)
+    except (TypeError, ValueError):
+        scale = 1.0
+    scale = max(1.0, min(4.0, scale))
+    if scale == 1.0:
+        return ToolResult(img.copy(), {"upscale": 1})
+    size = (int(img.width * scale), int(img.height * scale))
+    resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+    out = img.resize(size, resample)
+    if p.get("sharpen"):
+        out = out.filter(ImageFilter.UnsharpMask(radius=1.2, percent=120, threshold=3))
+    return ToolResult(out, {"upscale": scale, "size": list(size)})
+
+
+for _name, _label, _handler in (
+    ("flip_horizontal", "水平翻转", _flip_horizontal),
+    ("flip_vertical", "垂直翻转", _flip_vertical),
+    ("crop", "裁剪", _crop),
+    ("rotate_90", "旋转 90°", _rotate_90),
+    ("upscale", "放大 / 超分", _upscale),
+):
+    _params = (
+        [ToolParam("box", type="strokes", description="裁剪框 [x0,y0,x1,y1]")]
+        if _name == "crop"
+        else [ToolParam("direction", type="enum", default="cw", options=["cw", "ccw"],
+                        description="旋转方向：cw 顺时针 / ccw 逆时针")]
+        if _name == "rotate_90"
+        else [ToolParam("scale", type="float", default=1, description="放大倍率 1~4"),
+              ToolParam("sharpen", type="bool", default=False, description="放大后柔化锐化")]
+    )
+    register(ToolSpec(
+        name=_name, label=_label, description=f"{_label}画布（本地像素变换，不调模型）。",
+        handler=_handler, category="retouch", queued=False, params=_params,
+    ))
+
 
 register(ToolSpec(
     name="text_to_image",

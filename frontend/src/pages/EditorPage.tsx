@@ -301,7 +301,7 @@ export default function EditorPage() {
         <aside className="tool-rail">
           <div className="rail-head">
             <strong>工具控制台</strong>
-            <span>8 个工具</span>
+            <span>工具箱</span>
           </div>
           {authReady && (
             <div id="tool-console">
@@ -329,6 +329,10 @@ export default function EditorPage() {
                       onClick={() => void runCanvasTool("flip_horizontal", {})}>水平翻转</button>
               <button aria-label="垂直翻转" disabled={!activeId}
                       onClick={() => void runCanvasTool("flip_vertical", {})}>垂直翻转</button>
+              <button aria-label="旋转 90 度" disabled={!activeId}
+                      onClick={() => void runCanvasTool("rotate_90", { direction: "cw" })}>旋转 90°</button>
+              <button aria-label="放大两倍" disabled={!activeId}
+                      onClick={() => void runCanvasTool("upscale", { scale: 2, sharpen: true })}>放大 2x</button>
             </div>
             <div className="workspace-tabs" role="tablist" aria-label="工作区面板">
               <button role="tab" aria-selected={centerTab === "canvas"}
