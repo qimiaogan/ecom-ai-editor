@@ -1,6 +1,24 @@
 # HANDOFF
 
-更新时间：2026-12-04
+更新时间：2026-12-04（续）
+
+## 2026-12-04 续：依赖升级 + 新增旋转/放大画布工具（feature/agent-layer-eval，未 push）
+- 用户指令："继续开发，只要写进进程的都是要完成的，不要问我要不要做下一步"。据此清空 TASKS.md 残留 `[ ]`（19/20/24/25 实际早已完成、仅标记遗漏；45 依赖升级本轮完成）。
+- **依赖升级（消除 8 个 npm audit 漏洞）**：官方 registry 审计报 2 critical/4 high/2 moderate（vitest/tinypool/@vitest/mocker、vite、react-router、source-map-js、ws）。`npm update` 在 `^` 范围降到 3（剩 vitest 系）；vitest 5.1.2 需 Node 22.12+ 而系统 Node 20.16 不满足，改用同样修复漏洞但支持 Node 20 的 **vitest 4.1.12**；vite 对齐 **8.2.6**、react-router-dom **7.18.7**。途中踩两个 npm 已知 bug：① `edgesOut` peer 解析崩溃（删 lock 后 `--legacy-peer-deps` 绕过）；② rolldown native binding 目录被 cleanup 改名成 `.binding-win32-x64-msvc-wn7v2kb5`，手动重命名为 `binding-win32-x64-msvc`。最终用本地已有 **Node 22.22.2**（`C:\Users\lqq\.workbuddy\binaries\node\versions\22.22.2`）干净重建，`found 0 vulnerabilities`，vitest/build/lint 全绿。**环境注意**：系统 Node 20.16 跑 vite 8 会 EBADENGINE 警告 + rolldown sourcemap bug，前端工具链请用 Node 22.22.2（PATH 前置）。
+- **新增 rotate_90 / upscale 画布工具**：对标参考项目的旋转/超分能力，后端 `builtin.py` 注册两个纯本地工具（`rotate_90` direction=cw/ccw 用 PIL transpose；`upscale` scale 1~4 + UnsharpMask 锐化），`queued=False`（不调模型/不计费 API）。TDD 先红后绿：`test_canvas_tools.py` 加 6 条（旋转两向/放大/noop/上限钳制/sharpen）。**真机暴露 502**：`sharpen=True` 走 `Image.Filter.UnsharpMask` 错误引用（PIL 的 ImageFilter 是独立模块）抛 AttributeError → 补回归测试后修为 `ImageFilter.UnsharpMask`。前端 `EditorPage.tsx` canvas-actions 加「旋转 90°」「放大 2x」按钮，工具清单 11→13，并把错误的"8 个工具"硬编码改为"工具箱"。
+- 真机（agent-browser，重启后端加载新工具）：上传图 → 点「旋转 90°」→ 额度 88→87、结果图渲染；点「放大 2x」→ 请求 200、额度 87→84、右侧图层链显示 upscale/rotate_90/flip 层级、console 干净、截图视觉正常。证据 `docs/evidence/canvas-tools-02-rotate.png`、`canvas-tools-03-upscale.png`。
+- 验证：后端 pytest **209 passed / 1 skipped**（画布工具 10 条）、前端 vitest **68 passed**（Node 22）、tsc/build 全绿、audit 0 漏洞。分支未 push，provider 真实 DashScope。
+- **仍未做**（下一轮）：真正 react-konva 文档画布（现在仍 img+CSS transform）、扩图/超分走 provider 真模型（当前 upscale 是 Lanczos 本地近似）、拆层、模板库瀑布流。
+
+## 2026-12-04 多页面产品化（主页/登录/创作/工作台 + 画布工具）
+- 用户对比参考项目截图指出"我们只有一个功能页面，人家有主页、登录、创作、创作工作台"。按其页面组织迁移：`react-router-dom@7.18.2`，`pages/{Landing,Auth,Create,Editor}Page.tsx`，App.tsx 改路由壳；EditorPage 为原工作台完整逻辑（所有 data-testid 保留）。
+- **LandingPage**：参考截图的营销首屏（"一句话，交付可上架的商品物料"、输入框、示例 chips、能力卡片），`landing-start` 跳 `/create?prompt=…`。
+- **AuthPage**：登录（后端仅 demo 账号，无 register 端点，按 YAGNI 不做注册），预填 `demo/demo1234`，登录后跳 `/`。
+- **CreatePage**：prompt + 比例(1:1/4:5/3:4/9:16/16:9) + 数量(1/2/4/6) + 上传图片 + URL prompt 回填；上传自动登录并进工作台。
+- **画布工具**：后端新增 `flip_horizontal`/`flip_vertical`/`crop` 三工具（`builtin.py`，PIL 本地变换，queued=False，不调模型），TDD 4 条；前端工作台 `canvas-actions` 加裁剪/水平翻转/垂直翻转快捷按钮，上传时记录 naturalWidth/Height（jsdom 下 300ms 超时回退）。工具清单 16→22。
+- 真机：landing→start→create、auth 登录→`/`、上传图→水平翻转→额度 90→89→结果正常、垂直翻转正常，console 干净。证据 `docs/evidence/multi-01-landing.png`、`multi-02-auth.png`、`multi-03-create.png`、`multi-04-editor.png`、`multi-05-flip.png`。
+- 验证：pytest **203 passed / 1 skipped**、vitest **68 passed**、tsc/lint/build 绿。分支未 push；当前 provider 真实 DashScope。
+- **未做**（下一轮）：Konva 画布（现在仍是 img+CSS transform，不是 react-konva 文档画布）；扩图/超分/拆层工具；模板库瀑布流。先补页面结构与基础工具，避免一次性重构 CanvasStage 引入回归。
 
 ## 2026-12-04 参考项目 ai-picture-editor 调研与启动（只读+启动，不改其代码）
 - 用户问其画布能力来源及资源是否够启动。调研结论：react-konva/konva 画布（`frontend/package.json:14,17`），权威数据后端 `LayerDocument`（`backend/app/layers.py`），前端交互预览+变换写回。逐项：裁剪/翻转=文档变换（`edits/document.py:11,145`）；去背景=rembg/ONNX（`edits/pixels.py:9`）；换背景/扩图/超分=DashScope API（`providers/dashscope.py:31,59,74`）；调色=PIL+Konva 滤镜；拆层=rembg+OpenCV inpaint+OCR+provider；点选=SAM via rembg（`edits/segment.py:67`）；笔刷=PIL 光栅化（`edits/mask.py:31`）。工具入口 `EditorToolbar.tsx:147-245`，共 22 个工具。

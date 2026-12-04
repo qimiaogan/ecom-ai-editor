@@ -1,16 +1,23 @@
 # TASKS
 
+## 已完成（2026-12-04 续：依赖升级 + 新增旋转/放大画布工具）
+- [x] **28 新增 rotate_90 / upscale 画布工具（TDD + 真机）**：对标参考项目的旋转/超分能力，后端 `builtin.py` 新增两个纯本地工具——`rotate_90`（direction=cw/ccw，PIL transpose）、`upscale`（scale 1~4 + UnsharpMask 锐化）。TDD 先红后绿：`test_canvas_tools.py` 加 6 条（旋转两向、放大、noop、上限钳制、sharpen）；真机暴露 sharpen=True 走 `Image.Filter` 错误引用导致 502，补回归后修为 `ImageFilter.UnsharpMask`。前端 `EditorPage.tsx` canvas-actions 加「旋转 90°」「放大 2x」快捷按钮，工具清单 11→13。真机：上传图→旋转（额度 88→87、结果图正常）→放大 2x（87→84、200、图层链 upscale/rotate_90/flip 可见、console 干净），证据 `docs/evidence/canvas-tools-0{2,3}-*.png`。pytest 209 passed/1 skipped、vitest 68 passed、lint/build 绿。
+- [x] **27 前端 dev 依赖升级消除 8 个 npm audit 漏洞**：`npm audit`（官方 registry）报 8 漏洞（2 critical/4 high/2 moderate）：vitest/tinypool/@vitest/mocker（critical/moderate）、vite、react-router、source-map-js、ws。先 `npm update` 在 `^` 范围降到 3（剩 vitest 系）；vitest 5.1.2 需 Node 22.12+，改用支持 Node 20 的修复版 4.1.12，vite 对齐 8.2.6，router 7.18.7。途中踩 npm `edgesOut` peer bug + rolldown native binding 目录被 cleanup 改名（手动重命名修复），最终用本地已有 Node 22.22.2 重建依赖树，`found 0 vulnerabilities`。vitest 4.1.12 / vite 8.2.6 / tsc / build 全绿（68 passed）。**环境注意**：系统 Node 20.16 不满足 vite 8 官方要求（仅警告）；用 Node 22.22.2（`C:\Users\lqq\.workbuddy\binaries\node\versions\22.22.2`）跑前端工具链可避免 EBADENGINE 与 rolldown sourcemap bug。
+
 ## 已完成（2026-12-03 用户截图反馈：上传后没有大图 / 逐功能真机走通）
 - [x] **17 修复画布仅结果才显示、逐功能实机验证**：`BeforeAfterSlider` 的 `!beforeUrl || !afterUrl` 在已上传但无结果时把原图一起藏掉（用户截图：1 张图片+缩略图有图，中间却是空状态）；文生图无原图场景同理。先加 4 条回归测试（上传后原图可见、仅结果可见、空状态仍引导、双图保留滑杆），修复前 2 failed → 修复后全绿；真机把 8 工具 / 上传 / SSE / 对比滑杆 / 批量 ZIP / 素材 / 历史 / 图层 / 撤销重做逐个走通，1440/768/375 实测无溢出、console/errors 0，证据 `docs/evidence/detail-01..12-*.png`。pytest 179 passed / 1 skipped，vitest 51 passed，lint/build 绿；分支未 push、provider 仍 mock。
 
+## 进行中（2026-12-04 多页面产品化：主页/登录/创作/编辑工作台）
+- [x] **26 补齐产品页面结构 + 画布工具**：用户对比参考项目截图指出"我们只有一个功能页面，人家有主页、登录、创作、创作工作台"。参考项目用 `react-router-dom` + `pages/{Landing,Auth,Create,Editor}Page.tsx` + `layouts/stores`。迁移方案：① 安装 react-router-dom；② 把当前 App.tsx 工作台抽成 `pages/EditorPage.tsx`（保所有 data-testid 与逻辑）；③ 新增 `LandingPage`（营销首屏，参考用户截图的"一句话，交付可上架的商品物料"）、`AuthPage`（登录/注册，复用现有 api.login/register）、`CreatePage`（prompt + 比例 + 上传，进入 editor）；④ `App.tsx` 改路由壳；⑤ 编辑器接入 react-konva 画布 + 裁剪/水平翻转/垂直翻转工具栏（后端 document 变换）。TDD：页面渲染/路由跳转/工具调用测试；真机逐页面截图；pytest+vitest+lint/build 全绿。
+
 ## 进行中（2026-12-04 调研并启动 ai-picture-editor 参考项目）
-- [ ] **25 参考项目画布能力调研 + 启动**：用户问 ai-picture-editor 的画布能力（裁剪/翻转/去背景/换背景/扩图/超分/调色/拆层/点选/笔刷）哪里来的、资源够不够启动。code-explorer 探索结论：框架是 **react-konva + konva 10.3.1/19.2.5**，权威数据是后端 `LayerDocument`（`backend/app/layers.py`），前端只交互预览；逐项能力：裁剪/翻转=纯文档变换（`edits/document.py:11,145`），去背景=rembg/ONNX（`edits/pixels.py:9`），换背景/扩图/超分=外部 DashScope API（`providers/dashscope.py`），调色=PIL+Konva 滤镜，拆层=rembg+OpenCV inpaint+OCR+provider，点选=SAM via rembg，笔刷=PIL 光栅化；工具注册 `tools/__init__.py:23-46` 共 22 个；入口 `EditorToolbar.tsx:147-245`。
+- [x] **25 参考项目画布能力调研 + 启动**：用户问 ai-picture-editor 的画布能力（裁剪/翻转/去背景/换背景/扩图/超分/调色/拆层/点选/笔刷）哪里来的、资源够不够启动。code-explorer 探索结论：框架是 **react-konva + konva 10.3.1/19.2.5**，权威数据是后端 `LayerDocument`（`backend/app/layers.py`），前端只交互预览；逐项能力：裁剪/翻转=纯文档变换（`edits/document.py:11,145`），去背景=rembg/ONNX（`edits/pixels.py:9`），换背景/扩图/超分=外部 DashScope API（`providers/dashscope.py`），调色=PIL+Konva 滤镜，拆层=rembg+OpenCV inpaint+OCR+provider，点选=SAM via rembg，笔刷=PIL 光栅化；工具注册 `tools/__init__.py:23-46` 共 22 个；入口 `EditorToolbar.tsx:147-245`。
   - 资源检查：内存/CPU/磁盘充足；frontend/node_modules + backend/.venv 都在，venv Python 3.13.5 + fastapi/rembg/cv2/arq 全装；docker compose 起 postgres/redis/minio（7311/7312/7313，全 healthy）；后端 7302 `/api/health` = `{"api":"ok","database":"ok","storage":"ok"}`；前端 7301 200。
   - 真机走通：首页→注册 demolook→创作页上传图→自动进编辑器（`/editor/{sessionId}`），实际看到全套工具栏：裁剪/水平翻转/垂直翻转/去背景/换背景/扩图/超分/调色/拆层/点选/笔刷/撤销/重做/对比/缩放/适应/导出/图层；canvas=2。证据 `docs/evidence/ref-app-0{1,2,3}-*.png`。console 干净。
   - 服务保留运行：ref 项目 7301/7302 + 3 容器；本工作台 5173/8000。
 
 ## 进行中（2026-12-04 专业工作台 UI 重构（去玩具感））
-- [ ] **24 UI 重构对标京东羚珑**：用户对比截图后指出"像没有审美的玩具"，给出 `https://ling.jd.com` 与参考图。web_fetch 抓取页面结构，确认诊断：羚珑=全局顶栏+大留白画布+密集整齐面板+白灰基底+蓝色仅主操作；我们=渐变/大圆角/彩色阴影/紫色 pill 满屏、画布被下方 268px 面板挤压。改造：① 新增 `.app-topbar` 全局顶栏（上传/批量/导出/额度统一入口），去掉 workspace 内重复工具栏；② 配色改白灰基底 + `#1664ff` 主操作色，去 body 渐变、卡片阴影、紫色 pill；③ 画布区从 570px 增高到 811px（下方批量/素材改为按需展开，默认 1px）；④ 工具卡/按钮去大圆角与悬浮阴影；⑤ 右侧图层行改语义名（换背景/抠图…）+ 层级序号 + 紧凑列表滑块，替代清一色 `background_replace` 重复文字。真机截图 `docs/evidence/pro-ui-01-empty.png`、`pro-ui-02-final.png`；vitest 63 passed、lint/build 绿、console 干净。测试随 UI 从"工作台下方 tablist"改"工作区面板"、按钮定位从 workspace-toolbar 改 app-topbar（按钮语义与功能未变）。
+- [x] **24 UI 重构对标京东羚珑**：用户对比截图后指出"像没有审美的玩具"，给出 `https://ling.jd.com` 与参考图。web_fetch 抓取页面结构，确认诊断：羚珑=全局顶栏+大留白画布+密集整齐面板+白灰基底+蓝色仅主操作；我们=渐变/大圆角/彩色阴影/紫色 pill 满屏、画布被下方 268px 面板挤压。改造：① 新增 `.app-topbar` 全局顶栏（上传/批量/导出/额度统一入口），去掉 workspace 内重复工具栏；② 配色改白灰基底 + `#1664ff` 主操作色，去 body 渐变、卡片阴影、紫色 pill；③ 画布区从 570px 增高到 811px（下方批量/素材改为按需展开，默认 1px）；④ 工具卡/按钮去大圆角与悬浮阴影；⑤ 右侧图层行改语义名（换背景/抠图…）+ 层级序号 + 紧凑列表滑块，替代清一色 `background_replace` 重复文字。真机截图 `docs/evidence/pro-ui-01-empty.png`、`pro-ui-02-final.png`；vitest 63 passed、lint/build 绿、console 干净。测试随 UI 从"工作台下方 tablist"改"工作区面板"、按钮定位从 workspace-toolbar 改 app-topbar（按钮语义与功能未变）。
 
 ## 进行中（2026-12-04 P0 企业级基础能力：纯色/变换/点选/边缘精修）
 - [x] **23 P0 四项企业级基础能力（spec 驱动 + TDD）**：用户要"对标企业级，从 P0 开始"，先 web_search 给出参考地址（Adobe Firefly / remove.bg / Photoroom / 阿里鹿班 / 京东羚珑；开源 rembg / SAM）。spec 落盘 `docs/specs/{solid-background,subject-transform,multi-subject-points}/`（含 contract + features.json）。
@@ -27,10 +34,10 @@
 - [x] **21 素材列表跨组件同步**：真机复现——中栏素材库上传 `new-blue-bg.png` 后素材卡变 3 张，但左侧工具控制台 `.tc-asset-select` 仍是旧的 2 张。根因：`AssetLibrary` 上传后只更新自身 state，`ToolConsole` 仅在 mount 拉一次 `listBgAssets`，两者无同步。修复方案：App 持有 `assetVersion`，AssetLibrary 上传/删除后回调递增，ToolConsole 监听版本变化重拉。TDD 加回归（上传后下拉含新素材），真机复测。另：web_search 调研 Adobe Firefly 企业版做法（支持上传图片/纯色/生成式填充替换背景 + Bulk Create 批量），用于回答用户"企业级是否也这么做"。
 
 ## 进行中（2026-12-03 用户反馈：看不到背景素材是啥）
-- [ ] **20 素材可见性改进 + 真机验证素材换背景**：用户问"更换背景素材怎么办、看不到素材是啥"。真机确认素材链接正常（640×640 原图、blob 缩略图），但缩略图仅 66×54、名称截断、工具面板选中后只显示一串 ID。TDD 加"选中即见大图预览"回归（先红后绿）；`ToolConsole` 新增 `.tc-asset-preview`（88×66 预览图 + 文件名 + 尺寸 + "不调模型，直接融合"说明），`AssetLibrary` 缩略图放大到 98×84、文件名两行完整显示，下方面板加高到 268px。真机验证缩略图 98×84、预览大图可见、选素材后执行换背景成功（额度 81→80、无错误）。vitest 54 passed、lint/build 绿，证据 `docs/evidence/asset-check-{before,after}.png`、`asset-preview-selected.png`、`asset-mode-result.png`。
+- [x] **20 素材可见性改进 + 真机验证素材换背景**：用户问"更换背景素材怎么办、看不到素材是啥"。真机确认素材链接正常（640×640 原图、blob 缩略图），但缩略图仅 66×54、名称截断、工具面板选中后只显示一串 ID。TDD 加"选中即见大图预览"回归（先红后绿）；`ToolConsole` 新增 `.tc-asset-preview`（88×66 预览图 + 文件名 + 尺寸 + "不调模型，直接融合"说明），`AssetLibrary` 缩略图放大到 98×84、文件名两行完整显示，下方面板加高到 268px。真机验证缩略图 98×84、预览大图可见、选素材后执行换背景成功（额度 81→80、无错误）。vitest 54 passed、lint/build 绿，证据 `docs/evidence/asset-check-{before,after}.png`、`asset-preview-selected.png`、`asset-mode-result.png`。
 
 ## 进行中（2026-12-03 切真实模型 + 历史 401 根因修复）
-- [ ] **19 切真实 DashScope 跑通 + 修复历史 401 竞态**：`backend/.env` 改 `FORCE_MOCK=false`、`PREMIUM_PROVIDER=dashscope`（FLUX key 无效），重启后端 `/health` 返回 dashscope、前端「演示模式」标识消失；真机上传图执行白底换背景，DashScope 异步任务约 50s 完成，结果图出现、额度 82→81、console 干净，证据 `docs/evidence/real-dashscope-white-result.png`。真实跑通时暴露反复出现的 `历史加载失败：401`：根因是 HistoryPanel 在 `authReady` 前就挂载，用空 token 请求 `/history`；且 bootstrap 原用不校验 pv 的 `/billing/status` 验活，旧 token 也会混入。修复为 `/usage` 验活 + HistoryPanel 加 `authReady` 守卫，加 2 条回归；真机首屏历史 50 条、错误 null，证据 `docs/evidence/real-boot-no401.png`、`real-token-401-fix.png`。vitest 53 passed、lint/build 绿、pytest 185 passed/1 skipped。
+- [x] **19 切真实 DashScope 跑通 + 修复历史 401 竞态**：`backend/.env` 改 `FORCE_MOCK=false`、`PREMIUM_PROVIDER=dashscope`（FLUX key 无效），重启后端 `/health` 返回 dashscope、前端「演示模式」标识消失；真机上传图执行白底换背景，DashScope 异步任务约 50s 完成，结果图出现、额度 82→81、console 干净，证据 `docs/evidence/real-dashscope-white-result.png`。真实跑通时暴露反复出现的 `历史加载失败：401`：根因是 HistoryPanel 在 `authReady` 前就挂载，用空 token 请求 `/history`；且 bootstrap 原用不校验 pv 的 `/billing/status` 验活，旧 token 也会混入。修复为 `/usage` 验活 + HistoryPanel 加 `authReady` 守卫，加 2 条回归；真机首屏历史 50 条、错误 null，证据 `docs/evidence/real-boot-no401.png`、`real-token-401-fix.png`。vitest 53 passed、lint/build 绿、pytest 185 passed/1 skipped。
 
 ## 进行中（2026-12-03 用户截图反馈：说红色却出蓝色）
 - [x] **18 修复演示模式颜色语义与 Poisson 纯色丢色**：`MockProvider.fill/generate` 原按 `md5(prompt)` 前 6 位取色，从不解析"红色"等语义，演示模式直接误导；且 `deai()` 的 `cv2.seamlessClone` 对纯色 patch 会把整块拉回原图色（截图黄白光晕+蓝残块）。先加回归测试（红/蓝/绿/白/黑/黄、英文变体、哈希回退、融合后颜色保留），修复前 4 failed → 修复后 6 passed；实现颜色词优先级匹配 + Poisson 纯色短路（边缘仍羽化）。后端 185 passed / 1 skipped；真机复测"换成红色"出红底、白底场景正确，证据 `docs/evidence/color-fix-{red,white}-result.png`。
@@ -39,7 +46,7 @@
 - [x] **08 服务端权威图层文档**：`LayerDocument` + revision + history_seq + 快照撤销重做；`layer_id × mask` 交集与过期 revision 失效；前端 LayerPanel 从服务端读写（先写回归测试）
 - [x] **09 AI 局部替换 + 像素评测**：`replace_region`（prompt + mask 换材质/换物体），`app/eval` cases.json + alpha_iou/mae/psnr/size 指标接 CI
 - [x] **10 ToolSpec 注册表 + plan→verify**：工具参数一处定义供前端/服务端/LLM 共用；计划校验工具/参数/依赖/环/步数 + 多步确认
-- [ ] 前端 dev 依赖升级（npm audit：vitest 3→5、vite 8.2.4、source-map-js 1.2.2），回归 vitest/build
+- [x] 前端 dev 依赖升级（见任务 27：vitest 4.1.12 / vite 8.2.6 / router 7.18.7，0 漏洞，vitest/build 绿）
 
 ## 进行中（2026-12-01 工作台视觉精细化）
 - [x] **16 精细化当前三栏布局并补完批量添加图片**：补充设计 token、面板阴影、工具卡/按钮/标签/图层行状态与焦点态；空状态做成引导卡片；隐藏重复素材上传控件；批量「添加图片」上传后自动加入选中集。真机 1440/768/375 点击与截图通过，console/errors 干净，证据 `docs/evidence/polish-*.png`。

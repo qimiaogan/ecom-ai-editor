@@ -38,6 +38,9 @@
 | 2026-12-04 | 素材模式去光晕 | pytest **188 passed / 1 skipped**（光晕回归 3 条）；真机背景干净、白紫 halo 消失 | `docs/evidence/asset-halo-fixed.png`、`HANDOFF.md` 顶部 |
 | 2026-12-04 | P0 企业级基础能力 | pytest **199 passed / 1 skipped**、vitest **63 passed**、lint/build 绿；spec 3 份落盘；纯色/变换/点选/边缘精修真机逐项验证 | `docs/evidence/solid-bg-red.png`、`transform-applied.png`、`point-mode-add.png`、`HANDOFF.md` 顶部 |
 | 2026-12-04 | 专业工作台 UI 重构 | vitest **63 passed**、lint/build 绿；顶栏+画布 811px+语义图层，console 干净 | `docs/evidence/pro-ui-01-empty.png`、`pro-ui-02-final.png`、`HANDOFF.md` 顶部 |
+| 2026-12-04 | 多页面产品化 + 画布工具 | pytest **203 passed / 1 skipped**、vitest **68 passed**、lint/build 绿；主页/登录/创作/工作台逐页真机通过，翻转工具出图正常 | `docs/evidence/multi-01..05-*.png`、`HANDOFF.md` 顶部 |
+| 2026-12-04 | 前端 dev 依赖升级（消除 8 个 npm audit 漏洞） | `found 0 vulnerabilities`；vitest **4.1.12** / vite **8.2.6** / router **7.18.7**；vitest **68 passed**、tsc/build 绿（Node 22.22.2 工具链） | `frontend/package.json`、`HANDOFF.md` 顶部 |
+| 2026-12-04 | 新增 rotate_90 / upscale 画布工具 | pytest **209 passed / 1 skipped**（画布工具 10 条）、vitest **68 passed**、lint/build 绿；真机旋转/放大均 200、额度正常消耗、图层链可见、console 干净 | `docs/evidence/canvas-tools-0{2,3}-*.png`、`HANDOFF.md` 顶部 |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 
