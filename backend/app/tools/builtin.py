@@ -624,8 +624,8 @@ register(ToolSpec(
 
 register(ToolSpec(
     name="upscale_pro",
-    label="AI 超分（真模型）",
-    description="用真模型重绘放大细节；本地 Lanczos 快速档请用 upscale。",
+    label="AI 超分（增强档）",
+    description="provider 在目标尺寸重绘细节（非专用 SR，原像素可能变化）；本地快速档请用 upscale。",
     handler=_upscale_pro,
     category="retouch",
     queued=True,

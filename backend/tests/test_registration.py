@@ -66,14 +66,53 @@ def test_register_rejects_bcrypt_overlong_password(client) -> None:
 
 def test_register_rate_limit(client, monkeypatch) -> None:
     from app.core.config import get_settings
-    from app.models import RegistrationAttempt
+    from app.models import RegistrationWindow
 
     # DB 为事实源：清表模拟新窗口，不依赖任何进程内缓存
     with db.session_scope() as s:
-        s.query(RegistrationAttempt).delete()
+        s.query(RegistrationWindow).delete()
     monkeypatch.setattr(get_settings(), "registration_rate_limit", 1)
     assert _register(client, "rate-one", "StrongPass123!").status_code in (200, 201)
     assert _register(client, "rate-two", "StrongPass123!").status_code == 429
+
+
+def test_registration_rate_limit_is_atomic_under_concurrency() -> None:
+    """多 worker 并发同 IP：原子 upsert 只放行 limit 次（DB 事实源）。"""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from app.core.security import registration_rate_limited
+    from app.models import RegistrationWindow
+
+    with db.session_scope() as s:
+        s.query(RegistrationWindow).delete()
+    gate = Barrier(8)
+
+    def attempt(_: int) -> bool:
+        gate.wait()
+        return registration_rate_limited("concurrent-ip", 2)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(attempt, range(8)))
+    assert results.count(False) == 2  # 只有 2 次放行
+    assert results.count(True) == 6
+
+
+def test_registration_rate_limit_zero_is_fail_closed(client, monkeypatch) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "registration_rate_limit", 0)
+    assert _register(client, "zero-limit", "StrongPass123!").status_code == 429
+
+
+def test_register_db_failure_returns_503(client, monkeypatch) -> None:
+    import app.api.routes_auth as routes
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("db unavailable")
+
+    monkeypatch.setattr(routes, "registration_rate_limited", boom)
+    assert _register(client, "db-down", "StrongPass123!").status_code == 503
 
 
 def test_user_table_persists(client) -> None:

@@ -39,31 +39,35 @@ class UserExists(ValueError):
 
 
 def registration_rate_limited(ip: str, limit: int, window_seconds: int = 60) -> bool:
-    """注册限流：DB 为事实源，多 worker 共享；limit<=0 一律拒绝（fail-closed）。
+    """注册限流：DB 原子 upsert 为事实源，多 worker 并发不绕过。
 
-    写失败直接抛（由路由映射 503），不静默放行；旧记录顺手清理防表膨胀。
+    - limit<=0 → True（路由 429，fail-closed）
+    - DB 故障 → 抛（路由 503，不静默放行）
+    - 固定窗口桶 + `ON CONFLICT DO UPDATE RETURNING`：判限与计数在单条语句完成。
     """
     import time
 
-    from sqlalchemy import func
+    from sqlalchemy import text
 
-    from app.models import RegistrationAttempt
+    from app.models import RegistrationWindow
 
     if limit <= 0:
         return True
     now = time.time()
+    bucket = int(now // window_seconds)
     with db.session_scope() as s:
-        s.query(RegistrationAttempt).filter(
-            RegistrationAttempt.created_at < now - window_seconds
+        s.query(RegistrationWindow).filter(
+            RegistrationWindow.bucket < bucket - 1
         ).delete(synchronize_session=False)
-        hits = s.query(func.count(RegistrationAttempt.id)).filter(
-            RegistrationAttempt.ip == ip,
-            RegistrationAttempt.created_at >= now - window_seconds,
-        ).scalar() or 0
-        if hits >= limit:
-            return True
-        s.add(RegistrationAttempt(ip=ip, created_at=now))
-    return False
+        attempts = s.execute(text(
+            "INSERT INTO registration_windows (ip, bucket, attempts) "
+            "VALUES (:ip, :bucket, 1) "
+            "ON CONFLICT(ip, bucket) DO UPDATE SET attempts = registration_windows.attempts + 1 "
+            "RETURNING attempts"
+        ), {"ip": ip, "bucket": bucket}).scalar()
+    if attempts is None:  # RETURNING 异常应 fail-closed，不静默按 0 放行
+        raise RuntimeError("注册限流计数未返回")
+    return int(attempts) > limit
 
 
 def register_user(username: str, password: str) -> str:

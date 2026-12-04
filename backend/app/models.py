@@ -38,14 +38,14 @@ class User(Base):
     created_at = Column(Float, nullable=False)
 
 
-class RegistrationAttempt(Base):
-    """注册限流记录：DB 事实源，多 worker 共享（不用进程内字典）。"""
+class RegistrationWindow(Base):
+    """原子限流桶：唯一键 (ip, bucket) + 条件 upsert，多 worker 并发不绕过。"""
 
-    __tablename__ = "registration_attempts"
+    __tablename__ = "registration_windows"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    ip = Column(String(64), nullable=False, index=True)
-    created_at = Column(Float, nullable=False, index=True)
+    ip = Column(String(64), primary_key=True)
+    bucket = Column(Integer, primary_key=True, index=True)
+    attempts = Column(Integer, nullable=False, default=0)
 
 
 class ResourceOwner(Base):

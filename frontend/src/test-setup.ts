@@ -9,17 +9,22 @@ vi.mock("react-konva", async () => {
     return React.createElement(tag, rest, children as React.ReactNode);
   };
   const Stage = (props: Record<string, unknown>) => {
-    const { children, onMouseDown, ...rest } = props;
+    const { children, onMouseDown, onContextMenu, ...rest } = props;
+    const toKonvaEvent = (e: React.MouseEvent<HTMLDivElement>, button: number) => ({
+      target: { getStage: () => ({ getPointerPosition: () => ({ x: e.clientX, y: e.clientY }) }) },
+      evt: { button, preventDefault: () => undefined },
+    });
     return React.createElement("div", {
       ...rest,
       "data-konva-stage": "true",
       onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => {
         // jsdom 无真实画布指针：用 clientX/clientY 模拟 Konva getPointerPosition。
-        const mockEvent = {
-          target: { getStage: () => ({ getPointerPosition: () => ({ x: e.clientX, y: e.clientY }) }) },
-          evt: { button: e.button, preventDefault: () => undefined },
-        };
-        (onMouseDown as ((ev: typeof mockEvent) => void) | undefined)?.(mockEvent);
+        (onMouseDown as ((ev: ReturnType<typeof toKonvaEvent>) => void) | undefined)
+          ?.(toKonvaEvent(e, e.button));
+      },
+      onContextMenu: (e: React.MouseEvent<HTMLDivElement>) => {
+        (onContextMenu as ((ev: ReturnType<typeof toKonvaEvent>) => void) | undefined)
+          ?.(toKonvaEvent(e, 2));
       },
     }, children as React.ReactNode);
   };

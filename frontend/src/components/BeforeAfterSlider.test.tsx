@@ -127,6 +127,16 @@ describe("BeforeAfterSlider Konva 文档画布 + 浮动缩放条（任务 29/35�
     expect(onPointsChange.mock.calls[0][0][0][2]).toBe(1);
   });
 
+  it("@k5 Konva Stage 右键记录背景点（label=0）", () => {
+    const onPointsChange = vi.fn();
+    render(<BeforeAfterSlider beforeUrl="/b.png" afterUrl={null}
+                              pointMode={true} points={[]} onPointsChange={onPointsChange} />);
+    const stage = document.querySelector("[data-konva-stage]") as HTMLElement;
+    fireEvent.contextMenu(stage, { clientX: 100, clientY: 50 });
+    expect(onPointsChange).toHaveBeenCalledTimes(1);
+    expect(onPointsChange.mock.calls[0][0][0]).toEqual([100, 50, 0]);
+  });
+
   it("@k3 适应按钮回到 100%", () => {
     render(<BeforeAfterSlider beforeUrl="/b.png" afterUrl="/a.png" />);
     fireEvent.click(screen.getByLabelText("放大画布"));

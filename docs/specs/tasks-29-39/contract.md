@@ -7,7 +7,7 @@
 - @29-s2 结果层独立应用 x/y/scale/rotation；对比裁剪覆盖在结果层之上。
 - @29-s3 点选走 Konva Stage 指针路径，坐标按视图 zoom 换算回原图像素；右键=背景点，左键=前景点。
 - @29-b1 jsdom 用 test-setup 的 Stage 替身模拟 `getPointerPosition`，真实渲染由 Chrome CDP 验证。
-- 验证：`BeforeAfterSlider.test.tsx @k1-@k4/@t1-@t2`、`scripts/visual_check.mjs`（1440/768/375 三断点）。
+- 验证：`BeforeAfterSlider.test.tsx @k1-@k5/@t1-@t2`（@k4 左键+缩放换算、@k5 右键背景点）、`scripts/visual_check.mjs`（1440/768/375 三断点）。
 
 ## 30 outpaint
 - @30-s1 `direction=left|right|top|bottom|all` + `ratio` 0~2 扩展画布；原图像素严格保留在偏移位置。
@@ -47,7 +47,7 @@
 
 ## 37 注册与多用户
 - @37-s1 `POST /api/auth/register`：用户名白名单、8~128 字符、409 重名、422 非法输入；只返回 JWT/用户名。
-- @37-s2 `allow_registration` 默认 false（fail-closed）；IP 60s 限流以 DB 为多 worker 事实源，DB 故障 503。
+- @37-s2 `allow_registration` 默认 false（fail-closed）；IP 60s 限流以 `registration_windows` 原子 upsert 为多 worker 事实源，limit≤0→429、DB 故障→503。
 - @37-s3 bcrypt 72 字节上限显式校验；保留名大小写不敏感；注册用户资源按 owner 隔离（403/404）。
 - @37-b1 前端错误按 HTTP 状态固定文案，不回显服务端原文。
 - 验证：`test_registration.py`、`Pages.test.tsx @p3b/@p3c`、安全评审 `docs/specs/registration/progress/security-review.md`、Chrome CDP 注册流程。
@@ -64,6 +64,6 @@
 - 验证：`node --test scripts/visual_check.test.mjs` 5/5、`.github/workflows/ci.yml`、`docs/evidence/konva-verified-{1440,768,375}.png`。
 
 ## 共同验证口径
-- 后端 `python -m pytest -q`：235 passed / 1 skipped（新增 radius 用例后 236）。
-- 前端 `npm test`（Node 22.22.2）：82 passed；tsc/lint/build 绿。
+- 后端 `python -m pytest -q`：239 passed / 1 skipped（含 radius/原子限流/fail-closed 回归）。
+- 前端 `npm test`（Node 22.22.2）：83 passed；tsc/lint/build 绿。
 - CI Linux 未实跑；本地 Chrome CDP 三断点实跑；真模型 provider 未在本批次调用（mock + monkeypatch 验证接线），不声称真模型效果已验证。
