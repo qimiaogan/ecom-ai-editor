@@ -2,6 +2,15 @@
 
 更新时间：2026-12-04（续）
 
+## 未完成项统一索引（2026-12-04 全量盘点）
+用户指令："没做的都写进文档"。所有未完成项已统一登记到 **`TASKS.md` 顶部「待做（2026-12-04 全量缺口盘点）」章节**，共 11 项（编号 29~39），按 P0/P1/P2 分组。HANDOFF 以下各轮散落的「未做/仍未做」条目保留为历史口径，但**以 TASKS.md 待办队列为唯一执行清单**。摘要：
+
+- **P0 架构/核心能力**：29 真正 react-konva 文档画布（现 img+CSS transform）、30 扩图 provider 真模型、31 超分 provider 真模型（现 Lanczos 本地近似）、32 拆层、33 笔刷独立工具。
+- **P1 体验深化**：34 左侧模板库瀑布流、35 画布右下角浮动缩放条（依赖 29）、36 右侧图层缩略图。
+- **P2 产品化/质量**：37 注册端点+多用户体系（现仅 demo 账号）、38 u2net 第二只袋鼠分割精度、39 真机验证机制常态化（固化进脚本/CI）。
+
+完成任一任务时：在 `TASKS.md` 勾选 `[x]` → 在本文件顶部追加完成记录（含 TDD/真机证据/测试结果）→ 提交。
+
 ## 2026-12-04 续：依赖升级 + 新增旋转/放大画布工具（feature/agent-layer-eval，未 push）
 - 用户指令："继续开发，只要写进进程的都是要完成的，不要问我要不要做下一步"。据此清空 TASKS.md 残留 `[ ]`（19/20/24/25 实际早已完成、仅标记遗漏；45 依赖升级本轮完成）。
 - **依赖升级（消除 8 个 npm audit 漏洞）**：官方 registry 审计报 2 critical/4 high/2 moderate（vitest/tinypool/@vitest/mocker、vite、react-router、source-map-js、ws）。`npm update` 在 `^` 范围降到 3（剩 vitest 系）；vitest 5.1.2 需 Node 22.12+ 而系统 Node 20.16 不满足，改用同样修复漏洞但支持 Node 20 的 **vitest 4.1.12**；vite 对齐 **8.2.6**、react-router-dom **7.18.7**。途中踩两个 npm 已知 bug：① `edgesOut` peer 解析崩溃（删 lock 后 `--legacy-peer-deps` 绕过）；② rolldown native binding 目录被 cleanup 改名成 `.binding-win32-x64-msvc-wn7v2kb5`，手动重命名为 `binding-win32-x64-msvc`。最终用本地已有 **Node 22.22.2**（`C:\Users\lqq\.workbuddy\binaries\node\versions\22.22.2`）干净重建，`found 0 vulnerabilities`，vitest/build/lint 全绿。**环境注意**：系统 Node 20.16 跑 vite 8 会 EBADENGINE 警告 + rolldown sourcemap bug，前端工具链请用 Node 22.22.2（PATH 前置）。
