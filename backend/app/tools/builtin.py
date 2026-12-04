@@ -105,12 +105,11 @@ def _background_replace(img: Image.Image, p: dict) -> ToolResult:
         blend = float(p.get("blend", 1.0))
         if blend < 0.0 or blend > 1.0:
             blend = max(0.0, min(1.0, blend))  # @b1 越界 clamp，不报错
-        out = deai(
-            img, bg_canvas, m,
-            lighting=float(p.get("lighting", 1.0)),
-            grain=float(p.get("grain", 0.6)),
-        )
-        # 效果校准：blend<1 时在 mask 区域把素材底按 (1-blend) 回混，降低 AI 伪影
+        # 真实照片素材必须走 alpha 合成，不能用 deai（Poisson+光照匹配会把
+        # 素材色往原图拉、在主体边界产生白紫光晕）。主体像素严格来自原图，
+        # mask 只作软边过渡（feather 已在 _build_mask 完成）。
+        out = pixels.composite_over(img, bg_canvas, m)
+        # 效果校准：blend<1 时在 mask 区域把素材底按 (1-blend) 回混
         if blend < 1.0:
             out = _blend_with_bg(out, bg_canvas, m, 1.0 - blend)
         return ToolResult(out, {"mode": "asset", "asset_id": asset_id,
