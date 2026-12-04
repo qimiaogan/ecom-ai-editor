@@ -31,7 +31,7 @@ export default function CreatePage() {
       <header className="app-topbar">
         <div className="brand"><span className="brand-mark">RB</span><strong>RetouchBench</strong></div>
         <div className="topbar-actions">
-          <button className="btn" onClick={() => nav("/editor")}>工作台</button>
+          <button className="btn" onClick={() => nav("/editor")} data-testid="create-workbench">工作台</button>
           <span className="toolbar-status">创作</span>
         </div>
       </header>

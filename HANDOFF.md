@@ -7,8 +7,10 @@
 - 设计与计划：`docs/superpowers/specs/2026-12-04-home-workbench-design.md`、`docs/superpowers/plans/2026-12-04-home-workbench.md`，已提交。
 - 实现：`HomePage` + `HomePage.css` + `src/data/home.ts`；`/` 与 `/home` 为首页，原工作台迁到 `/editor`；`CreatePage` 生成后进入 `/editor`。首页含 4 张营销卡、3 组工具、12 张效果图、分类筛选/搜索、卡片带 prompt 跳 `/create`。
 - 素材：AI 图像生成权限确认超时，按全自治规程不追问，**决定接受 SVG 降级**——12 张本地自绘 SVG 电商场景图（`frontend/public/templates/`），无外部版权/登录态数据风险；视觉保真度低于写实 PNG，后续获得生成许可后可同名替换 PNG，不需改组件。决策已写入设计文档「实施偏差决策」。
-- 验证：前端 vitest **94 passed**、tsc/lint/build 绿、真机脚本 6/6。真浏览器 1440/768/375：首页 4 活动卡 + 12 效果图，`naturalWidth>0` 12/12，`scrollWidth===innerWidth`，console 错误 0；`/editor` 真机仍显示 34 个工具与账号入口。截图 `docs/evidence/home-{1440,768,375}.png`。
-- 待 judge 对照设计评审。
+- 验证：前端 vitest **96 passed / 14 suites**、tsc/lint/build 绿、真机脚本 6/6。真浏览器 1440/768/375：首页 4 活动卡 + 12 效果图，`naturalWidth>0` 12/12，`scrollWidth===innerWidth`，console 错误 0；`/editor` 真机仍显示 34 个工具与账号入口。截图 `docs/evidence/home-{1440,768,375}.png`。真机门脚本实跑：首页 PASS（4/12/12）、工作台 PASS（tools34/konva1/zoom true/errors0）。
+- 依赖说明：`npm ci` 被工作区 safe-delete 守卫（650 文件批量删除阈值）拦截，未强行绕过；改用 `npm install --no-save --no-audit --no-fund` 校验依赖一致性后全量测试 96 passed，build 成功（仅有 chunk 大小 warning）。环境差异如实记录。
+- 微 PR 偏差：`0e013b1` 含 14 个文件（12 SVG + 2 TS），超过 micro-PR ≤12 文件上限；已提交且未改写历史，作为已知偏差保留。后续素材提交按 ≤12 拆分。
+- judge r1/r2 的 blocker/moderate 已整改（CreatePage 双按钮跳 `/editor`、SVG 降级书面接受、品牌分类非空、双真机 CI 门、naturalWidth 断言、临时文件清理）。待 r3 最终复核。
 
 ## 2026-12-04 续：工作台顶栏补登录信息与入口（任务 40，branch feature/agent-layer-eval，未 push）
 - 用户截图反馈：打开 `/` 直接进工作台，顶栏没有当前账号、也没有登录入口；`/auth` 只能从落地页进入。
