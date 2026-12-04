@@ -1,6 +1,13 @@
 # HANDOFF
 
-更新时间：2026-12-04（续：清空 TASKS 29~39）
+更新时间：2026-12-04（续：任务 40 顶栏登录信息）
+
+## 2026-12-04 续：工作台顶栏补登录信息与入口（任务 40，branch feature/agent-layer-eval，未 push）
+- 用户截图反馈：打开 `/` 直接进工作台，顶栏没有当前账号、也没有登录入口；`/auth` 只能从落地页进入。
+- 根因：`EditorPage` 首屏静默用 demo 账号自动登录，顶栏只显示套餐/额度；JWT 里的 `sub` 从未读取展示，也没有切换账号/退出控件。
+- 修复：顶栏显示「账号 demo」（`api.currentUser()` 从本地 JWT 的 `sub` 读取，仅展示、不参与鉴权）、「登录 / 切换账号」链接到 `/auth`、「退出」按钮清 token 并跳登录页；`scripts/visual_check.mjs` 把顶栏账号/登录链接纳入真机断言。回归锁 `App.test.tsx`「顶栏登录信息」先红后绿。
+- 验证：前端 vitest **84 passed**、tsc/lint/build 绿；真浏览器 1440/768/375 三断点均显示「账号 demo」+ `/auth` 链接 + 退出按钮，`scrollWidth === innerWidth`（无横向溢出），截图 `docs/evidence/auth-ui-{1440,768,375}.png`。
+- 说明：首屏仍保留 demo 自动登录（本地演示便利），但用户现在能看到当前账号并主动切换/退出；生产部署应关闭自动登录并强制走 `/auth`（后续产品化项）。
 
 ## 2026-12-04 续：清空 TASKS.md 全部未完成任务（29~39，branch feature/agent-layer-eval，未 push）
 用户指令"查一下没完成的任务继续完成"：按用户规程全自治推进，逐项 TDD 先红后绿、真机验证、commit，11 项全部勾选 `[x]`。

@@ -58,6 +58,7 @@ vi.mock("./api/client", () => ({
   fetchBatchZip: vi.fn(),
   fetchUsage: vi.fn(),
   fetchMyPlan: vi.fn(),
+  currentUser: vi.fn(() => "demo"),
   fetchLayerDoc: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
   putLayerDoc: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
   snapshotLayers: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
@@ -151,6 +152,17 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     fetchUsage.mockResolvedValue({ plan: "pro", limit: 300, used: 1, remaining: 299 });
     render(<App />);
     await waitFor(() => expect(screen.getByText(/pro · 剩余 299\/300/)).toBeTruthy());
+  });
+});
+
+describe("App 顶栏登录信息（用户反馈回归）", () => {
+  it("工作台顶栏显示当前账号并提供登录入口", async () => {
+    login.mockResolvedValue({ access_token: "token-auth-ui", token_type: "bearer" });
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("topbar-user").textContent).toContain("demo"));
+    const link = screen.getByTestId("topbar-login") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("/auth");
+    expect(screen.getByTestId("topbar-logout").textContent).toContain("退出");
   });
 });
 

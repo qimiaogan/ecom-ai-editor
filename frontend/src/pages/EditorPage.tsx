@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import BeforeAfterSlider, { IDENTITY_TRANSFORM, type Transform } from "../components/BeforeAfterSlider";
 import ToolConsole from "../components/ToolConsole";
 import TemplateLibrary from "../components/TemplateLibrary";
@@ -11,6 +12,7 @@ import type { HistoryItem, UploadedImage, Usage } from "../types";
 import "../app.css";
 
 export default function EditorPage() {
+  const nav = useNavigate();
   // 图库：上传追加，缩略图条选 active（单图工具 + 画布用）
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -29,6 +31,7 @@ export default function EditorPage() {
   const [toolResultUrl, setToolResultUrl] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [provider, setProvider] = useState<string | null>(null);
   const [usageVersion, setUsageVersion] = useState(0);
@@ -90,6 +93,10 @@ export default function EditorPage() {
     void bootstrap();
     return () => { cancelled = true; };
   }, [notify]);
+
+  useEffect(() => {
+    if (authReady) setUser(api.currentUser());
+  }, [authReady]);
 
   // 编辑历史作为图层/撤销重做的数据源；工具产出后通过 historyVersion 刷新。
   useEffect(() => {
@@ -287,6 +294,12 @@ export default function EditorPage() {
     ? { ids: batchAddIds, seq: batchAddSeq }
     : null;
 
+  const logout = () => {
+    api.clearToken();
+    setUser(null);
+    nav("/auth");
+  };
+
   return (
     <div className="app">
       <header className="app-topbar">
@@ -297,6 +310,11 @@ export default function EditorPage() {
           <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>
           {provider === "mock" && <span className="provider-badge">演示模式</span>}
           {usage && <span className="usage">套餐 {usage.plan} · 剩余 {usage.remaining}/{usage.limit}</span>}
+          <span className="auth-user" data-testid="topbar-user" title="当前登录账号">
+            {user ? `账号 ${user}` : "未登录"}
+          </span>
+          <Link className="btn" to="/auth" data-testid="topbar-login">登录 / 切换账号</Link>
+          <button className="btn" data-testid="topbar-logout" onClick={logout}>退出</button>
         </div>
       </header>
       <div className="app-body design-shell">

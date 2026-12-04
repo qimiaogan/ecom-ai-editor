@@ -90,6 +90,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   border-radius: 999px; padding: 2px 8px; white-space: nowrap;
 }
 .usage { font-size: 11px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.auth-user {
+  font-size: 11px; color: var(--ink-soft); white-space: nowrap;
+  padding: 0 6px; border-left: 1px solid var(--line); margin-left: 2px;
+}
 
 /* ── 中栏：工具栏 + 画布 + 下方标签 ── */
 .workspace { display: flex; flex-direction: column; overflow: hidden; }

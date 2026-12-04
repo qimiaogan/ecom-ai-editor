@@ -133,6 +133,8 @@ async function verify(opts) {
     layerThumbs: document.querySelectorAll('.lp-thumb').length,
     konvaCanvas: document.querySelectorAll('.konva-host canvas').length,
     hasZoomBar: !!document.querySelector('.zoom-bar'),
+    hasAuthUser: !!document.querySelector('[data-testid="topbar-user"]'),
+    hasAuthLogin: !!document.querySelector('[data-testid="topbar-login"][href="/auth"]'),
     hasRailTabs: document.querySelectorAll('.rail-tabs [role=tab]').length,
     innerWidth: window.innerWidth,
     scrollWidth: document.documentElement.scrollWidth,
@@ -164,7 +166,7 @@ async function verify(opts) {
     && (opts.width > 800 || hasBox("workspace", opts.width - 40, 150));
   const pass = render.rootChildren > 0 && render.tools > 0 && render.hasBatchPanel
     && render.hasLayerPanel && render.layerRows >= 1 && render.hasRailTabs
-    && layoutOk && errors.length === 0
+    && layoutOk && errors.length === 0 && render.hasAuthUser && render.hasAuthLogin
     && (!editor || (render.konvaCanvas > 0 && render.hasZoomBar));
 
   console.log(JSON.stringify({ pass, editor, render, errors, screenshot: opts.out }, null, 2));

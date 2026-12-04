@@ -15,6 +15,20 @@ export function clearToken() {
   localStorage.removeItem("token");
 }
 
+/** 从本地 JWT 读出当前账号（仅展示用，鉴权始终以服务端为准）。 */
+export function currentUser(): string | null {
+  const payload = _token.split(".")[1];
+  if (!payload) return null;
+  try {
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const json = JSON.parse(atob(padded)) as { sub?: unknown };
+    return typeof json.sub === "string" && json.sub ? json.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   if (_token) headers.Authorization = `Bearer ${_token}`;
