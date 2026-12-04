@@ -10,6 +10,7 @@ interface Props {
   examplePrompt?: { text: string; seq: number } | null;
   selectedAssetId?: string | null;
   onSelectAsset?: (id: string | null) => void;
+  assetsVersion?: number;  // 素材库增删后递增，触发本面板重拉列表
 }
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -75,7 +76,7 @@ function canUseSse(tool: Tool, params: Record<string, unknown>): boolean {
 }
 
 export default function ToolConsole({
-  imageId, imageUrl, onResult, examplePrompt, selectedAssetId, onSelectAsset,
+  imageId, imageUrl, onResult, examplePrompt, selectedAssetId, onSelectAsset, assetsVersion = 0,
 }: Props) {
   const [tools, setTools] = useState<Tool[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -113,7 +114,7 @@ export default function ToolConsole({
       .listBgAssets()
       .then(setAssets)
       .catch(() => setAssets([]));
-  }, [current?.name]);
+  }, [current?.name, assetsVersion]);
 
   // 缩略图端点需要 JWT：逐个取回并转 blob URL，避免 <img src> 直接请求导致 401。
   useEffect(() => {

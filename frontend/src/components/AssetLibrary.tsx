@@ -4,10 +4,11 @@ import * as api from "../api/client";
 interface Props {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  onChange?: () => void;  // 素材增删后通知父组件，让工具下拉等其它面板同步刷新
 }
 
 /** 设计稿「背景素材库」：上传/选择/删除本人素材，缩略图走 JWT blob URL。 */
-export default function AssetLibrary({ selectedId, onSelect }: Props) {
+export default function AssetLibrary({ selectedId, onSelect, onChange }: Props) {
   const [assets, setAssets] = useState<api.BgAsset[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -46,6 +47,7 @@ export default function AssetLibrary({ selectedId, onSelect }: Props) {
       await api.deleteBgAsset(id);
       if (selectedId === id) onSelect(null);
       setAssets(await api.listBgAssets());
+      onChange?.();
     } catch (e: any) {
       setError(e?.message || String(e));
     }
@@ -57,6 +59,7 @@ export default function AssetLibrary({ selectedId, onSelect }: Props) {
     try {
       await api.uploadBgAsset(file);
       setAssets(await api.listBgAssets());
+      onChange?.();
     } catch (e: any) {
       setError(e?.message || String(e));
     } finally {

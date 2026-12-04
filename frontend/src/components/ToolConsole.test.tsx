@@ -237,6 +237,28 @@ describe("ToolConsole 设计稿联动", () => {
     expect(screen.queryByText(/asset-1/)).toBeNull();
   });
 
+  it("素材版本变化后重新拉取列表，左侧下拉出现新上传的素材", async () => {
+    listTools.mockResolvedValue([BACKGROUND]);
+    listBgAssets
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { asset_id: "asset-new", url: "/u", width: 640, height: 480, filename: "new-blue-bg.png", content_type: "image/png" },
+      ]);
+    const { rerender } = render(
+      <ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}} assetsVersion={0} />
+    );
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(BACKGROUND.label) }));
+    await waitFor(() => expect(listBgAssets).toHaveBeenCalledTimes(1));
+
+    rerender(
+      <ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}} assetsVersion={1} />
+    );
+    await waitFor(() => expect(listBgAssets).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(
+      [...document.querySelectorAll(".tc-asset-select option")].some((o) => o.textContent === "new-blue-bg.png")
+    ).toBe(true));
+  });
+
   it("素材库选中的 id 写入执行参数", async () => {
     listTools.mockResolvedValue([BACKGROUND]);
     render(

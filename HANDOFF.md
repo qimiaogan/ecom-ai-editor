@@ -1,6 +1,12 @@
 # HANDOFF
 
-更新时间：2026-12-03
+更新时间：2026-12-04
+
+## 2026-12-04 素材列表跨组件同步（feature/agent-layer-eval，未 push）
+- 用户反馈"上传了素材但左侧没显示新加的素材"，并质疑企业级是否也这么做、要求调研。真机复现：中栏素材库上传 `new-blue-bg.png` 后素材卡 2→3，但左侧工具控制台 `.tc-asset-select` 仍是旧的 2 项。根因：`AssetLibrary` 上传后只更新自身 state，`ToolConsole` 仅在 mount 拉一次 `listBgAssets`，两者无同步。
+- 修复（TDD 先红后绿）：新增 2 条回归（AssetLibrary 上传/删除调用 `onChange`；ToolConsole 收到 `assetsVersion` 变化重拉列表并出现新素材），修复前 2 failed → 全绿。`AssetLibrary` 加 `onChange` 回调（上传/删除后调用）；`ToolConsole` 加 `assetsVersion` prop 并在变化时重拉；`App` 持有 `assetVersion` 打通两者。
+- 真机复测：上传后左侧下拉同步出现新素材、删除后同步移除；console 干净（仅 Vite HMR 调试信息）。证据 `docs/evidence/asset-sync-after-upload.png`。vitest **56 passed**、lint/build 绿。
+- 企业级调研（web_search）：Adobe Firefly 企业版「Creativity Production / Bulk Create」支持**三种背景替换输入**——生成式填充（prompt）、上传图片当背景、纯色（HEX）；批量最多 10000 张图，可同时输出变体。说明本产品的「prompt 模式 + 素材模式 + 批量多尺寸」方向与企业级一致；差异在企业级有更细的选区/羽化/PSD 分层输出与中央素材库，本产品的素材库是本地/私有化简化版。
 
 ## 2026-12-03 背景素材可见性改进（feature/agent-layer-eval，未 push）
 - 用户问"更换背景素材怎么办、都看不到素材是啥"。真机确认素材链路正常（640×640 原图、blob 缩略图），问题是呈现：缩略图仅 66×54、名称截断成 `browser-che...`，且工具控制台选中后只显示 asset_id 字符串。

@@ -3,6 +3,9 @@
 ## 已完成（2026-12-03 用户截图反馈：上传后没有大图 / 逐功能真机走通）
 - [x] **17 修复画布仅结果才显示、逐功能实机验证**：`BeforeAfterSlider` 的 `!beforeUrl || !afterUrl` 在已上传但无结果时把原图一起藏掉（用户截图：1 张图片+缩略图有图，中间却是空状态）；文生图无原图场景同理。先加 4 条回归测试（上传后原图可见、仅结果可见、空状态仍引导、双图保留滑杆），修复前 2 failed → 修复后全绿；真机把 8 工具 / 上传 / SSE / 对比滑杆 / 批量 ZIP / 素材 / 历史 / 图层 / 撤销重做逐个走通，1440/768/375 实测无溢出、console/errors 0，证据 `docs/evidence/detail-01..12-*.png`。pytest 179 passed / 1 skipped，vitest 51 passed，lint/build 绿；分支未 push、provider 仍 mock。
 
+## 进行中（2026-12-04 用户反馈：上传素材后左侧下拉不刷新 + 企业级做法调研）
+- [x] **21 素材列表跨组件同步**：真机复现——中栏素材库上传 `new-blue-bg.png` 后素材卡变 3 张，但左侧工具控制台 `.tc-asset-select` 仍是旧的 2 张。根因：`AssetLibrary` 上传后只更新自身 state，`ToolConsole` 仅在 mount 拉一次 `listBgAssets`，两者无同步。修复方案：App 持有 `assetVersion`，AssetLibrary 上传/删除后回调递增，ToolConsole 监听版本变化重拉。TDD 加回归（上传后下拉含新素材），真机复测。另：web_search 调研 Adobe Firefly 企业版做法（支持上传图片/纯色/生成式填充替换背景 + Bulk Create 批量），用于回答用户"企业级是否也这么做"。
+
 ## 进行中（2026-12-03 用户反馈：看不到背景素材是啥）
 - [ ] **20 素材可见性改进 + 真机验证素材换背景**：用户问"更换背景素材怎么办、看不到素材是啥"。真机确认素材链接正常（640×640 原图、blob 缩略图），但缩略图仅 66×54、名称截断、工具面板选中后只显示一串 ID。TDD 加"选中即见大图预览"回归（先红后绿）；`ToolConsole` 新增 `.tc-asset-preview`（88×66 预览图 + 文件名 + 尺寸 + "不调模型，直接融合"说明），`AssetLibrary` 缩略图放大到 98×84、文件名两行完整显示，下方面板加高到 268px。真机验证缩略图 98×84、预览大图可见、选素材后执行换背景成功（额度 81→80、无错误）。vitest 54 passed、lint/build 绿，证据 `docs/evidence/asset-check-{before,after}.png`、`asset-preview-selected.png`、`asset-mode-result.png`。
 

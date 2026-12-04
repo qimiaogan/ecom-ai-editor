@@ -29,6 +29,7 @@ export default function App() {
   const [centerTab, setCenterTab] = useState<"batch" | "assets">("batch");
   const [rightTab, setRightTab] = useState<"layers" | "history">("layers");
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const [assetVersion, setAssetVersion] = useState(0);
   const [examplePrompt, setExamplePrompt] = useState<{ text: string; seq: number } | null>(null);
   const [batchAddSeq, setBatchAddSeq] = useState(0);
   const [batchAddIds, setBatchAddIds] = useState<string[]>([]);
@@ -259,6 +260,7 @@ export default function App() {
                 examplePrompt={examplePrompt}
                 selectedAssetId={selectedAssetId}
                 onSelectAsset={setSelectedAssetId}
+                assetsVersion={assetVersion}
               />
             </div>
           )}
@@ -319,7 +321,8 @@ export default function App() {
                                 onAddCurrent={addToBatch} />
                 </div>
                 <div id="asset-panel" hidden={centerTab !== "assets"}>
-                  <AssetLibrary selectedId={selectedAssetId} onSelect={setSelectedAssetId} />
+                  <AssetLibrary selectedId={selectedAssetId} onSelect={setSelectedAssetId}
+                                onChange={() => setAssetVersion((v) => v + 1)} />
                 </div>
               </>
             )}

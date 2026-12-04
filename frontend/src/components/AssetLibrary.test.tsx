@@ -63,4 +63,21 @@ describe("AssetLibrary（设计稿背景素材库）", () => {
     });
     await waitFor(() => expect(uploadBgAsset).toHaveBeenCalledWith(file));
   });
+
+  it("上传/删除素材后通知父组件刷新其它面板的下拉", async () => {
+    const a1 = { asset_id: "a1", url: "/u", width: 8, height: 8, filename: "a.png", content_type: "image/png" };
+    listBgAssets.mockResolvedValue([a1]);
+    const onChange = vi.fn();
+    render(<AssetLibrary selectedId={null} onSelect={() => {}} onChange={onChange} />);
+    await screen.findByText(/a\.png/);
+
+    fireEvent.change(document.querySelector(".al input[type=file]") as HTMLInputElement, {
+      target: { files: [new File(["x"], "new.png", { type: "image/png" })] },
+    });
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+
+    onChange.mockClear();
+    fireEvent.click(document.querySelector(".al-asset-del") as HTMLElement);
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+  });
 });
