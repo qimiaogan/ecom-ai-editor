@@ -38,6 +38,16 @@ class User(Base):
     created_at = Column(Float, nullable=False)
 
 
+class RegistrationAttempt(Base):
+    """注册限流记录：DB 事实源，多 worker 共享（不用进程内字典）。"""
+
+    __tablename__ = "registration_attempts"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    ip = Column(String(64), nullable=False, index=True)
+    created_at = Column(Float, nullable=False, index=True)
+
+
 class ResourceOwner(Base):
     """资源归属：store.owner_of 的持久源（IDOR 校验基础）。"""
 

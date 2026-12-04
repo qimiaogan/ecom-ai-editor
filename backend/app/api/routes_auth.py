@@ -2,36 +2,21 @@
 from __future__ import annotations
 
 import re
-import threading
-import time
-from collections import defaultdict, deque
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.config import get_settings
-from app.core.security import UserExists, authenticate, create_access_token, register_user
+from app.core.security import (
+    UserExists,
+    authenticate,
+    create_access_token,
+    register_user,
+    registration_rate_limited,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-
-_rate_lock = threading.Lock()
-_rate_hits: dict[str, deque[float]] = defaultdict(deque)
-
-
-def _rate_limited(ip: str, limit: int) -> bool:
-    """每个 IP 60 秒滑动窗口；limit<=0 一律拒绝（fail-closed）。"""
-    if limit <= 0:
-        return True
-    now = time.monotonic()
-    with _rate_lock:
-        hits = _rate_hits[ip]
-        while hits and now - hits[0] >= 60:
-            hits.popleft()
-        if len(hits) >= limit:
-            return True
-        hits.append(now)
-        return False
 
 
 class RegisterIn(BaseModel):
@@ -59,8 +44,14 @@ def register(body: RegisterIn, request: Request):
     settings = get_settings()
     if not settings.allow_registration:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "注册已关闭")
-    if _rate_limited(request.client.host if request.client else "unknown",
-                     settings.registration_rate_limit):
+    try:
+        limited = registration_rate_limited(
+            request.client.host if request.client else "unknown",
+            settings.registration_rate_limit,
+        )
+    except Exception:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "注册服务暂不可用") from None
+    if limited:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "注册过于频繁，请稍后重试")
     try:
         user = register_user(body.username, body.password)

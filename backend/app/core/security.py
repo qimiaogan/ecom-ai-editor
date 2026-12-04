@@ -38,6 +38,34 @@ class UserExists(ValueError):
     """用户名已被占用（注册端点映射 409）。"""
 
 
+def registration_rate_limited(ip: str, limit: int, window_seconds: int = 60) -> bool:
+    """注册限流：DB 为事实源，多 worker 共享；limit<=0 一律拒绝（fail-closed）。
+
+    写失败直接抛（由路由映射 503），不静默放行；旧记录顺手清理防表膨胀。
+    """
+    import time
+
+    from sqlalchemy import func
+
+    from app.models import RegistrationAttempt
+
+    if limit <= 0:
+        return True
+    now = time.time()
+    with db.session_scope() as s:
+        s.query(RegistrationAttempt).filter(
+            RegistrationAttempt.created_at < now - window_seconds
+        ).delete(synchronize_session=False)
+        hits = s.query(func.count(RegistrationAttempt.id)).filter(
+            RegistrationAttempt.ip == ip,
+            RegistrationAttempt.created_at >= now - window_seconds,
+        ).scalar() or 0
+        if hits >= limit:
+            return True
+        s.add(RegistrationAttempt(ip=ip, created_at=now))
+    return False
+
+
 def register_user(username: str, password: str) -> str:
     """创建注册用户：只落 bcrypt hash，用户名唯一由 DB 主键保证。"""
     import time

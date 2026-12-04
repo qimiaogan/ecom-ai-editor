@@ -115,6 +115,18 @@ describe("BeforeAfterSlider Konva 文档画布 + 浮动缩放条（任务 29/35�
     expect(screen.getByTestId("zoom-value").textContent).toBe("125%");
   });
 
+  it("@k4 点选走 Konva Stage 路径（真机可达），缩放后按原图坐标换算", () => {
+    const onPointsChange = vi.fn();
+    render(<BeforeAfterSlider beforeUrl="/b.png" afterUrl={null}
+                              pointMode={true} points={[]} onPointsChange={onPointsChange} />);
+    fireEvent.click(screen.getByLabelText("放大画布"));
+    const stage = document.querySelector("[data-konva-stage]") as HTMLElement;
+    fireEvent.mouseDown(stage, { clientX: 250, clientY: 125 });
+    expect(onPointsChange).toHaveBeenCalledTimes(1);
+    expect(onPointsChange.mock.calls[0][0][0].slice(0, 2)).toEqual([200, 100]);
+    expect(onPointsChange.mock.calls[0][0][0][2]).toBe(1);
+  });
+
   it("@k3 适应按钮回到 100%", () => {
     render(<BeforeAfterSlider beforeUrl="/b.png" afterUrl="/a.png" />);
     fireEvent.click(screen.getByLabelText("放大画布"));

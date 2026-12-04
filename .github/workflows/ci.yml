@@ -28,3 +28,33 @@ jobs:
       - run: cd frontend && npm ci
       - run: cd frontend && npm test -- --run
       - run: cd frontend && npm run build
+
+  visual-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r backend/requirements.txt
+      - run: cd frontend && npm ci
+      - run: node --test scripts/visual_check.test.mjs
+      - name: Start backend + frontend
+        run: |
+          cd backend && FORCE_MOCK=true python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/rb-backend.log 2>&1 &
+          cd frontend && npm run dev -- --host 127.0.0.1 > /tmp/rb-frontend.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8000/api/health >/dev/null && curl -sf http://127.0.0.1:5173/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/rb-backend.log /tmp/rb-frontend.log
+          exit 1
+      - name: Chrome CDP visual gate (real render / Konva / console errors)
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/visual_check.mjs --url http://127.0.0.1:5173/ --upload backend/app/eval/dataset/white-bg-actual.png --out docs/evidence/ci-visual.png --width 1440 --height 900 --wait 7000

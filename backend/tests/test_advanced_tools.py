@@ -139,6 +139,21 @@ def test_brush_erase_makes_stroke_transparent() -> None:
     assert alpha[70, 90] == 255
 
 
+def test_brush_radius_parameter_controls_stroke_width() -> None:
+    thin = get_tool("brush").handler(_img(), {
+        "strokes": [[[10, 30], [30, 30]]], "radius": 1, "color": "#00FF00", "provider": "mock",
+    })
+    wide = get_tool("brush").handler(_img(), {
+        "strokes": [[[10, 30], [30, 30]]], "radius": 8, "color": "#00FF00", "provider": "mock",
+    })
+    a = np.asarray(thin.image.convert("RGB"))
+    b = np.asarray(wide.image.convert("RGB"))
+    assert tuple(a[30, 20]) == (0, 255, 0)
+    assert tuple(a[38, 20]) == (120, 80, 40)   # 半径 1 未触及
+    assert tuple(b[38, 20]) == (0, 255, 0)     # 半径 8 应覆盖
+    assert thin.meta["radius"] == 1 and wide.meta["radius"] == 8
+
+
 def test_brush_rejects_invalid_color() -> None:
     with pytest.raises(ValueError, match="color"):
         get_tool("brush").handler(_img(), {"strokes": [[[10, 10]]], "color": "green"})

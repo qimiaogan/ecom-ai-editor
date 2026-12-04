@@ -65,10 +65,12 @@ def test_register_rejects_bcrypt_overlong_password(client) -> None:
 
 
 def test_register_rate_limit(client, monkeypatch) -> None:
-    from app.api.routes_auth import _rate_hits
     from app.core.config import get_settings
+    from app.models import RegistrationAttempt
 
-    _rate_hits.clear()
+    # DB 为事实源：清表模拟新窗口，不依赖任何进程内缓存
+    with db.session_scope() as s:
+        s.query(RegistrationAttempt).delete()
     monkeypatch.setattr(get_settings(), "registration_rate_limit", 1)
     assert _register(client, "rate-one", "StrongPass123!").status_code in (200, 201)
     assert _register(client, "rate-two", "StrongPass123!").status_code == 429

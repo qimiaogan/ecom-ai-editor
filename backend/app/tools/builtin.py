@@ -540,15 +540,15 @@ def _layer_split(img: Image.Image, p: dict) -> ToolResult:
 
 
 # ───────────────────── 33 brush（独立笔刷） ─────────────────────
-def _rasterize_polylines(size: tuple[int, int], strokes: list) -> Image.Image:
+def _rasterize_polylines(size: tuple[int, int], strokes: list, radius: int = 3) -> Image.Image:
     """strokes = [[[x,y], [x,y], ...], ...]：连续折线 + 端点圆帽，避免只画散点。"""
     m = Image.new("L", size, 0)
     d = ImageDraw.Draw(m)
+    radius = max(1, min(64, int(radius)))
     for path in strokes:
         pts = [(int(x), int(y)) for x, y in path]
         if not pts:
             continue
-        radius = 3
         if len(pts) >= 2:
             d.line(pts, fill=255, width=2 * radius + 1, joint="curve")
         for x, y in pts:
@@ -563,7 +563,11 @@ def _brush(img: Image.Image, p: dict) -> ToolResult:
     strokes = p.get("strokes") or []
     if not isinstance(strokes, (list, tuple)) or not strokes:
         raise ValueError("strokes 必须提供至少一条笔画")
-    m = _rasterize_polylines(img.size, strokes)
+    try:
+        radius = int(p.get("radius", 3) or 3)
+    except (TypeError, ValueError) as e:
+        raise ValueError("radius 必须是整数") from e
+    m = _rasterize_polylines(img.size, strokes, radius)
     erase = bool(p.get("erase", False))
     base = pixels.to_rgb(img).convert("RGBA")
     if erase:
@@ -575,7 +579,7 @@ def _brush(img: Image.Image, p: dict) -> ToolResult:
         out = Image.composite(flat, base, m)
         out = out.convert("RGB")
     return ToolResult(out, {"color": color.upper(), "erase": erase,
-                            "strokes": len(strokes)})
+                            "radius": max(1, min(64, radius)), "strokes": len(strokes)})
 
 
 for _name, _label, _handler in (
@@ -660,6 +664,7 @@ register(ToolSpec(
     params=[
         ToolParam("strokes", type="strokes", description="笔画折线 [[[x,y], ...], ...]"),
         ToolParam("color", default="#FFFFFF", description="HEX 颜色 #RGB/#RRGGBB"),
+        ToolParam("radius", type="int", default=3, description="笔刷半径 px（1~64）"),
         ToolParam("erase", type="bool", default=False, description="true=擦除为透明"),
     ],
 ))
