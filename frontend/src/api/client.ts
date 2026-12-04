@@ -200,6 +200,20 @@ export async function fetchResultUrl(result_id: string): Promise<string> {
   return URL.createObjectURL(await res.blob());
 }
 
+/** P0-2：导出 PNG 带变换参数，服务端烘焙进图片，保证下载与画布一致。 */
+export async function fetchExportBlob(result_id: string, t: {
+  x: number; y: number; scale: number; rotation: number;
+}): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const q = new URLSearchParams({
+    x: String(t.x), y: String(t.y), scale: String(t.scale), rotation: String(t.rotation),
+  });
+  const res = await fetch(`${BASE}/export/${encodeURIComponent(result_id)}?${q}`, { headers });
+  if (!res.ok) throw new Error(`导出失败：${res.status}`);
+  return res.blob();
+}
+
 /** 素材缩略图同样需要 JWT：走 fetch + blob URL，避免 <img src> 无 Authorization 得到 401。 */
 export async function fetchAssetUrl(asset_id: string): Promise<string> {
   const headers: Record<string, string> = {};

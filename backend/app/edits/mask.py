@@ -47,6 +47,13 @@ def dilate(mask: Image.Image, radius: int = 3) -> Image.Image:
     return mask.filter(ImageFilter.MaxFilter(2 * radius + 1))
 
 
+def erode(mask: Image.Image, radius: int = 3) -> Image.Image:
+    """收缩选区（MinFilter）：背景 mask 收缩 = 保护主体边缘不被替换。"""
+    if radius <= 0:
+        return mask
+    return mask.filter(ImageFilter.MinFilter(2 * radius + 1))
+
+
 def bbox_of(mask: Image.Image) -> tuple[int, int, int, int] | None:
     arr = np.asarray(mask.convert("L"))
     ys, xs = np.where(arr >= 128)

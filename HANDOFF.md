@@ -2,6 +2,15 @@
 
 更新时间：2026-12-04
 
+## 2026-12-04 P0 企业级基础能力（feature/agent-layer-eval，未 push）
+- 用户要"先找企业级项目地址，然后从 P0 开始完成"。给出参考：Adobe Firefly（firefly.adobe.com）、remove.bg、Photoroom、阿里鹿班（luban.aliyun.com）、京东羚珑（ling.jd.com）；开源 rembg（github.com/danielgatis/rembg）、SAM。结论：鹿班/羚珑的"商品图→抠图→换白底/场景→批量多尺寸"与我们定位一致。
+- 按模式 A 落盘 spec/contract/features 于 `docs/specs/{solid-background,subject-transform,multi-subject-points}/`。用户规程要求全自治、文档化优先于提问，故 spec 落盘供审阅后直接推进，未在对话等 Gate 批准。
+- **P0-1 纯色背景**：`solid_color` HEX（#RGB/#RRGGBB）优先于素材/prompt，alpha 合成（无光晕）；前端 color 控件（取色器 + HEX 框）。真机暴露路由层前置校验漏算 solid_color（400），补路由测试后修复。TDD 5 条，真机红底成功（`docs/evidence/solid-bg-red.png`）。
+- **P0-2 主体变换**：CSS transform 包裹结果层（非 Konva 重构，保对比滑杆不退化）+ 9 手柄 + 数值回显，localStorage 按全局持久化（换浏览器/清缓存会丢，已记录）；导出端点 `/api/export/{id}?x&y&scale&rotation` 用 PIL 仿射烘焙，下载与画布一致。TDD 4 条，真机手柄生效 + 导出像素差 3900 万，`transform-applied.png`。
+- **P0-3 点选补主体**：BiRefNet/IS-Net 需下载 179MB（当前网速 20-40 分钟），按 YAGNI 改用已装的 SAM（rembg sam session）；画布左键前景点/右键背景点 + 绿色/红色标记 + 清空，points 注入执行参数由现有 `_sam_point_mask` 处理。TDD 3 条，真机点选与右键通过，`point-mode-add.png`。**局限**：变换仍作用于整图，未做"只移动主体"的像素级分离。
+- **P0-4 边缘精修**：mask 模块加 `erode`（MinFilter），`_build_mask` 链 expand→erode→feather；新增 expand/erode 参数（去残留/护主体边）。TDD 4 条，真机高级区三参数可见。
+- 验证：pytest **199 passed / 1 skipped**、vitest **63 passed**、tsc/lint/build 绿、console 干净。分支未 push；provider 真实 DashScope（真机纯色/变换用 solid 模式不调模型，无额外 API 费用）。
+
 ## 2026-12-04 素材模式去光晕（feature/agent-layer-eval，未 push）
 - 用户截图反馈：袋鼠换背景后主体边缘一圈白紫光晕，很违和，质疑是否真企业级效果。定位最近历史是 `mode: asset`（素材模式），下载结果图确认主体边缘灰紫 halo。
 - 根因：素材模式错误复用了为「AI 生成渐变背景」设计的 `deai()`（Poisson seamlessClone + mask 边缘 8px 光照/颗粒匹配）；真实照片素材会被光照匹配往原图色拉、Poisson 在边界留梯度残留，形成白紫光晕。

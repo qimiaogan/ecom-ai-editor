@@ -135,9 +135,10 @@ def run_tool(
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     if name == "background_replace":
         _check_bg_asset(body.params, user)  # @b1 存在 / @b2 越权统一 404
-        # @b5 既无 bg_asset_id 也无 prompt → 400（必须给背景来源）
-        if not body.params.get("bg_asset_id") and not (body.params.get("prompt") or "").strip():
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "background_replace 必须提供 bg_asset_id 或 prompt")
+        # @b5 三种背景来源（solid_color / bg_asset_id / prompt）都没有 → 400
+        sources = (body.params.get("solid_color"), body.params.get("bg_asset_id"), (body.params.get("prompt") or "").strip())
+        if not any(sources):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "background_replace 必须提供 solid_color、bg_asset_id 或 prompt")
     res = _run_tool(spec, img, body.params)
 
     result_id = uuid.uuid4().hex
@@ -177,8 +178,9 @@ def run_batch(
 
     if body.tool == "background_replace":
         _check_bg_asset(body.params, user)  # @b1 / @b2 边界
-        if not body.params.get("bg_asset_id") and not (body.params.get("prompt") or "").strip():
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "background_replace 必须提供 bg_asset_id 或 prompt")
+        sources = (body.params.get("solid_color"), body.params.get("bg_asset_id"), (body.params.get("prompt") or "").strip())
+        if not any(sources):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "background_replace 必须提供 solid_color、bg_asset_id 或 prompt")
 
     ratios = parse_many(body.ratios)
     per_image: dict[str, dict] = {}

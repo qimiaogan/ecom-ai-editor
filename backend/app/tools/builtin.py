@@ -69,6 +69,13 @@ def _build_mask(img: Image.Image, p: dict) -> Image.Image:
         m = mask_ops.paint_strokes(m, [(int(x), int(y), int(r), int(v)) for x, y, r, v in p["strokes"]])
 
     m = mask_ops.normalize(m)
+    # P0-4 边缘精修：expand 扩背景选区 → erode 收背景选区（保护主体边缘）
+    expand_px = int(p.get("expand", 0) or 0)
+    if expand_px > 0:
+        m = mask_ops.dilate(m, expand_px)
+    erode_px = int(p.get("erode", 0) or 0)
+    if erode_px > 0:
+        m = mask_ops.erode(m, erode_px)
     if p.get("layers"):
         from app.edits.layers import intersect_layers
 
@@ -89,8 +96,30 @@ def _blend_with_bg(out: Image.Image, bg: Image.Image, m: Image.Image, alpha: flo
 
 
 # ─────────────────────────── 换背景 ───────────────────────────
+def _parse_hex_color(value: str) -> tuple[int, int, int]:
+    """解析 #RRGGBB / #RGB，非法值显式报错（系统边界校验，@s2/@s5）。"""
+    if not isinstance(value, str) or not value.startswith("#"):
+        raise ValueError(f"solid_color 必须是 HEX 颜色（#RRGGBB 或 #RGB），收到：{value!r}")
+    text = value[1:]
+    if len(text) == 3:
+        text = "".join(c * 2 for c in text)
+    if len(text) != 6 or any(c not in "0123456789abcdefABCDEF" for c in text):
+        raise ValueError(f"solid_color HEX 格式非法：{value!r}")
+    return tuple(int(text[i:i + 2], 16) for i in (0, 2, 4))
+
+
 def _background_replace(img: Image.Image, p: dict) -> ToolResult:
     m = _build_mask(img, p)
+
+    # 纯色模式优先于素材/prompt（@s3）：不调模型、不读素材，alpha 合成保主体像素
+    solid = p.get("solid_color")
+    if solid:
+        rgb = _parse_hex_color(solid)
+        flat = Image.new("RGB", img.size, rgb)
+        out = pixels.composite_over(img, flat, m)
+        return ToolResult(out, {"mode": "solid", "solid_color": solid.upper(),
+                                "provider": "solid", "coverage": mask_ops.coverage(m)})
+
     asset_id = p.get("bg_asset_id")
     if asset_id:
         # 素材模式：不调生成模型（省成本 / 可离线，@s5），直接以素材图作背景
@@ -268,12 +297,15 @@ register(ToolSpec(
         ToolParam("strokes", type="strokes", description="笔刷微调 [(x,y,r,255重绘/0保留)]"),
         ToolParam("points", type="strokes", description="点选 [(x,y,1前景/0背景)]"),
         ToolParam("feather", type="int", default=3, description="边缘羽化 px"),
+        ToolParam("expand", type="int", default=0, description="扩张背景选区 px（去主体周围残留原背景）"),
+        ToolParam("erode", type="int", default=0, description="收缩背景选区 px（保护主体边缘不被替换）"),
         ToolParam("lighting", type="float", default=1.0, description="光照匹配强度 0~1"),
         ToolParam("grain", type="float", default=0.6, description="颗粒匹配强度 0~1"),
         ToolParam("blend", type="float", default=1.0, description="素材底回混强度 0~1（<1 降低 AI 伪影）"),
         ToolParam("provider", description="模型 provider（默认取配置）"),
         ToolParam("seed", type="int", description="随机种子，保证可复现"),
         ToolParam("bg_asset_id", description="背景素材ID：不调模型，用素材图作背景（与 prompt 二选一）"),
+        ToolParam("solid_color", type="color", description="纯色背景 HEX（#RRGGBB/#RGB），优先于素材与 prompt"),
         ToolParam("layers", type="strokes", description="服务端权威图层（由 API 注入，勿手动传）"),
     ],
 ))

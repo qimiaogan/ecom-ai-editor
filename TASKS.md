@@ -3,6 +3,14 @@
 ## 已完成（2026-12-03 用户截图反馈：上传后没有大图 / 逐功能真机走通）
 - [x] **17 修复画布仅结果才显示、逐功能实机验证**：`BeforeAfterSlider` 的 `!beforeUrl || !afterUrl` 在已上传但无结果时把原图一起藏掉（用户截图：1 张图片+缩略图有图，中间却是空状态）；文生图无原图场景同理。先加 4 条回归测试（上传后原图可见、仅结果可见、空状态仍引导、双图保留滑杆），修复前 2 failed → 修复后全绿；真机把 8 工具 / 上传 / SSE / 对比滑杆 / 批量 ZIP / 素材 / 历史 / 图层 / 撤销重做逐个走通，1440/768/375 实测无溢出、console/errors 0，证据 `docs/evidence/detail-01..12-*.png`。pytest 179 passed / 1 skipped，vitest 51 passed，lint/build 绿；分支未 push、provider 仍 mock。
 
+## 进行中（2026-12-04 P0 企业级基础能力：纯色/变换/点选/边缘精修）
+- [x] **23 P0 四项企业级基础能力（spec 驱动 + TDD）**：用户要"对标企业级，从 P0 开始"，先 web_search 给出参考地址（Adobe Firefly / remove.bg / Photoroom / 阿里鹿班 / 京东羚珑；开源 rembg / SAM）。spec 落盘 `docs/specs/{solid-background,subject-transform,multi-subject-points}/`（含 contract + features.json）。
+  - **P0-1 纯色背景**：`solid_color` HEX 参数（#RGB/#RRGGBB），solid 优先于素材/prompt，alpha 合成；前端 ParamField 新增 color 控件（取色器+HEX 框），主参数区。TDD 5 条契约（含路由层 400 修复：真机曾暴露"必须提供 prompt"漏算 solid_color）。真机红底出图成功，证据 `docs/evidence/solid-bg-red.png`。
+  - **P0-2 主体变换**：CSS transform 包裹结果层 + 9 个手柄（←→↑↓/−/＋/↺/↻/重置）+ 数值回显；localStorage 持久化；导出端点加 x/y/scale/rotation 参数，PIL 仿射烘焙保证下载与画布一致。TDD 4 条测试，真机手柄操作 + 导出像素差异验证通过，证据 `transform-applied.png`。
+  - **P0-3 点选补主体**：因 BiRefNet/IS-Net 权重需下载 179MB（网络过慢）调整为用现有 SAM 点选；画布左键前景点/右键背景点 + 标记 + 清空，points 注入执行参数。TDD 3 条测试，真机点选标记与计数通过，证据 `point-mode-add.png`。
+  - **P0-4 边缘精修**：mask 模块加 `erode`（MinFilter 收缩背景选区保护主体边缘），`_build_mask` 链 expand→erode→feather，工具参数加 expand/erode。TDD 4 条测试，真机确认高级区三参数可见。
+  - 全量：pytest **199 passed / 1 skipped**、vitest **63 passed**、lint/build 绿、console 干净。分支未 push，provider 真实 DashScope 模式。
+
 ## 进行中（2026-12-04 用户截图：素材换背景袋鼠边缘白紫光晕）
 - [x] **22 素材模式去光晕**：用户截图反馈袋鼠换背景后边缘一圈白紫光晕、很违和。定位到最近历史是 `mode: asset`，根因是素材模式走了 `deai()`（Poisson seamlessClone + 边缘光照/颗粒匹配），这套是为 AI 生成渐变背景设计的，真实照片素材会被往原图色拉、在主体边界产生 halo。TDD 加 `tests/test_asset_mode_halo.py` 3 条回归（背景=素材色、主体像素严格保留、边界无光晕），修复前 1 failed（边界像素 156,148,162 灰紫）→ 修复后全绿。修复：素材模式改用 `pixels.composite_over()` alpha 合成，Poisson 只留给模型模式。后端 188 passed/1 skipped，重启真机用宝蓝素材复跑：背景干净蓝色、光晕消失，证据 `docs/evidence/asset-halo-fixed.png`。**剩余边界**：u2net 对画面右侧第二只袋鼠分割不准，被当作背景换成蓝色——属 mask 分割质量问题，非光晕，已如实记录。
 

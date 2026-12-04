@@ -124,6 +124,30 @@ export default function ParamField({ param, value, onChange }: Props) {
         </div>
       );
 
+    case "color":
+      return (
+        <div className="pf">
+          {label}
+          <div className="pf-color">
+            <input
+              id={id}
+              type="color"
+              className="pf-color-pick"
+              value={/^#[\da-f]{6}$/i.test(String(value ?? "")) ? String(value) : "#ffffff"}
+              onChange={(e) => onChange(e.target.value.toUpperCase())}
+            />
+            <input
+              aria-label="HEX 值"
+              type="text"
+              className="pf-input"
+              placeholder="#FFFFFF"
+              value={value === null || value === undefined ? "" : String(value)}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          </div>
+        </div>
+      );
+
     case "str":
     default:
       return (

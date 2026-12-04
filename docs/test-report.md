@@ -36,6 +36,7 @@
 | 2026-12-03 | 背景素材可见性改进 | vitest **54 passed**、lint/build 绿；素材卡 98×84、选中即见大图预览、素材模式换背景真机成功 | `docs/evidence/asset-preview-selected.png`、`asset-mode-result.png`、`HANDOFF.md` 顶部 |
 | 2026-12-04 | 素材列表跨组件同步 | vitest **56 passed**、lint/build 绿；上传/删除素材后左侧工具下拉同步，真机复测通过 | `docs/evidence/asset-sync-after-upload.png`、`HANDOFF.md` 顶部 |
 | 2026-12-04 | 素材模式去光晕 | pytest **188 passed / 1 skipped**（光晕回归 3 条）；真机背景干净、白紫 halo 消失 | `docs/evidence/asset-halo-fixed.png`、`HANDOFF.md` 顶部 |
+| 2026-12-04 | P0 企业级基础能力 | pytest **199 passed / 1 skipped**、vitest **63 passed**、lint/build 绿；spec 3 份落盘；纯色/变换/点选/边缘精修真机逐项验证 | `docs/evidence/solid-bg-red.png`、`transform-applied.png`、`point-mode-add.png`、`HANDOFF.md` 顶部 |
 
 测试代码：`backend/tests/`（16 个测试文件 + conftest）、`frontend/src/**/*.test.tsx`（5 个文件）、`scripts/test_verify_provider.py`、`scripts/visual_check.test.mjs`（4 例）。逐场景映射见各 `docs/specs/<slug>/progress*`。
 

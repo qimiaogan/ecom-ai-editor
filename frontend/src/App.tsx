@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import BeforeAfterSlider from "./components/BeforeAfterSlider";
+import BeforeAfterSlider, { IDENTITY_TRANSFORM, type Transform } from "./components/BeforeAfterSlider";
 import ToolConsole from "./components/ToolConsole";
 import BatchConsole from "./components/BatchConsole";
 import AssetLibrary from "./components/AssetLibrary";
@@ -14,6 +14,15 @@ export default function App() {
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [resultId, setResultId] = useState<string | null>(null);
+  // P0-2：变换按 result_id 存 localStorage，刷新后恢复（不污染 LayerDocument）
+  const [transform, setTransform] = useState<Transform>(() => {
+    try {
+      const saved = localStorage.getItem("retouch.transform");
+      return saved ? { ...IDENTITY_TRANSFORM, ...JSON.parse(saved) } : IDENTITY_TRANSFORM;
+    } catch { return IDENTITY_TRANSFORM; }
+  });
+  const transformRef = useRef(transform);
+  transformRef.current = transform;
   // 结果图统一走带 JWT 的 fetch → blob URL（img src 不能带 Authorization）。
   const [pickedResultUrl, setPickedResultUrl] = useState<string | null>(null);
   const [toolResultUrl, setToolResultUrl] = useState<string | null>(null);
@@ -30,6 +39,9 @@ export default function App() {
   const [rightTab, setRightTab] = useState<"layers" | "history">("layers");
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
+  // P0-3：画布点选补主体（前景/背景点），传给换背景工具的 points 参数
+  const [pointMode, setPointMode] = useState(false);
+  const [points, setPoints] = useState<number[][]>([]);
   const [examplePrompt, setExamplePrompt] = useState<{ text: string; seq: number } | null>(null);
   const [batchAddSeq, setBatchAddSeq] = useState(0);
   const [batchAddIds, setBatchAddIds] = useState<string[]>([]);
@@ -168,6 +180,11 @@ export default function App() {
     if (last && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(last);
   }, []);
 
+  const onTransformChange = useCallback((t: Transform) => {
+    setTransform(t);
+    localStorage.setItem("retouch.transform", JSON.stringify(t));
+  }, []);
+
   const onToolResult = useCallback((id: string | null) => {
     setResultId(id);
     setPickedResultUrl(null);
@@ -221,7 +238,8 @@ export default function App() {
   const exportPng = async () => {
     if (!resultId) return;
     try {
-      const url = await api.fetchResultUrl(resultId);
+      const blob = await api.fetchExportBlob(resultId, transformRef.current);
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `${resultId}.png`;
@@ -261,6 +279,7 @@ export default function App() {
                 selectedAssetId={selectedAssetId}
                 onSelectAsset={setSelectedAssetId}
                 assetsVersion={assetVersion}
+                points={points}
               />
             </div>
           )}
@@ -301,6 +320,12 @@ export default function App() {
               afterUrl={pickedResultUrl || toolResultUrl}
               activeId={resultId}
               layers={layers}
+              transform={transform}
+              onTransformChange={onTransformChange}
+              pointMode={pointMode}
+              points={points}
+              onPointsChange={setPoints}
+              onPointModeToggle={() => setPointMode((v) => !v)}
               onUpload={() => openUpload("normal")}
               onExample={applyExample}
             />

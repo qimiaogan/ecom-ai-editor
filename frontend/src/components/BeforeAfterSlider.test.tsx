@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import BeforeAfterSlider from "./BeforeAfterSlider";
 import type { LayerView } from "./LayerPanel";
 
@@ -21,6 +21,84 @@ describe("BeforeAfterSlider 图层联动", () => {
     render(<BeforeAfterSlider beforeUrl="/before.png" afterUrl="/after.png"
                               activeId="r1" layers={layers} />);
     expect(screen.queryByTestId("canvas-after")).toBeNull();
+  });
+});
+
+describe("BeforeAfterSlider 点选补主体（P0-3）", () => {
+  it("@s1 点选模式下点击画布按比例换算前景点并显示标记", () => {
+    const onPointsChange = vi.fn();
+    const { container } = render(
+      <BeforeAfterSlider beforeUrl="/b.png" afterUrl={null}
+                         pointMode={true} points={[]} onPointsChange={onPointsChange} />
+    );
+    const img = container.querySelector('[data-testid="canvas-before"]') as HTMLImageElement;
+    vi.spyOn(img, "getBoundingClientRect").mockReturnValue({
+      left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}),
+    });
+    fireEvent.click(img, { clientX: 100, clientY: 50 });
+    expect(onPointsChange).toHaveBeenCalledTimes(1);
+    expect(onPointsChange.mock.calls[0][0][0][2]).toBe(1);
+  });
+
+  it("@s3 右键点击记录背景点", () => {
+    const onPointsChange = vi.fn();
+    const { container } = render(
+      <BeforeAfterSlider beforeUrl="/b.png" afterUrl={null}
+                         pointMode={true} points={[]} onPointsChange={onPointsChange} />
+    );
+    const img = container.querySelector('[data-testid="canvas-before"]') as HTMLImageElement;
+    vi.spyOn(img, "getBoundingClientRect").mockReturnValue({
+      left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}),
+    });
+    fireEvent.contextMenu(img, { clientX: 50, clientY: 25 });
+    expect(onPointsChange).toHaveBeenCalledTimes(1);
+    expect(onPointsChange.mock.calls[0][0][0][2]).toBe(0);
+  });
+
+  it("已有点渲染标记", () => {
+    const { container } = render(
+      <BeforeAfterSlider beforeUrl="/b.png" afterUrl={null}
+                         pointMode={true} points={[[100, 100, 1], [50, 50, 0]]} />
+    );
+    expect(container.querySelectorAll(".canvas-point").length).toBe(2);
+  });
+});
+
+describe("BeforeAfterSlider 主体变换（P0-2）", () => {
+  const transform = { x: 0, y: 0, scale: 1, rotation: 0 };
+
+  it("@t1 结果层应用 transform 样式并在数值变化时更新", () => {
+    const { rerender } = render(
+      <BeforeAfterSlider beforeUrl="/b.png" afterUrl="/a.png" transform={transform} />
+    );
+    const wrap = document.querySelector(".canvas-transform") as HTMLElement;
+    expect(wrap.style.transform).toContain("translate(0px, 0px)");
+    expect(wrap.style.transform).toContain("scale(1)");
+    rerender(
+      <BeforeAfterSlider beforeUrl="/b.png" afterUrl="/a.png"
+                         transform={{ x: 30, y: -20, scale: 1.2, rotation: 15 }} />
+    );
+    expect(wrap.style.transform).toContain("translate(30px, -20px)");
+    expect(wrap.style.transform).toContain("scale(1.2)");
+    expect(wrap.style.transform).toContain("rotate(15deg)");
+  });
+
+  it("@t2 变换手柄按钮触发 onChange（位移/缩放/旋转/重置）", () => {
+    const onChange = vi.fn();
+    render(
+      <BeforeAfterSlider beforeUrl="/b.png" afterUrl="/a.png"
+                         transform={transform} onTransformChange={onChange} />
+    );
+    fireEvent.click(screen.getByLabelText("向右移动"));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ x: 10 }));
+    fireEvent.click(screen.getByLabelText("向上移动"));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ y: -10 }));
+    fireEvent.click(screen.getByLabelText("放大"));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ scale: 1.1 }));
+    fireEvent.click(screen.getByLabelText("顺时针旋转"));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ rotation: 5 }));
+    fireEvent.click(screen.getByLabelText("重置变换"));
+    expect(onChange).toHaveBeenCalledWith({ x: 0, y: 0, scale: 1, rotation: 0 });
   });
 });
 

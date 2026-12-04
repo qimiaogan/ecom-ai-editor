@@ -11,6 +11,7 @@ interface Props {
   selectedAssetId?: string | null;
   onSelectAsset?: (id: string | null) => void;
   assetsVersion?: number;  // 素材库增删后递增，触发本面板重拉列表
+  points?: number[][];     // P0-3 画布点选补主体
 }
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -76,7 +77,7 @@ function canUseSse(tool: Tool, params: Record<string, unknown>): boolean {
 }
 
 export default function ToolConsole({
-  imageId, imageUrl, onResult, examplePrompt, selectedAssetId, onSelectAsset, assetsVersion = 0,
+  imageId, imageUrl, onResult, examplePrompt, selectedAssetId, onSelectAsset, assetsVersion = 0, points = [],
 }: Props) {
   const [tools, setTools] = useState<Tool[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -193,6 +194,8 @@ export default function ToolConsole({
     setProgress(null);
     try {
       const payload = buildPayload(current, params);
+      // P0-3 画布点选优先于高级 textarea（有选中点时注入）
+      if (current.name === "background_replace" && points.length) payload.points = points;
       let id: string;
       if (imageId && canUseSse(current, payload)) {
         setProgress("选区：准备中…");
@@ -329,7 +332,7 @@ export default function ToolConsole({
 
           {current.params
             .filter((p) => !(current.name === "background_replace" && p.name === "bg_asset_id"))
-            .filter((p) => current.name !== "background_replace" || ["prompt", "provider", "blend", "seed"].includes(p.name))
+            .filter((p) => current.name !== "background_replace" || ["prompt", "solid_color", "provider", "blend", "seed"].includes(p.name))
             .map((p) => (
               <ParamField key={p.name} param={p} value={params[p.name]} onChange={(v) => setParam(p.name, v)} />
             ))}
@@ -337,7 +340,7 @@ export default function ToolConsole({
             <details className="tc-advanced">
               <summary>高级选区与融合参数</summary>
               {current.params
-                .filter((p) => !["prompt", "provider", "blend", "seed", "bg_asset_id", "layers"].includes(p.name))
+                .filter((p) => !["prompt", "solid_color", "provider", "blend", "seed", "bg_asset_id", "layers"].includes(p.name))
                 .map((p) => (
                   <ParamField key={p.name} param={p} value={params[p.name]} onChange={(v) => setParam(p.name, v)} />
                 ))}

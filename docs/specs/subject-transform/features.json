@@ -1,0 +1,11 @@
+{
+  "feature": "subject-transform",
+  "phases": ["P0-2"],
+  "items": [
+    { "id": "s1", "spec": "@s1", "status": "pending" },
+    { "id": "s2", "spec": "@s2", "status": "pending" },
+    { "id": "s3", "spec": "@s3", "status": "pending" },
+    { "id": "s4", "spec": "@s4", "status": "pending" },
+    { "id": "s5", "spec": "@s5", "status": "pending" }
+  ]
+}

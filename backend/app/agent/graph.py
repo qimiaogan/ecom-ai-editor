@@ -87,6 +87,7 @@ _TYPES = {
     "enum": str,
     "strokes": list,
     "ratios": list,
+    "color": str,
 }
 
 
