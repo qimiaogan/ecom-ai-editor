@@ -3,6 +3,9 @@
 ## 已完成（2026-12-03 用户截图反馈：上传后没有大图 / 逐功能真机走通）
 - [x] **17 修复画布仅结果才显示、逐功能实机验证**：`BeforeAfterSlider` 的 `!beforeUrl || !afterUrl` 在已上传但无结果时把原图一起藏掉（用户截图：1 张图片+缩略图有图，中间却是空状态）；文生图无原图场景同理。先加 4 条回归测试（上传后原图可见、仅结果可见、空状态仍引导、双图保留滑杆），修复前 2 failed → 修复后全绿；真机把 8 工具 / 上传 / SSE / 对比滑杆 / 批量 ZIP / 素材 / 历史 / 图层 / 撤销重做逐个走通，1440/768/375 实测无溢出、console/errors 0，证据 `docs/evidence/detail-01..12-*.png`。pytest 179 passed / 1 skipped，vitest 51 passed，lint/build 绿；分支未 push、provider 仍 mock。
 
+## 进行中（2026-12-04 专业工作台 UI 重构（去玩具感））
+- [ ] **24 UI 重构对标京东羚珑**：用户对比截图后指出"像没有审美的玩具"，给出 `https://ling.jd.com` 与参考图。web_fetch 抓取页面结构，确认诊断：羚珑=全局顶栏+大留白画布+密集整齐面板+白灰基底+蓝色仅主操作；我们=渐变/大圆角/彩色阴影/紫色 pill 满屏、画布被下方 268px 面板挤压。改造：① 新增 `.app-topbar` 全局顶栏（上传/批量/导出/额度统一入口），去掉 workspace 内重复工具栏；② 配色改白灰基底 + `#1664ff` 主操作色，去 body 渐变、卡片阴影、紫色 pill；③ 画布区从 570px 增高到 811px（下方批量/素材改为按需展开，默认 1px）；④ 工具卡/按钮去大圆角与悬浮阴影；⑤ 右侧图层行改语义名（换背景/抠图…）+ 层级序号 + 紧凑列表滑块，替代清一色 `background_replace` 重复文字。真机截图 `docs/evidence/pro-ui-01-empty.png`、`pro-ui-02-final.png`；vitest 63 passed、lint/build 绿、console 干净。测试随 UI 从"工作台下方 tablist"改"工作区面板"、按钮定位从 workspace-toolbar 改 app-topbar（按钮语义与功能未变）。
+
 ## 进行中（2026-12-04 P0 企业级基础能力：纯色/变换/点选/边缘精修）
 - [x] **23 P0 四项企业级基础能力（spec 驱动 + TDD）**：用户要"对标企业级，从 P0 开始"，先 web_search 给出参考地址（Adobe Firefly / remove.bg / Photoroom / 阿里鹿班 / 京东羚珑；开源 rembg / SAM）。spec 落盘 `docs/specs/{solid-background,subject-transform,multi-subject-points}/`（含 contract + features.json）。
   - **P0-1 纯色背景**：`solid_color` HEX 参数（#RGB/#RRGGBB），solid 优先于素材/prompt，alpha 合成；前端 ParamField 新增 color 控件（取色器+HEX 框），主参数区。TDD 5 条契约（含路由层 400 修复：真机曾暴露"必须提供 prompt"漏算 solid_color）。真机红底出图成功，证据 `docs/evidence/solid-bg-red.png`。

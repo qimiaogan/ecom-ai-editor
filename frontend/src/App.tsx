@@ -35,7 +35,7 @@ export default function App() {
   const [historyVersion, setHistoryVersion] = useState(0);
   const [layerDocVersion, setLayerDocVersion] = useState(0);
   const [layers, setLayers] = useState<LayerView[]>([]);
-  const [centerTab, setCenterTab] = useState<"batch" | "assets">("batch");
+  const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
   const [rightTab, setRightTab] = useState<"layers" | "history">("layers");
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
@@ -263,6 +263,16 @@ export default function App() {
 
   return (
     <div className="app">
+      <header className="app-topbar">
+        <div className="brand"><span className="brand-mark">RB</span><strong>RetouchBench</strong></div>
+        <div className="topbar-actions">
+          <button className="btn" onClick={() => openUpload("normal")}>上传图片</button>
+          <button className="btn" onClick={addToBatch}>加入批量</button>
+          <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>
+          {provider === "mock" && <span className="provider-badge">演示模式</span>}
+          {usage && <span className="usage">套餐 {usage.plan} · 剩余 {usage.remaining}/{usage.limit}</span>}
+        </div>
+      </header>
       <div className="app-body design-shell">
         <aside className="tool-rail">
           <div className="rail-head">
@@ -287,16 +297,15 @@ export default function App() {
 
         <main className="workspace">
           <div className="workspace-toolbar">
-            <button className="btn btn-primary" onClick={() => openUpload("normal")}>上传图片</button>
-            <button className="btn" onClick={addToBatch}>加入批量</button>
-            <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>
-            {provider === "mock" && (
-              <span className="provider-badge" title="当前后端使用 mock provider，出图为流程演示结果">
-                演示模式
-              </span>
-            )}
             <span className="toolbar-status">{images.length ? `${images.length} 张图片` : "暂无图片"}</span>
-            {usage && <span className="usage">套餐 {usage.plan} · 剩余 {usage.remaining}/{usage.limit}</span>}
+            <div className="workspace-tabs" role="tablist" aria-label="工作区面板">
+              <button role="tab" aria-selected={centerTab === "canvas"}
+                      onClick={() => setCenterTab("canvas")}>画布</button>
+              <button role="tab" aria-selected={centerTab === "batch"}
+                      onClick={() => setCenterTab("batch")}>批量</button>
+              <button role="tab" aria-selected={centerTab === "assets"}
+                      onClick={() => setCenterTab("assets")}>素材</button>
+            </div>
           </div>
 
           {images.length > 0 && (
@@ -334,12 +343,7 @@ export default function App() {
           <section className="workspace-lower">
             {authReady && (
               <>
-                <div className="tab-bar" role="tablist" aria-label="工作台下方">
-                  <button role="tab" aria-selected={centerTab === "batch"}
-                          onClick={() => setCenterTab("batch")}>批量面板</button>
-                  <button role="tab" aria-selected={centerTab === "assets"}
-                          onClick={() => setCenterTab("assets")}>背景素材库</button>
-                </div>
+
                 <div id="batch-panel" hidden={centerTab !== "batch"}>
                   <BatchConsole images={images} onDone={onBatchDone} addRequest={addRequest}
                                 onAddImages={() => openUpload("batch")}

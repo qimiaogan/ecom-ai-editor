@@ -4,6 +4,16 @@ import type { HistoryItem } from "../types";
 
 const KEY = "retouch.layers";
 const BASE = "base";
+const TOOL_LABELS: Record<string, string> = {
+  background_replace: "换背景",
+  recolor: "局部改色",
+  replace_region: "局部替换",
+  erase: "去杂物",
+  matting: "抠图",
+  color_grade: "调色",
+  multi_size: "多尺寸",
+  text_to_image: "文生图",
+};
 
 interface LayerState {
   visible: boolean;
@@ -198,7 +208,10 @@ export default function LayerPanel({ history, activeId, onPick, onLayersChange, 
           return (
             <div key={id} className={`lp-row ${id === activeId ? "active" : ""}`}
                  data-testid={`layer-${id}`} onClick={() => id !== BASE && onPick(id)}>
-              <span className="lp-name">{id === BASE ? "背景图层" : (item?.tool || "编辑结果")}</span>
+              <span className="lp-name">
+                {id === BASE ? "背景图层" : (TOOL_LABELS[item?.tool || ""] || item?.tool || "编辑结果")}
+                <small>{id === BASE ? "原图" : `${Math.max(1, order.length - order.indexOf(id))} 层`}</small>
+              </span>
               <input type="checkbox" data-testid={`visible-${id}`} checked={st.visible}
                      onClick={(e) => e.stopPropagation()}
                      onChange={(e) => change(id, { visible: e.target.checked })} aria-label="可见" />

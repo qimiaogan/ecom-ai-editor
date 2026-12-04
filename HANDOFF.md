@@ -2,6 +2,13 @@
 
 更新时间：2026-12-04
 
+## 2026-12-04 专业工作台 UI 重构（去玩具感，feature/agent-layer-eval，未 push）
+- 用户截图对比京东羚珑（`https://ling.jd.com`）后直指"像没有审美的玩具，甚至不如 ai-picture-editor 前端"。web_fetch 抓取羚珑页面结构，诊断出本质差异：专业工作台语言 = **密度、秩序、内容优先**（白灰基底、蓝色仅主操作、画布为王、面板信息密集但整齐）；我们之前用了营销落地页语言（紫色渐变、大圆角、彩色阴影、pill 满屏、画布被下方面板挤压）。
+- 改造（保持所有 data-testid 与功能不变，主要 CSS + 顶栏 DOM）：① `.app-topbar` 全局顶栏统一上传/批量/导出/额度；② 配色切到 `#1664ff`，去 body 渐变/卡片阴影/紫色 pill；③ 画布区从约 570px 增高到 **811px**（下方批量/素材默认收起 1px，点顶部「批量/素材」才展开 220px）；④ 工具卡/按钮紧凑化（28px 高、4px 圆角、去悬浮阴影）；⑤ 右侧图层语义名（换背景/抠图/局部改色…）+ 层级序号 + 紧凑分隔线列表，替代清一色 `background_replace`；⑥ 空状态去虚线框与阴影。
+- 真机截图 `docs/evidence/pro-ui-01-empty.png`、`pro-ui-02-final.png`：画布 811px、下方 1px、图层名显示「换背景 50 层」、errors 0、console 仅调试信息。vitest **63 passed**、lint/build 绿。
+- 测试随 UI 调整定位（按钮从 workspace-toolbar 移到 app-topbar、下方 tablist 改名"工作区面板"），按钮语义和功能未变。
+- **未做**：羚珑式左侧模板库缩略图瀑布流、画布右下角浮动缩放条、右侧图层缩略图——这是下一轮视觉深化的方向，当前先把"玩具感"的根（装饰过度、画布被挤）去掉。
+
 ## 2026-12-04 P0 企业级基础能力（feature/agent-layer-eval，未 push）
 - 用户要"先找企业级项目地址，然后从 P0 开始完成"。给出参考：Adobe Firefly（firefly.adobe.com）、remove.bg、Photoroom、阿里鹿班（luban.aliyun.com）、京东羚珑（ling.jd.com）；开源 rembg（github.com/danielgatis/rembg）、SAM。结论：鹿班/羚珑的"商品图→抠图→换白底/场景→批量多尺寸"与我们定位一致。
 - 按模式 A 落盘 spec/contract/features 于 `docs/specs/{solid-background,subject-transform,multi-subject-points}/`。用户规程要求全自治、文档化优先于提问，故 spec 落盘供审阅后直接推进，未在对话等 Gate 批准。

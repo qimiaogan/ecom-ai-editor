@@ -249,10 +249,10 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
     expect(document.querySelector(".workspace")).toBeTruthy();
     expect(document.querySelector(".inspector")).toBeTruthy();
 
-    const toolbar = document.querySelector(".workspace-toolbar") as HTMLElement;
-    expect(within(toolbar).getByText("上传图片")).toBeTruthy();
-    expect(within(toolbar).getByText("加入批量")).toBeTruthy();
-    expect(within(toolbar).getByText("导出 PNG")).toBeTruthy();
+    const topbar = document.querySelector(".app-topbar") as HTMLElement;
+    expect(within(topbar).getByText("上传图片")).toBeTruthy();
+    expect(within(topbar).getByText("加入批量")).toBeTruthy();
+    expect(within(topbar).getByText("导出 PNG")).toBeTruthy();
 
     expect(screen.getByText("先上传一张商品图，再选工具")).toBeTruthy();
     expect(screen.getByText("把背景换成纯白影棚")).toBeTruthy();
@@ -273,8 +273,8 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
     expect(document.getElementById("history-panel")?.hasAttribute("hidden")).toBe(false);
     expect(document.getElementById("layer-panel")?.hasAttribute("hidden")).toBe(true);
 
-    const lowerTabs = screen.getByRole("tablist", { name: "工作台下方" });
-    fireEvent.click(within(lowerTabs).getByRole("tab", { name: "背景素材库" }));
+    const lowerTabs = screen.getByRole("tablist", { name: "工作区面板" });
+    fireEvent.click(within(lowerTabs).getByRole("tab", { name: "素材" }));
     expect(document.getElementById("asset-panel")?.hasAttribute("hidden")).toBe(false);
   });
 
@@ -289,7 +289,7 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
     await waitFor(() => expect(api.uploadImage).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByText("1 张图片")).toBeTruthy());
 
-    fireEvent.click(within(document.querySelector(".workspace-toolbar") as HTMLElement).getByText("加入批量"));
+    fireEvent.click(within(document.querySelector(".app-topbar") as HTMLElement).getByText("加入批量"));
     expect(screen.getByTestId("batch-add-request").textContent).toBe("img-1");
   });
 
