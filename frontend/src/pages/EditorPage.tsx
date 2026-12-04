@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import BeforeAfterSlider, { IDENTITY_TRANSFORM, type Transform } from "../components/BeforeAfterSlider";
 import ToolConsole from "../components/ToolConsole";
+import TemplateLibrary from "../components/TemplateLibrary";
 import BatchConsole from "../components/BatchConsole";
 import AssetLibrary from "../components/AssetLibrary";
 import HistoryPanel from "../components/HistoryPanel";
@@ -37,6 +38,7 @@ export default function EditorPage() {
   const [layers, setLayers] = useState<LayerView[]>([]);
   const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
   const [rightTab, setRightTab] = useState<"layers" | "history">("layers");
+  const [leftTab, setLeftTab] = useState<"tools" | "templates">("tools");
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
   // P0-3：画布点选补主体（前景/背景点），传给换背景工具的 points 参数
@@ -303,7 +305,13 @@ export default function EditorPage() {
             <strong>工具控制台</strong>
             <span>工具箱</span>
           </div>
-          {authReady && (
+          <div className="rail-tabs" role="tablist" aria-label="左侧面板">
+            <button role="tab" aria-selected={leftTab === "tools"}
+                    onClick={() => setLeftTab("tools")}>工具</button>
+            <button role="tab" aria-selected={leftTab === "templates"}
+                    onClick={() => setLeftTab("templates")}>模板</button>
+          </div>
+          {authReady && leftTab === "tools" && (
             <div id="tool-console">
               <ToolConsole
                 imageId={activeId}
@@ -316,6 +324,12 @@ export default function EditorPage() {
                 points={points}
               />
             </div>
+          )}
+          {leftTab === "templates" && (
+            <TemplateLibrary onApply={(prompt) => {
+              applyExample(prompt);
+              setLeftTab("tools");
+            }} />
           )}
         </aside>
 

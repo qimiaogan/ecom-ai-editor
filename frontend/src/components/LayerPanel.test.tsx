@@ -9,6 +9,7 @@ vi.mock("../api/client", () => ({
   putLayerDoc: vi.fn(async (...args: unknown[]) => ({ image_id: "img-1", revision: 1, history_seq: 0, layers: args[2] })),
   layerUndo: vi.fn(async () => ({ image_id: "img-1", revision: 1, history_seq: 0, layers: [] })),
   layerRedo: vi.fn(async () => ({ image_id: "img-1", revision: 2, history_seq: 0, layers: [] })),
+  fetchResultUrl: vi.fn(async (id: string) => `blob:${id}`),
 }));
 
 // /api/history 按最新在前返回（store.list_history 反转后给前端）
@@ -92,6 +93,23 @@ describe("LayerPanel", () => {
     rerender(<LayerPanel history={[...history, { result_id: "r3", tool: "recolor", ts: 3 }]}
                          activeId="r2" onPick={vi.fn()} />);
     expect(screen.getByTestId("layer-r3")).toBeTruthy();
+  });
+
+  it("@s7 每行结果图层展示带 JWT 拉取的缩略图", async () => {
+    vi.clearAllMocks();
+    vi.mocked(client.fetchResultUrl).mockImplementation(async (id: string) => `blob:${id}`);
+    render(<LayerPanel history={history} activeId="r2" onPick={vi.fn()} />);
+    const thumb = await screen.findByTestId("thumb-r2") as HTMLImageElement;
+    expect(thumb.getAttribute("src")).toBe("blob:r2");
+    expect(client.fetchResultUrl).toHaveBeenCalledWith("r2");
+    expect(screen.queryByTestId("thumb-base")).toBeNull();
+  });
+
+  it("@s8 缩略图加载失败不阻断图层行", async () => {
+    vi.mocked(client.fetchResultUrl).mockRejectedValueOnce(new Error("401"));
+    render(<LayerPanel history={history} activeId="r2" onPick={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId("thumb-r2")).toBeNull());
+    expect(screen.getByTestId("layer-r2")).toBeTruthy();
   });
 
   it("@s5 图层属性变化通知画布", () => {

@@ -44,6 +44,35 @@ function readSaved(): Saved {
 
 const defaults = (): LayerState => ({ visible: true, locked: false, opacity: 100 });
 
+/**
+ * 图层缩略图：结果端点需要 JWT，走 fetchResultUrl 转 blob URL。
+ * 逐个失败只影响该行缩略图，不阻断图层树；卸载时释放 blob。
+ */
+function useThumbnails(ids: string[]): Record<string, string> {
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const key = ids.join("|");
+  useEffect(() => {
+    let alive = true;
+    const created: string[] = [];
+    void Promise.all(ids.map(async (id) => {
+      try {
+        const url = await api.fetchResultUrl(id);
+        created.push(url);
+        if (alive) setUrls((prev) => ({ ...prev, [id]: url }));
+      } catch {
+        // 缩略图失败不阻断图层列表
+      }
+    }));
+    return () => {
+      alive = false;
+      if (typeof URL.revokeObjectURL === "function") created.forEach((u) => URL.revokeObjectURL(u));
+      setUrls({});
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return urls;
+}
+
 export interface LayerView {
   id: string;
   visible: boolean;
@@ -64,6 +93,7 @@ interface Props {
  *  imageId 存在时以服务端 LayerDocument 为准；缺图/离线回退 localStorage。 */
 export default function LayerPanel({ history, activeId, onPick, onLayersChange, imageId, docVersion = 0 }: Props) {
   const ids = Array.from(new Set(history.map((h) => h.result_id).filter(Boolean))) as string[];
+  const thumbs = useThumbnails(ids);
   const [saved] = useState(readSaved);
   const revisionRef = useRef<number | null>(null);
   const readyRef = useRef(false);   // 服务端文档拉到之前不写回
@@ -208,6 +238,10 @@ export default function LayerPanel({ history, activeId, onPick, onLayersChange, 
           return (
             <div key={id} className={`lp-row ${id === activeId ? "active" : ""}`}
                  data-testid={`layer-${id}`} onClick={() => id !== BASE && onPick(id)}>
+              {thumbs[id] && (
+                <img className="lp-thumb" data-testid={`thumb-${id}`} src={thumbs[id]}
+                     alt="" aria-hidden="true" />
+              )}
               <span className="lp-name">
                 {id === BASE ? "背景图层" : (TOOL_LABELS[item?.tool || ""] || item?.tool || "编辑结果")}
                 <small>{id === BASE ? "原图" : `${Math.max(1, order.length - order.indexOf(id))} 层`}</small>

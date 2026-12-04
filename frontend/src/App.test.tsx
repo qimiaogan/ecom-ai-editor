@@ -241,6 +241,15 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
 });
 
 describe("App 新工作台三栏布局（用户设计稿）", () => {
+  it("左侧模板库可切换并套用 prompt 到工具控制台", async () => {
+    login.mockResolvedValue({ access_token: "token-tpl", token_type: "bearer" });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("tab", { name: "模板" }));
+    fireEvent.click(screen.getByTestId("template-white"));
+    expect(document.querySelector<HTMLElement>("[data-testid='tool-example']")?.textContent)
+      .toContain("纯白");
+  });
+
   it("左侧工具 / 中间画布 / 右侧图层历史常驻，工具栏与空状态引导齐全", async () => {
     login.mockResolvedValue({ access_token: "token-layout", token_type: "bearer" });
     render(<App />);
