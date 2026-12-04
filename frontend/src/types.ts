@@ -39,6 +39,8 @@ export interface RunToolResp {
 export interface UploadedImage {
   id: string;
   url: string;
+  width?: number;
+  height?: number;
 }
 
 /** 批量请求体（对应后端 POST /api/batches）。 */

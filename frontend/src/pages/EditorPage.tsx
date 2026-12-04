@@ -1,0 +1,423 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import BeforeAfterSlider, { IDENTITY_TRANSFORM, type Transform } from "../components/BeforeAfterSlider";
+import ToolConsole from "../components/ToolConsole";
+import BatchConsole from "../components/BatchConsole";
+import AssetLibrary from "../components/AssetLibrary";
+import HistoryPanel from "../components/HistoryPanel";
+import LayerPanel, { type LayerView } from "../components/LayerPanel";
+import * as api from "../api/client";
+import type { HistoryItem, UploadedImage, Usage } from "../types";
+import "../app.css";
+
+export default function EditorPage() {
+  // 图库：上传追加，缩略图条选 active（单图工具 + 画布用）
+  const [images, setImages] = useState<UploadedImage[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [resultId, setResultId] = useState<string | null>(null);
+  // P0-2：变换按 result_id 存 localStorage，刷新后恢复（不污染 LayerDocument）
+  const [transform, setTransform] = useState<Transform>(() => {
+    try {
+      const saved = localStorage.getItem("retouch.transform");
+      return saved ? { ...IDENTITY_TRANSFORM, ...JSON.parse(saved) } : IDENTITY_TRANSFORM;
+    } catch { return IDENTITY_TRANSFORM; }
+  });
+  const transformRef = useRef(transform);
+  transformRef.current = transform;
+  // 结果图统一走带 JWT 的 fetch → blob URL（img src 不能带 Authorization）。
+  const [pickedResultUrl, setPickedResultUrl] = useState<string | null>(null);
+  const [toolResultUrl, setToolResultUrl] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [provider, setProvider] = useState<string | null>(null);
+  const [usageVersion, setUsageVersion] = useState(0);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [layerDocVersion, setLayerDocVersion] = useState(0);
+  const [layers, setLayers] = useState<LayerView[]>([]);
+  const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
+  const [rightTab, setRightTab] = useState<"layers" | "history">("layers");
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const [assetVersion, setAssetVersion] = useState(0);
+  // P0-3：画布点选补主体（前景/背景点），传给换背景工具的 points 参数
+  const [pointMode, setPointMode] = useState(false);
+  const [points, setPoints] = useState<number[][]>([]);
+  const [examplePrompt, setExamplePrompt] = useState<{ text: string; seq: number } | null>(null);
+  const [batchAddSeq, setBatchAddSeq] = useState(0);
+  const [batchAddIds, setBatchAddIds] = useState<string[]>([]);
+  const onLayersChange = useCallback((next: LayerView[]) => setLayers(next), []);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const fileModeRef = useRef<"normal" | "batch">("normal");
+  const renderedResultUrlRef = useRef<string | null>(null);
+
+  const notify = useCallback((m: string) => {
+    setToast(m);
+    setTimeout(() => setToast(null), 2500);
+  }, []);
+
+  // 启动时用演示账号自动登录（本地开发；生产改为正式登录页）。
+  // 本地残留的 token 必须先验活：否则子面板会带着失效 token 请求，工具清单直接 401。
+  useEffect(() => {
+    let cancelled = false;
+    const bootstrap = async () => {
+      if (localStorage.getItem("token")) {
+        try {
+          // 必须用真正校验套餐版本的端点验活：/billing/status 特例允许旧 token，
+          // 拿它验活会让旧 token 混入子面板，随后 /history 等返回 401。
+          await api.fetchUsage();
+          if (!cancelled) setAuthReady(true);
+          return;
+        } catch (e) {
+          const unauthorized = String((e as Error)?.message || e).includes("401");
+          if (!unauthorized) {
+            if (!cancelled) notify("套餐状态读取失败，请检查后端");
+            if (!cancelled) setAuthReady(true);
+            return;
+          }
+          api.clearToken();
+        }
+      }
+      try {
+        await api.login("demo", "demo1234");
+      } catch {
+        if (!cancelled) notify("自动登录失败，请检查后端");
+      } finally {
+        if (!cancelled) setAuthReady(true);
+      }
+    };
+    void bootstrap();
+    return () => { cancelled = true; };
+  }, [notify]);
+
+  // 编辑历史作为图层/撤销重做的数据源；工具产出后通过 historyVersion 刷新。
+  useEffect(() => {
+    if (!authReady) return;
+    api.listHistory().then(setHistory).catch(() => setHistory([]));
+  }, [authReady, historyVersion]);
+
+  // 套餐与剩余额度：登录就绪后再请求，失败不阻断工作台（仅不展示）。
+  useEffect(() => {
+    if (!authReady) return;
+    api.fetchUsage().then(setUsage).catch(() => setUsage(null));
+  }, [authReady, usageVersion]);
+
+  useEffect(() => {
+    api.fetchHealth().then((h) => setProvider(h.provider)).catch(() => setProvider(null));
+  }, []);
+
+  // 订阅版本变化：套餐被管理员调整后旧 token 作废，提示重新登录。
+  useEffect(() => {
+    if (!authReady) return;
+    api.fetchMyPlan().then((next) => {
+      const key = "retouch.plan";
+      const prev = localStorage.getItem(key);
+      const current = `${next.plan}:${next.version}`;
+      if (prev && prev !== current) notify(`套餐已更新为 ${next.plan}，请重新登录`);
+      localStorage.setItem(key, current);
+    }).catch(() => undefined);
+  }, [authReady, notify]);
+
+  const onUpload = useCallback(
+    async (f: File) => {
+      const url = URL.createObjectURL(f);
+      const id = await api.uploadImage(f);
+      const dims = await new Promise<{ width?: number; height?: number }>((resolve) => {
+        let done = false;
+        const finish = (v: { width?: number; height?: number }) => {
+          if (!done) { done = true; resolve(v); }
+        };
+        const im = new Image();
+        im.onload = () => finish({ width: im.naturalWidth, height: im.naturalHeight });
+        im.onerror = () => finish({});
+        setTimeout(() => finish({}), 300);  // jsdom 无 onload：不阻塞上传
+        im.src = url;
+      });
+      setImages((prev) => [...prev, { id, url, ...dims }]);
+      setActiveId(id);
+      setResultId(null);
+      setPickedResultUrl(null);
+      setToolResultUrl(null);
+      if (fileModeRef.current === "batch") {
+        setBatchAddIds([id]);
+        setBatchAddSeq((v) => v + 1);
+        setCenterTab("batch");
+      }
+      fileModeRef.current = "normal";
+      notify("上传成功");
+    },
+    [notify]
+  );
+
+  const activeUrl = images.find((i) => i.id === activeId)?.url || null;
+
+  // 替换或卸载时释放 blob URL，避免长会话内存泄漏。
+  useEffect(() => () => {
+    if (pickedResultUrl) URL.revokeObjectURL(pickedResultUrl);
+  }, [pickedResultUrl]);
+
+  // 工具结果按 result_id 用 JWT 拉取，避免 <img src> 无 Authorization 得到 401。
+  useEffect(() => {
+    if (!resultId) {
+      setToolResultUrl(null);
+      return;
+    }
+    let alive = true;
+    api
+      .fetchResultUrl(resultId)
+      .then((url) => {
+        if (!alive) {
+          if (typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
+          return;
+        }
+        setToolResultUrl(url);
+      })
+      .catch(() => {
+        if (alive) notify("结果图加载失败，请检查登录状态");
+      });
+    // 不在此处 revoke：切换结果时画布仍引用旧 blob，提前释放会触发 ERR_FILE_NOT_FOUND。
+    return () => { alive = false; };
+  }, [resultId, notify]);
+
+  // 新 URL 已提交到 DOM 后才释放上一张，避免浏览器读到已撤销的 blob。
+  useEffect(() => {
+    const previous = renderedResultUrlRef.current;
+    renderedResultUrlRef.current = toolResultUrl;
+    if (previous && previous !== toolResultUrl && typeof URL.revokeObjectURL === "function")
+      URL.revokeObjectURL(previous);
+  }, [toolResultUrl]);
+
+  useEffect(() => () => {
+    const last = renderedResultUrlRef.current;
+    if (last && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(last);
+  }, []);
+
+  const activeImage = images.find((im) => im.id === activeId) || null;
+
+  const onTransformChange = useCallback((t: Transform) => {
+    setTransform(t);
+    localStorage.setItem("retouch.transform", JSON.stringify(t));
+  }, []);
+
+  const onToolResult = useCallback((id: string | null) => {
+    setResultId(id);
+    setPickedResultUrl(null);
+    if (id) {
+      // 工具执行已扣额度，立即刷新顶部剩余额度显示。
+      setUsageVersion((v) => v + 1);
+      // 先拍快照（revision 递增），再同时刷新历史与图层版本；
+      // 否则 LayerPanel 会用旧 revision 写回，触发 409。
+      const done = activeId
+        ? api.snapshotLayers(activeId, id).catch(() => undefined)
+        : Promise.resolve();
+      void done.then(() => {
+        setLayerDocVersion((v) => v + 1);
+        setHistoryVersion((v) => v + 1);
+      });
+    }
+  }, [activeId]);
+
+  const onBatchDone = useCallback(() => setUsageVersion((v) => v + 1), []);
+
+  const runCanvasTool = useCallback(async (name: string, params: Record<string, unknown>) => {
+    if (!activeId) return;
+    try {
+      const r = await api.runTool(name, activeId, params);
+      onToolResult(r.result_id);
+      setCenterTab("canvas");
+    } catch (e) {
+      notify(`画布操作失败：${e instanceof Error ? e.message : String(e)}`);
+    }
+  }, [activeId, onToolResult, notify]);
+
+  const onHistoryPick = useCallback((id: string, url: string) => {
+    setResultId(id);
+    setPickedResultUrl(url);
+    setToolResultUrl(null);
+  }, []);
+
+  const onLayerPick = useCallback(async (id: string) => {
+    try {
+      const url = await api.fetchResultUrl(id);
+      onHistoryPick(id, url);
+    } catch {
+      notify("图层结果加载失败，请检查登录状态");
+    }
+  }, [notify, onHistoryPick]);
+
+  const applyExample = (text: string) =>
+    setExamplePrompt((p) => ({ text, seq: (p?.seq || 0) + 1 }));
+
+  const openUpload = (mode: "normal" | "batch") => {
+    fileModeRef.current = mode;
+    fileRef.current?.click();
+  };
+
+  const addToBatch = () => {
+    if (!activeId) { notify("请先上传图片"); return; }
+    setBatchAddIds([activeId]);
+    setBatchAddSeq((v) => v + 1);
+    setCenterTab("batch");
+  };
+
+  const exportPng = async () => {
+    if (!resultId) return;
+    try {
+      const blob = await api.fetchExportBlob(resultId, transformRef.current);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${resultId}.png`;
+      a.click();
+      if (typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
+    } catch {
+      notify("导出失败，请检查登录状态");
+    }
+  };
+
+  const pickImage = (id: string) => {
+    setActiveId(id);
+    setResultId(null);
+    setPickedResultUrl(null);
+    setToolResultUrl(null);
+  };
+
+  const addRequest = batchAddSeq > 0 && batchAddIds.length
+    ? { ids: batchAddIds, seq: batchAddSeq }
+    : null;
+
+  return (
+    <div className="app">
+      <header className="app-topbar">
+        <div className="brand"><span className="brand-mark">RB</span><strong>RetouchBench</strong></div>
+        <div className="topbar-actions">
+          <button className="btn" onClick={() => openUpload("normal")}>上传图片</button>
+          <button className="btn" onClick={addToBatch}>加入批量</button>
+          <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>
+          {provider === "mock" && <span className="provider-badge">演示模式</span>}
+          {usage && <span className="usage">套餐 {usage.plan} · 剩余 {usage.remaining}/{usage.limit}</span>}
+        </div>
+      </header>
+      <div className="app-body design-shell">
+        <aside className="tool-rail">
+          <div className="rail-head">
+            <strong>工具控制台</strong>
+            <span>8 个工具</span>
+          </div>
+          {authReady && (
+            <div id="tool-console">
+              <ToolConsole
+                imageId={activeId}
+                imageUrl={activeUrl}
+                onResult={onToolResult}
+                examplePrompt={examplePrompt}
+                selectedAssetId={selectedAssetId}
+                onSelectAsset={setSelectedAssetId}
+                assetsVersion={assetVersion}
+                points={points}
+              />
+            </div>
+          )}
+        </aside>
+
+        <main className="workspace">
+          <div className="workspace-toolbar">
+            <span className="toolbar-status">{images.length ? `${images.length} 张图片` : "暂无图片"}</span>
+            <div className="canvas-actions">
+              <button aria-label="裁剪" title="居中裁剪 80%" disabled={!activeId}
+                      onClick={() => void runCanvasTool("crop", { box: [0, 0, activeImage?.width || 800, (activeImage?.height || 600) * 0.8 | 0] })}>裁剪</button>
+              <button aria-label="水平翻转" disabled={!activeId}
+                      onClick={() => void runCanvasTool("flip_horizontal", {})}>水平翻转</button>
+              <button aria-label="垂直翻转" disabled={!activeId}
+                      onClick={() => void runCanvasTool("flip_vertical", {})}>垂直翻转</button>
+            </div>
+            <div className="workspace-tabs" role="tablist" aria-label="工作区面板">
+              <button role="tab" aria-selected={centerTab === "canvas"}
+                      onClick={() => setCenterTab("canvas")}>画布</button>
+              <button role="tab" aria-selected={centerTab === "batch"}
+                      onClick={() => setCenterTab("batch")}>批量</button>
+              <button role="tab" aria-selected={centerTab === "assets"}
+                      onClick={() => setCenterTab("assets")}>素材</button>
+            </div>
+          </div>
+
+          {images.length > 0 && (
+            <div className="canvas-thumbs">
+              {images.map((im) => (
+                <button
+                  key={im.id}
+                  className={`thumb ${im.id === activeId ? "active" : ""}`}
+                  onClick={() => pickImage(im.id)}
+                  title={im.id}
+                >
+                  <img src={im.url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          <section className="canvas-stage">
+            <BeforeAfterSlider
+              beforeUrl={activeUrl}
+              afterUrl={pickedResultUrl || toolResultUrl}
+              activeId={resultId}
+              layers={layers}
+              transform={transform}
+              onTransformChange={onTransformChange}
+              pointMode={pointMode}
+              points={points}
+              onPointsChange={setPoints}
+              onPointModeToggle={() => setPointMode((v) => !v)}
+              onUpload={() => openUpload("normal")}
+              onExample={applyExample}
+            />
+          </section>
+
+          <section className="workspace-lower">
+            {authReady && (
+              <>
+
+                <div id="batch-panel" hidden={centerTab !== "batch"}>
+                  <BatchConsole images={images} onDone={onBatchDone} addRequest={addRequest}
+                                onAddImages={() => openUpload("batch")}
+                                onAddCurrent={addToBatch} />
+                </div>
+                <div id="asset-panel" hidden={centerTab !== "assets"}>
+                  <AssetLibrary selectedId={selectedAssetId} onSelect={setSelectedAssetId}
+                                onChange={() => setAssetVersion((v) => v + 1)} />
+                </div>
+              </>
+            )}
+          </section>
+        </main>
+
+        <aside className="inspector">
+          <div className="tab-bar" role="tablist" aria-label="右侧面板">
+            <button role="tab" aria-selected={rightTab === "layers"}
+                    onClick={() => setRightTab("layers")}>图层</button>
+            <button role="tab" aria-selected={rightTab === "history"}
+                    onClick={() => setRightTab("history")}>历史</button>
+          </div>
+          <div id="layer-panel" hidden={rightTab !== "layers"}>
+            <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
+                        onLayersChange={onLayersChange} imageId={activeId}
+                        docVersion={layerDocVersion} />
+          </div>
+          <div id="history-panel" hidden={rightTab !== "history"}>
+            {authReady && <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />}
+          </div>
+        </aside>
+      </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        aria-label="选择商品图片"
+        data-testid="upload-input"
+        onChange={(e) => e.target.files && void onUpload(e.target.files[0])}
+      />
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}

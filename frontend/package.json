@@ -14,7 +14,8 @@
     "konva": "^10.3.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-konva": "^19.2.5"
+    "react-konva": "^19.2.5",
+    "react-router-dom": "^7.18.2"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.0",
