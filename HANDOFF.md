@@ -2,6 +2,12 @@
 
 更新时间：2026-12-04
 
+## 2026-12-04 参考项目 ai-picture-editor 调研与启动（只读+启动，不改其代码）
+- 用户问其画布能力来源及资源是否够启动。调研结论：react-konva/konva 画布（`frontend/package.json:14,17`），权威数据后端 `LayerDocument`（`backend/app/layers.py`），前端交互预览+变换写回。逐项：裁剪/翻转=文档变换（`edits/document.py:11,145`）；去背景=rembg/ONNX（`edits/pixels.py:9`）；换背景/扩图/超分=DashScope API（`providers/dashscope.py:31,59,74`）；调色=PIL+Konva 滤镜；拆层=rembg+OpenCV inpaint+OCR+provider；点选=SAM via rembg（`edits/segment.py:67`）；笔刷=PIL 光栅化（`edits/mask.py:31`）。工具入口 `EditorToolbar.tsx:147-245`，共 22 个工具。
+- 启动成功、资源充足：node_modules/.venv 齐全；`docker compose up -d postgres redis minio` 起 7311/7312/7313 全 healthy；后端 `.venv/Scripts/python -m uvicorn app.main:app --port 7302` → `/api/health` = `api/database/storage: ok`；前端 vite 7301。账号 `demolook/demo1234`（真机注册）。
+- 真机走通首页→登录→创作页上传测试图→自动进 `/editor/{session}`；画布工具栏实际可见 22 个按钮（裁剪/翻转/去背景/换背景/扩图/超分/调色/拆层/点选/笔刷/撤销/重做/对比/缩放/适应/导出/图层），canvas=2，console 干净。证据 `docs/evidence/ref-app-01-home.png`、`ref-app-02-editor.png`、`ref-app-03-editor-tools.png`。
+- 对比结论（供后续移植参考）：我们缺的画布能力可分层补——本地算法（document 变换、rembg matting、PIL 调色、SAM 点选、笔刷）优先，AI 能力（扩图、超分、拆层背景重建）走 provider。参考项目代码未改动；服务保留运行：ref 7301/7302 + 3 容器，本工作台 5173/8000。
+
 ## 2026-12-04 专业工作台 UI 重构（去玩具感，feature/agent-layer-eval，未 push）
 - 用户截图对比京东羚珑（`https://ling.jd.com`）后直指"像没有审美的玩具，甚至不如 ai-picture-editor 前端"。web_fetch 抓取羚珑页面结构，诊断出本质差异：专业工作台语言 = **密度、秩序、内容优先**（白灰基底、蓝色仅主操作、画布为王、面板信息密集但整齐）；我们之前用了营销落地页语言（紫色渐变、大圆角、彩色阴影、pill 满屏、画布被下方面板挤压）。
 - 改造（保持所有 data-testid 与功能不变，主要 CSS + 顶栏 DOM）：① `.app-topbar` 全局顶栏统一上传/批量/导出/额度；② 配色切到 `#1664ff`，去 body 渐变/卡片阴影/紫色 pill；③ 画布区从约 570px 增高到 **811px**（下方批量/素材默认收起 1px，点顶部「批量/素材」才展开 220px）；④ 工具卡/按钮紧凑化（28px 高、4px 圆角、去悬浮阴影）；⑤ 右侧图层语义名（换背景/抠图/局部改色…）+ 层级序号 + 紧凑分隔线列表，替代清一色 `background_replace`；⑥ 空状态去虚线框与阴影。

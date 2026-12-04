@@ -3,6 +3,12 @@
 ## 已完成（2026-12-03 用户截图反馈：上传后没有大图 / 逐功能真机走通）
 - [x] **17 修复画布仅结果才显示、逐功能实机验证**：`BeforeAfterSlider` 的 `!beforeUrl || !afterUrl` 在已上传但无结果时把原图一起藏掉（用户截图：1 张图片+缩略图有图，中间却是空状态）；文生图无原图场景同理。先加 4 条回归测试（上传后原图可见、仅结果可见、空状态仍引导、双图保留滑杆），修复前 2 failed → 修复后全绿；真机把 8 工具 / 上传 / SSE / 对比滑杆 / 批量 ZIP / 素材 / 历史 / 图层 / 撤销重做逐个走通，1440/768/375 实测无溢出、console/errors 0，证据 `docs/evidence/detail-01..12-*.png`。pytest 179 passed / 1 skipped，vitest 51 passed，lint/build 绿；分支未 push、provider 仍 mock。
 
+## 进行中（2026-12-04 调研并启动 ai-picture-editor 参考项目）
+- [ ] **25 参考项目画布能力调研 + 启动**：用户问 ai-picture-editor 的画布能力（裁剪/翻转/去背景/换背景/扩图/超分/调色/拆层/点选/笔刷）哪里来的、资源够不够启动。code-explorer 探索结论：框架是 **react-konva + konva 10.3.1/19.2.5**，权威数据是后端 `LayerDocument`（`backend/app/layers.py`），前端只交互预览；逐项能力：裁剪/翻转=纯文档变换（`edits/document.py:11,145`），去背景=rembg/ONNX（`edits/pixels.py:9`），换背景/扩图/超分=外部 DashScope API（`providers/dashscope.py`），调色=PIL+Konva 滤镜，拆层=rembg+OpenCV inpaint+OCR+provider，点选=SAM via rembg，笔刷=PIL 光栅化；工具注册 `tools/__init__.py:23-46` 共 22 个；入口 `EditorToolbar.tsx:147-245`。
+  - 资源检查：内存/CPU/磁盘充足；frontend/node_modules + backend/.venv 都在，venv Python 3.13.5 + fastapi/rembg/cv2/arq 全装；docker compose 起 postgres/redis/minio（7311/7312/7313，全 healthy）；后端 7302 `/api/health` = `{"api":"ok","database":"ok","storage":"ok"}`；前端 7301 200。
+  - 真机走通：首页→注册 demolook→创作页上传图→自动进编辑器（`/editor/{sessionId}`），实际看到全套工具栏：裁剪/水平翻转/垂直翻转/去背景/换背景/扩图/超分/调色/拆层/点选/笔刷/撤销/重做/对比/缩放/适应/导出/图层；canvas=2。证据 `docs/evidence/ref-app-0{1,2,3}-*.png`。console 干净。
+  - 服务保留运行：ref 项目 7301/7302 + 3 容器；本工作台 5173/8000。
+
 ## 进行中（2026-12-04 专业工作台 UI 重构（去玩具感））
 - [ ] **24 UI 重构对标京东羚珑**：用户对比截图后指出"像没有审美的玩具"，给出 `https://ling.jd.com` 与参考图。web_fetch 抓取页面结构，确认诊断：羚珑=全局顶栏+大留白画布+密集整齐面板+白灰基底+蓝色仅主操作；我们=渐变/大圆角/彩色阴影/紫色 pill 满屏、画布被下方 268px 面板挤压。改造：① 新增 `.app-topbar` 全局顶栏（上传/批量/导出/额度统一入口），去掉 workspace 内重复工具栏；② 配色改白灰基底 + `#1664ff` 主操作色，去 body 渐变、卡片阴影、紫色 pill；③ 画布区从 570px 增高到 811px（下方批量/素材改为按需展开，默认 1px）；④ 工具卡/按钮去大圆角与悬浮阴影；⑤ 右侧图层行改语义名（换背景/抠图…）+ 层级序号 + 紧凑列表滑块，替代清一色 `background_replace` 重复文字。真机截图 `docs/evidence/pro-ui-01-empty.png`、`pro-ui-02-final.png`；vitest 63 passed、lint/build 绿、console 干净。测试随 UI 从"工作台下方 tablist"改"工作区面板"、按钮定位从 workspace-toolbar 改 app-topbar（按钮语义与功能未变）。
 
