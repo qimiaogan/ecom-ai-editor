@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor, act, within } from "@testing-library/react";
 import App from "./App";
 
@@ -78,6 +78,7 @@ const fetchUsage = api.fetchUsage as unknown as ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  window.history.pushState({}, "", "/editor");
   listTools.mockResolvedValue([]);
   listHistory.mockResolvedValue([]);
   (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-1");
@@ -86,6 +87,18 @@ beforeEach(() => {
   (api.fetchHealth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ status: "ok", provider: "mock" });
   (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:default");
   (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ plan: "free", version: 0 });
+});
+
+afterEach(() => {
+  window.history.pushState({}, "", "/");
+});
+
+describe("App 首页路由", () => {
+  it("根路径渲染工作台首页", () => {
+    window.history.pushState({}, "", "/");
+    render(<App />);
+    expect(document.querySelector(".home-page")).toBeTruthy();
+  });
 });
 
 describe("App 首屏鉴权顺序（401 回归）", () => {

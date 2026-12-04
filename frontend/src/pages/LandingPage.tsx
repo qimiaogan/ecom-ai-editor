@@ -19,7 +19,7 @@ export default function LandingPage() {
       <header className="landing-nav">
         <div className="landing-logo"><span className="brand-mark">RB</span><strong>RetouchBench</strong></div>
         <div className="landing-nav-right">
-          <Link to="/">进入工作台</Link>
+          <Link to="/editor">进入工作台</Link>
           <Link to="/auth" className="landing-login">登录 / 演示账号</Link>
         </div>
       </header>

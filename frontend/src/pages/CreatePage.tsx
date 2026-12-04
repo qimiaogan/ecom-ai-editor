@@ -20,7 +20,7 @@ export default function CreatePage() {
     try {
       await api.login("demo", "demo1234");
       await api.uploadImage(file);
-      nav("/");
+      nav("/editor");
     } catch (e) {
       setError(`上传失败：${e instanceof Error ? e.message : String(e)}`);
     }
