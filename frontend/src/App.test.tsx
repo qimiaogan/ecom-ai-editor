@@ -67,6 +67,10 @@ vi.mock("./api/client", () => ({
   adminCampaigns: vi.fn(async () => ({ items: [] })),
   adminMaterials: vi.fn(async () => ({ items: [] })),
   adminAudit: vi.fn(async () => ({ items: [] })),
+  listUserAssets: vi.fn(async () => ({ items: [] })),
+  listFavorites: vi.fn(async () => ({ items: [] })),
+  listRecycle: vi.fn(async () => ({ items: [] })),
+  createUserAsset: vi.fn(async () => ({ id: "ua-1" })),
   getProviderConfig: vi.fn(() => ({ provider: null, apiKey: null })),
   setProviderConfig: vi.fn(),
   clearProviderConfig: vi.fn(),
@@ -152,6 +156,23 @@ describe("App 工作台修图直达", () => {
     expect(screen.getByTestId("tool-initial").textContent).toBe("background_replace");
     const ref = screen.getByTestId("template-reference");
     expect(ref.querySelector("img")?.getAttribute("src")).toContain("/templates-real/beauty-flatlay.png");
+  });
+
+  it("@s7-reg 上传图片自动登记进我的空间", async () => {
+    render(<App />);
+    const input = screen.getByTestId("upload-input") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "商品图.png", { type: "image/png" })] } });
+    await waitFor(() => expect(api.createUserAsset).toHaveBeenCalledWith(expect.objectContaining({
+      source: "upload", name: "商品图.png", ref_asset_id: "img-1",
+    })));
+  });
+
+  it("@s7-reg 工具产出结果自动登记进我的空间", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByTestId("result-r1"));
+    await waitFor(() => expect(api.createUserAsset).toHaveBeenCalledWith(expect.objectContaining({
+      source: "result", ref_asset_id: "r1",
+    })));
   });
 });
 

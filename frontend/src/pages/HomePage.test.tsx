@@ -9,6 +9,7 @@ vi.mock("../api/client", () => ({
   fetchMe: vi.fn(async () => ({ username: "demo", is_admin: false })),
   fetchCmsMaterials: vi.fn(async () => ({ items: [] })),  // 回落静态
   cmsAssetUrl: vi.fn((id: string) => `/api/cms/assets/${id}`),
+  createUserAsset: vi.fn(async () => ({ id: "ua-1" })),
 }));
 
 const renderHome = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
@@ -22,12 +23,24 @@ describe("素材首页（企业级 IA）", () => {
     expect(banner.closest(".home-footer")).not.toBeNull();
   });
 
-  it("@n1 左侧导航只有 4 个真入口", () => {
+  it("@s2 左侧导航是内容管理 5 项，无修图工作台", () => {
     renderHome();
     const nav = screen.getByTestId("home-sidebar");
     const labels = [...nav.querySelectorAll("a")].map((a) => a.textContent);
-    expect(labels).toEqual(["素材首页", "修图工作台", "我的素材", "最近使用"]);
-    expect(nav.querySelector("a[href='/editor']")).not.toBeNull();
+    expect(labels).toEqual(["热门推荐", "模板中心", "我的空间", "收藏夹", "回收站"]);
+    expect(nav.querySelector("a[href='/editor']")).toBeNull();
+    expect(nav.querySelector("a[href='/library/assets']")).not.toBeNull();
+  });
+
+  it("@s1 工具区 6 张 SVG 图标卡直达真实工具", () => {
+    renderHome();
+    const cards = [...document.querySelectorAll(".hp-tool-card")] as HTMLAnchorElement[];
+    expect(cards.length).toBe(6);
+    const tools = ["matting", "deliver", "text_to_image", "erase", "adjust", "outpaint"];
+    for (let i = 0; i < cards.length; i++) {
+      expect(cards[i].getAttribute("href")).toBe(`/editor?tool=${tools[i]}`);
+      expect(cards[i].querySelector("img")?.getAttribute("src")).toMatch(/^\/icons\/tools\/[^.]+\.svg$/);
+    }
   });
 
   it("@n1 删掉修图 Hero 与常用工具九宫格", () => {
@@ -111,5 +124,20 @@ describe("素材首页（企业级 IA）", () => {
     expect(card.getAttribute("href")).toContain("/editor?prompt=");
     expect(card.getAttribute("href")).toContain("&template=");
     expect(card.querySelector(".hp-card-action")?.textContent).toContain("用这个修图");
+  });
+
+  it("@s7-reg 点击模板卡自动登记进我的空间，登记失败不阻断进入工作台", async () => {
+    const api = await import("../api/client");
+    const reg = api.createUserAsset as unknown as ReturnType<typeof vi.fn>;
+    reg.mockResolvedValueOnce({ id: "ua-template" });
+    renderHome();
+    const card = document.querySelector(".hp-template-card") as HTMLAnchorElement;
+    expect(() => fireEvent.click(card)).not.toThrow();
+    await vi.waitFor(() => expect(reg).toHaveBeenCalledWith(expect.objectContaining({
+      source: "template", ref_asset_id: HOME_TEMPLATES[0].id,
+    })));
+    reg.mockRejectedValueOnce(new Error("offline"));
+    const second = document.querySelectorAll(".hp-template-card")[1] as HTMLAnchorElement;
+    expect(() => fireEvent.click(second)).not.toThrow();
   });
 });

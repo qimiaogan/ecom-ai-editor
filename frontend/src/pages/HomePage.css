@@ -194,6 +194,19 @@
   padding: 14px 28px;
 }
 
+.hp-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+.hp-tool-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 16px 8px; border: 1px solid #e5e6eb; border-radius: 8px;
+  background: #fff; color: #1d2129; text-decoration: none; font-size: 12px;
+}
+.hp-tool-card:hover { border-color: #1664ff; color: #1664ff; }
+.hp-tool-card img { width: 28px; height: 28px; color: #1664ff; }
+
 .hp-category-tabs {
   display: flex;
   gap: 6px;
@@ -294,6 +307,7 @@
 
 @media (max-width: 1320px) {
   .hp-template-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .hp-tools-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1180px) {
   .hp-template-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -316,6 +330,7 @@
   }
   .home-main { padding: 18px 16px 40px; }
   .hp-template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hp-tools-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hp-quickstart { grid-template-columns: 1fr; }
 }
 
@@ -330,5 +345,6 @@
   .home-top-actions { font-size: 11px; gap: 6px; }
   .home-main { padding: 14px 12px 32px; }
   .hp-template-grid { grid-template-columns: 1fr; }
+  .hp-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-footer { padding: 12px; }
 }

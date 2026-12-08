@@ -210,6 +210,48 @@ export function cmsAssetUrl(assetId: string): string {
   return `/api/cms/assets/${encodeURIComponent(assetId)}`;
 }
 
+// ---- 素材中心（我的空间/收藏夹/回收站）----
+
+export interface UserAsset {
+  id: string; name: string; category: string; source: string;
+  ref_asset_id: string; created_at: number;
+}
+export interface FavoriteItem {
+  target_type: string; target_id: string; title: string; thumb: string; created_at: number;
+}
+export interface RecycleItem {
+  id: string; target_type: string; target_id: string; deleted_at: number; name: string;
+}
+
+export function listUserAssets(): Promise<{ items: UserAsset[] }> {
+  return req("/library/assets");
+}
+export function createUserAsset(body: Omit<UserAsset, "id" | "created_at">): Promise<{ id: string }> {
+  return req("/library/assets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+export function deleteUserAsset(id: string): Promise<{ id: string }> {
+  return req(`/library/assets/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+export function listFavorites(): Promise<{ items: FavoriteItem[] }> {
+  return req("/library/favorites");
+}
+export function addFavorite(target_type: "material" | "asset", target_id: string): Promise<{ ok: boolean }> {
+  return req("/library/favorites", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ target_type, target_id }) });
+}
+export function removeFavorite(target_type: string, target_id: string): Promise<{ ok: boolean }> {
+  return req(`/library/favorites/${encodeURIComponent(target_type)}/${encodeURIComponent(target_id)}`, { method: "DELETE" });
+}
+export function listRecycle(): Promise<{ items: RecycleItem[] }> {
+  return req("/library/recycle");
+}
+export function restoreRecycle(id: string): Promise<{ ok: boolean }> {
+  return req(`/library/recycle/${encodeURIComponent(id)}/restore`, { method: "POST" });
+}
+export function purgeRecycle(id: string): Promise<{ ok: boolean }> {
+  return req(`/library/recycle/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
 /** 服务端权威图层文档（08）。 */
 export interface LayerDoc {
   image_id: string;

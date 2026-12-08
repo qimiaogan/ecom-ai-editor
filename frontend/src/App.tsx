@@ -5,6 +5,7 @@ import HomePage from "./pages/HomePage";
 import AuthPage from "./pages/AuthPage";
 import CreatePage from "./pages/CreatePage";
 import AdminPage from "./pages/AdminPage";
+import LibraryPage from "./pages/LibraryPage";
 import { fetchMe } from "./api/client";
 import "./app.css";
 
@@ -32,6 +33,9 @@ export default function App() {
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/create" element={<CreatePage />} />
         <Route path="/admin" element={<AdminGuard />} />
+        <Route path="/library/assets" element={<LibraryPage />} />
+        <Route path="/library/favorites" element={<LibraryPage />} />
+        <Route path="/library/recycle" element={<LibraryPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

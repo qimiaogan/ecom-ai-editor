@@ -121,6 +121,9 @@ export default function EditorPage() {
     async (f: File) => {
       const url = URL.createObjectURL(f);
       const id = await api.uploadImage(f);
+      void api.createUserAsset({
+        name: f.name, category: "上传", source: "upload", ref_asset_id: id,
+      }).catch(() => { });
       const dims = await new Promise<{ width?: number; height?: number }>((resolve) => {
         let done = false;
         const finish = (v: { width?: number; height?: number }) => {
@@ -202,6 +205,9 @@ export default function EditorPage() {
     setResultId(id);
     setPickedResultUrl(null);
     if (id) {
+      void api.createUserAsset({
+        name: `生成结果 ${id}`, category: "生成", source: "result", ref_asset_id: id,
+      }).catch(() => { });
       // 先拍快照（revision 递增），再同时刷新历史与图层版本；
       // 否则 LayerPanel 会用旧 revision 写回，触发 409。
       const done = activeId

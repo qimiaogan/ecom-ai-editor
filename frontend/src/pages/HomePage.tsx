@@ -6,10 +6,21 @@ import { CATEGORIES, HOME_TEMPLATES, templateSearchText, type HomeTemplate } fro
 import "./HomePage.css";
 
 const NAV_ITEMS = [
-  { label: "素材首页", to: "/" },
-  { label: "修图工作台", to: "/editor" },
-  { label: "我的素材", to: "/editor?view=assets" },
-  { label: "最近使用", to: "/editor?view=history" },
+  { label: "热门推荐", to: "/?view=hot" },
+  { label: "模板中心", to: "/?view=templates" },
+  { label: "我的空间", to: "/library/assets" },
+  { label: "收藏夹", to: "/library/favorites" },
+  { label: "回收站", to: "/library/recycle" },
+];
+
+// 工具区：全部为后端已注册工具（builtin.py），图标为本地 SVG
+const TOOL_CARDS = [
+  { label: "一键抠图", tool: "matting", icon: "/icons/tools/matting.svg" },
+  { label: "裁切改尺寸", tool: "deliver", icon: "/icons/tools/deliver.svg" },
+  { label: "智能设计", tool: "text_to_image", icon: "/icons/tools/text-to-image.svg" },
+  { label: "去杂物", tool: "erase", icon: "/icons/tools/erase.svg" },
+  { label: "智能调色", tool: "adjust", icon: "/icons/tools/adjust.svg" },
+  { label: "扩图延展", tool: "outpaint", icon: "/icons/tools/outpaint.svg" },
 ];
 
 export default function HomePage() {
@@ -86,7 +97,21 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section className="home-section">
+          <section className="home-section hp-tools-section" data-testid="home-tools">
+            <div className="section-heading">
+              <div><h2>实用工具</h2><p>选一个工具，直接开始修图</p></div>
+            </div>
+            <div className="hp-tools-grid">
+              {TOOL_CARDS.map((t) => (
+                <Link key={t.tool} to={`/editor?tool=${t.tool}`} className="hp-tool-card" data-testid={`tool-card-${t.tool}`}>
+                  <img src={t.icon} alt="" aria-hidden="true" />
+                  <strong>{t.label}</strong>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <section className="home-section" id="templates">
             <div className="section-heading">
               <div><h2>效果图库</h2><p>{templates.length} 张可直接套用的素材</p></div>
               <span className="section-hint">点击素材进入修图</span>
@@ -110,6 +135,11 @@ export default function HomePage() {
                     to={`/editor?prompt=${encodeURIComponent(t.prompt)}&template=${t.id}`}
                     className="hp-template-card"
                     data-testid={`template-${t.id}`}
+                    onClick={() => {
+                      void api.createUserAsset({
+                        name: t.title, category: t.category, source: "template", ref_asset_id: t.id,
+                      }).catch(() => { });
+                    }}
                   >
                     <img src={t.thumb} alt={t.title} loading="lazy" />
                     <div className="hp-template-meta">
