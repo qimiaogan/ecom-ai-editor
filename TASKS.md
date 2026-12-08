@@ -1,5 +1,12 @@
 # TASKS
 
+## 已完成（2026-12-08 首页企业级重构，用户确认执行，未 push）
+- [x] **46 首页重构**：删修图 Hero/常用工具九宫格；左侧导航砍到 4 个真入口（素材首页/修图工作台/我的素材/最近使用）；营销日历从首屏移除（数据保留在 home.ts）；素材卡加大 + hover「用这个修图」；赞助位从主区移到页脚。TDD 9 条。
+- [x] **47 工作台模板承接**：素材卡进 `/editor?template=<id>&prompt=<encoded>`；画布右下角显示模板参考图层（可关闭），prompt 预填，工具预选换背景；保留文生图入口（A 方案）。
+- [x] **48 创作页与落地页收口**：`/create`「生成」按钮改为真跳 `/editor?tool=text_to_image` 并带 prompt；`/landing` 重定向到 `/`，退役旧「一句话生成」。
+- [x] **49 真实图替换**：12 张 SVG 效果图全部替换为 AI 生成的真实商品场景图（`frontend/public/templates-real/*.png`），PIL 裁掉底部水印带，按模板 id 重命名；无降级（生成能力可用）。
+- [x] **50 验证与闭环**：HomePage 9/9、App 19/19、Pages 9/9、前端全量 112 passed、lint/build 绿、后端 pytest 245 passed/1 skipped、脚本单测 6/6；真机首页 PASS（4 导航/上传区/0 工具组/12 真实图全加载/赞助在页脚）、工作台模板门 PASS（参考层存在）；截图 `docs/evidence/enterprise-{home,editor-template}.png`。
+
 ## 已完成（2026-12-08 免费 BYOK + 修图优先，未 push）
 - [x] **42 首页修图优先与工具直达**：首屏增加上传/开始修图主按钮；工具卡直达 `/editor?tool=...`；模板卡带 prompt 进入工作台并自动预选工具。回归锁首页/创作页/工作台（commit `d8e529a`）。
 - [x] **43 前端 BYOK 配置与去收费展示**：新增模型 Key 设置（sessionStorage 不持久化）、统一请求头注入、移除套餐/剩余展示；静态赞助位（commit `d9a9169`）。本轮收尾把 BYOK Key 发送端点收窄到真正调用模型的 `/tools/{name}/run`、`/batches`、`/edit/*`、`/agent/*`（工具清单/额度等不带 Key），补 SSE 携带 Key 与不进 URL 断言。

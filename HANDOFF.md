@@ -1,5 +1,18 @@
 # HANDOFF
 
+更新时间：2026-12-08（续：首页企业级重构）
+
+## 2026-12-08 首页企业级重构（任务 46–50，branch feature/agent-layer-eval，未 push）
+- 用户多轮反馈「页面还是不对、符不符合企业级审美」，先出结构图确认后执行。核心 IA 决策：首页主体是素材库，修图降为左侧导航的一个功能；因所有工具入口都跳同一工作台，删首页「常用工具」九宫格；文生图作为工作台「生成 GENERATE」分组里的工具保留（用户选 A 方案），`/create` 假按钮改真跳转。
+- 首页（`HomePage.tsx`/`.css`）：删修图 Hero、工具九宫格、营销日历首屏；左侧导航从 8 个死按钮砍到 4 个真路由入口；新增上传区 + 最近编辑区；素材卡 6→4 列放大 + hover「用这个修图 →」；赞助位移到页脚。TDD 先红后绿（9 条）。
+- 工作台（`EditorPage.tsx`/`app.css`）：素材卡进 `/editor?template=<id>&prompt=<encoded>`，画布右下角新增模板参考图层（可关闭），prompt 预填、默认选中换背景。App.test 加 @n3 回归。
+- `/create`：生成按钮真跳 `/editor?tool=text_to_image` 并带 prompt（原先只是 nav 到工作台的假按钮）；`/landing` 退役为 `Navigate to="/"`。
+- 真实图（企业级审美硬伤 1）：12 张手绘 SVG 全部替换为 AI 生成的真实商品场景图（`frontend/public/templates-real/*.png`，1024×1024）。生成图带右下角「AI生成 WORKBUDDY」水印，用 PIL 裁掉底部 7% 后 resize 回原尺寸，按模板 id 重命名；一次性脚本已删。原 `templates/*.svg` 保留未删（可被其它组件引用），`home.ts` cover 切到真实图目录。无降级。
+- 真机脚本 `visual_check.mjs`：首页断言改为 4 导航/上传区/0 工具组/12 张 `/templates-real/` 真实图全加载/赞助在页脚；工作台带 `template=` 参数时断言参考层存在。这次把「结构是否符合定稿」纳入断言，回应此前「视觉验证只查 DOM 存在」的盲区。
+- 验证：前端 vitest **112 passed**（HomePage 9/9、App 19/19、Pages 9/9）、tsc/lint/build 绿；后端 pytest **245 passed / 1 skipped**；脚本单测 6/6。真机首页 PASS（nav=4、uploadZone=true、toolGroups=0、cards=12、loaded=12、realImgs=12、sponsorFooter=true、paid=false、errors=0）；工作台模板门 PASS（templateRef=true、tools=34、konva=1、errors=0）。截图 `docs/evidence/enterprise-{home,editor-template}.png`。
+- 视觉核对：读过首页截图，确认素材为绝对主体、真实商品图、4 导航、无工具九宫格、无营销日历首屏；与定稿结构一致。
+- 已知瑕疵：年底清仓素材图带 AI 生成的中文促销文案（「年货节 5折起」），视觉略突兀但属素材内容、不影响结构；`templates-real/*.png` 单张 1~1.9MB，12 张合计约 17MB，首屏 12 张全加载会偏重，后续可加缩略图压缩或懒加载优化。未 push。
+
 更新时间：2026-12-08（免费 BYOK + 修图优先第一版收尾）
 
 ## 2026-12-08 免费 BYOK + 广告赞助 + 修图优先第一版（任务 42–45，branch feature/agent-layer-eval，未 push）
