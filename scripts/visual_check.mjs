@@ -7,7 +7,7 @@
  * 增加 Konva Stage、缩放条、模板库的运行时断言；校验真实 getBoundingClientRect 而非仅 HTTP 200。
  */
 import { spawn } from "node:child_process";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -56,7 +56,7 @@ async function verify(opts) {
   if (typeof WebSocket === "undefined") throw new Error("需要 Node >= 22（内置 WebSocket）");
   const chrome = process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
   const port = 9333;
-  const profile = join(process.env.TEMP || "/tmp", "ecom-visual-check");
+  const profile = join(process.env.TEMP || "/tmp", `ecom-visual-check-${process.pid}`);
   const proc = spawn(chrome, [
     "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
     `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank",
@@ -164,7 +164,11 @@ async function verify(opts) {
     hasUploadZone: !!document.querySelector('[data-testid="home-upload-zone"]'),
     toolGroups: document.querySelectorAll('.hp-tool-group').length,
     sponsorInFooter: !!document.querySelector('.home-footer [data-testid="sponsor-banner"]'),
-    realImageCount: [...document.querySelectorAll('.hp-template-card img')].filter(i => (i.getAttribute('src')||'').includes('/templates-real/thumbs/') && (i.getAttribute('src')||'').endsWith('.webp')).length,
+    realImageCount: [...document.querySelectorAll('.hp-template-card img')].filter(i => {
+      const src = i.getAttribute('src') || '';
+      return src.includes('/api/cms/assets/') || (src.includes('/templates-real/thumbs/') && src.endsWith('.webp'));
+    }).length,
+    toolCards: document.querySelectorAll('.hp-tool-card').length,
     templateCards: document.querySelectorAll('.hp-template-card').length,
     firstRowCards: (() => {
       const cards = [...document.querySelectorAll('.hp-template-card')];
@@ -178,6 +182,9 @@ async function verify(opts) {
     hasAuthLogin: !!document.querySelector('[data-testid="topbar-login"][href="/auth"]'),
     hasAdminEntry: !!document.querySelector('[data-testid="home-admin-entry"]'),
     adminPage: !!document.querySelector('.admin-page'),
+    libraryPage: !!document.querySelector('.library-page'),
+    libraryNavItems: document.querySelectorAll('.lib-nav a').length,
+    libraryErrorVisible: !!document.querySelector('[data-testid="library-error"]'),
     adminTabs: document.querySelectorAll('.admin-nav button').length,
     adminTables: document.querySelectorAll('.admin-table').length,
     adminError: !!document.querySelector('[data-testid="admin-error"]'),
@@ -189,7 +196,7 @@ async function verify(opts) {
       return r.right > window.innerWidth + 2 && r.width > 0;
     }).slice(0, 8).map(e => ({ tag: e.tagName, cls: String(e.className).slice(0, 60), right: Math.round(e.getBoundingClientRect().right) })),
     text: (document.body.innerText || '').slice(0, 300),
-    boxes: [...document.querySelectorAll('.app-topbar,.tool-rail,.workspace,.inspector,.tc-tools,.canvas-compare,.lp-list,.zoom-bar,.home-main,.hp-template-card,.admin-nav,.admin-main,.admin-table')].map(e => {
+    boxes: [...document.querySelectorAll('.app-topbar,.tool-rail,.workspace,.inspector,.tc-tools,.canvas-compare,.lp-list,.zoom-bar,.home-main,.hp-template-card,.admin-nav,.admin-main,.admin-table,.lib-nav,.lib-main')].map(e => {
       const r = e.getBoundingClientRect();
       return { cls: String(e.className).split(' ')[0], w: Math.round(r.width), h: Math.round(r.height) };
     })
@@ -203,7 +210,8 @@ async function verify(opts) {
   const box = (cls) => render.boxes.find((b) => b.cls === cls);
   const home = render.homePage;
   const admin = render.adminPage;
-  const editor = !home && !admin && (opts.url.includes("editor") || Boolean(opts.upload));
+  const library = render.libraryPage;
+  const editor = !home && !admin && !library && (opts.url.includes("editor") || Boolean(opts.upload));
   const hasBox = (cls, minW, minH) => {
     const b = box(cls);
     return !!b && b.w >= minW && b.h >= minH;
@@ -213,13 +221,17 @@ async function verify(opts) {
     && hasBox("inspector", 120, 100)
     && (opts.width > 800 || hasBox("workspace", opts.width - 40, 150));
   const adminLayoutOk = hasBox("admin-nav", 120, 100) && hasBox("admin-main", 300, 150);
+  const libNavBox = box("lib-nav");
+  const libLayoutOk = hasBox("lib-main", 300, 150) && (opts.width > 900
+    ? hasBox("lib-nav", 120, 100)
+    : hasBox("lib-nav", opts.width - 40, 40) && !!libNavBox && libNavBox.h <= 100);
   const layoutOk = render.scrollWidth <= render.innerWidth + 2
-    && (home ? homeLayoutOk : admin ? adminLayoutOk : editorLayoutOk);
+    && (home ? homeLayoutOk : admin ? adminLayoutOk : library ? libLayoutOk : editorLayoutOk);
   const homeOk = render.templateCards >= 12
     && (opts.width < 1180 || render.firstRowCards === 6)
     && render.loadedTemplateImages === render.templateCards
     && render.realImageCount === render.templateCards
-    && render.homeNavCount === 4 && render.toolGroups === 0
+    && render.homeNavCount === 5 && render.toolCards === 6 && render.toolGroups === 0
     && render.hasUploadZone && render.homeStartRetouch
     && render.sponsorBanner && render.sponsorInFooter;
   const wantsTemplate = opts.url.includes("template=");
@@ -229,14 +241,16 @@ async function verify(opts) {
     && render.providerSettings && render.sponsorBanner
     && (!wantsTemplate || (render.templateReference && render.templateRefLargeImage));
   const adminOk = render.adminTabs === 3 && render.adminTables >= 1 && !render.adminError;
+  const libOk = render.libraryNavItems === 5 && !render.libraryErrorVisible;
   const pass = render.rootChildren > 0 && layoutOk && errors.length === 0
     && !render.paidText
-    && (home ? homeOk : admin ? adminOk : editorOk)
+    && (home ? homeOk : admin ? adminOk : library ? libOk : editorOk)
     && (!editor || render.hasAuthUser);
 
   console.log(JSON.stringify({ pass, editor, render, errors, screenshot: opts.out }, null, 2));
   ws.close();
   proc.kill();
+  setTimeout(() => { try { rmSync(profile, { recursive: true, force: true }); } catch { } }, 500).unref();
   if (!pass) process.exitCode = 1;
 }
 
