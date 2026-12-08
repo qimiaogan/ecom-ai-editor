@@ -12,6 +12,7 @@ from app.core.security import (
     UserExists,
     authenticate,
     create_access_token,
+    get_current_user,
     register_user,
     registration_rate_limited,
 )
@@ -70,3 +71,10 @@ def login(form: OAuth2PasswordRequestForm = Depends()):
     if not user:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "用户名或密码错误")
     return {"access_token": create_access_token(user), "token_type": "bearer"}
+
+
+@router.get("/me")
+def me(user: str = Depends(get_current_user)):
+    """当前账号与是否管理员（服务端 admin_set 判定，前端据此显示管理入口）。"""
+    from app.core.config import get_settings
+    return {"username": user, "is_admin": user in get_settings().admin_set}

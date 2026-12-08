@@ -154,3 +154,58 @@ class AssetMeta(Base):
     filename = Column(String(255), nullable=True)
     content_type = Column(String(64), nullable=True)
     owner = Column(String(64), nullable=False, index=True)
+
+
+# ---- CMS 素材后台（docs/specs/cms-admin）----
+
+class Campaign(Base):
+    """营销活动：按 start_at/end_at 自动上下架。"""
+
+    __tablename__ = "campaigns"
+
+    id = Column(String(36), primary_key=True)
+    title = Column(String(64), nullable=False)
+    subtitle = Column(String(128), nullable=False, default="")
+    cover_asset_id = Column(String(64), nullable=False)
+    category = Column(String(32), nullable=False, default="活动运营")
+    status = Column(String(16), nullable=False, default="draft", index=True)
+    start_at = Column(Float, nullable=False)
+    end_at = Column(Float, nullable=False)
+    sort_order = Column(Integer, nullable=False, default=0)
+    created_by = Column(String(64), nullable=False)
+    created_at = Column(Float, nullable=False)
+    updated_at = Column(Float, nullable=False)
+
+
+class Material(Base):
+    """效果图素材：首页网格由本表发布态驱动。"""
+
+    __tablename__ = "materials"
+
+    id = Column(String(36), primary_key=True)
+    title = Column(String(128), nullable=False)
+    category = Column(String(32), nullable=False, index=True)
+    prompt = Column(Text, nullable=False)
+    ratio = Column(String(16), nullable=False, default="1:1")
+    tag = Column(String(32), nullable=False, default="")
+    cover_asset_id = Column(String(64), nullable=False)
+    thumb_asset_id = Column(String(64), nullable=False)
+    status = Column(String(16), nullable=False, default="draft", index=True)
+    sort_order = Column(Integer, nullable=False, default=0)
+    created_by = Column(String(64), nullable=False)
+    created_at = Column(Float, nullable=False)
+    updated_at = Column(Float, nullable=False)
+
+
+class AdminAudit(Base):
+    """后台操作审计：detail 为字段级 JSON diff，只记变化字段。"""
+
+    __tablename__ = "admin_audit"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    actor = Column(String(64), nullable=False, index=True)
+    action = Column(String(32), nullable=False)
+    target_type = Column(String(32), nullable=False)
+    target_id = Column(String(36), nullable=False, index=True)
+    detail = Column(Text, nullable=False, default="{}")
+    ts = Column(Float, nullable=False)
