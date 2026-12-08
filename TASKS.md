@@ -1,5 +1,8 @@
 # TASKS
 
+## 已完成（2026-12-08 效果图网格改回一行 6 张，未 push）
+- [x] **54 网格 6 列**：用户反馈「图太大，缩小为羚珑那样的一行六张」；`.hp-template-grid` 4→6 列（gap 18→14），卡片 meta 收紧；响应式 6/5/4/2/1。`visual_check.mjs` 加 `firstRowCards`/`cardWidth` 采集，桌面视口断言首行 6 张。真机 1440 PASS（firstRow=6、cardWidth=183、12 图加载、errors=0），截图 `docs/evidence/grid-six-home.png`。前端 114 passed、lint 绿、脚本单测 6/6。
+
 ## 已完成（2026-12-08 图片加载优化：对标羚珑 CDN 缩略图，未 push）
 - [x] **51 生成 516px webp 缩略图**：12 张商品图（16.7MB）→ 516px webp（421KB，40×）；`frontend/public/templates-real/thumbs/*.webp`。
 - [x] **52 首页加载缩略图**：`HomeTemplate` 加 `thumb` 字段；首页卡片用 webp 缩略图，工作台模板参考层仍用大图 png（点击后才加载）；nginx 静态素材 30 天 immutable 缓存。TDD +2 条。

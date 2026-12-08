@@ -1,5 +1,12 @@
 # HANDOFF
 
+更新时间：2026-12-08（续：效果图网格 6 列）
+
+## 2026-12-08 效果图网格改回一行 6 张（任务 54，未 push）
+- 用户反馈「图太大，缩小为羚珑那样的一行六张」。此前企业级重构把网格从 6 列放大到 4 列（卡片 280px+），按反馈缩回：`HomePage.css` 的 `.hp-template-grid` 改 `repeat(6, 1fr)`、gap 14px；卡片 meta 收紧（padding 7×8、标题 11px 单行省略、副信息 9px、hover 操作 9px）；响应式梯度 6/5/4/2/1。
+- `scripts/visual_check.mjs` 加 `firstRowCards`（按第一行卡片 top 分组计数）与 `cardWidth` 采集，桌面（≥1180）真机门断言首行必须 6 张——把「行列数」纳入结构核对，不只查 DOM 存在。
+- 验证：真机 1440 PASS（firstRow=6、cardWidth=183px、cards=12、loaded=12、errors=0），截图 `docs/evidence/grid-six-home.png` 已目视核对（一行 6 张，节奏接近羚珑）。前端 vitest 114 passed / lint 绿，脚本单测 6/6。未 push。
+
 更新时间：2026-12-08（续：图片加载优化）
 
 ## 2026-12-08 图片加载优化（任务 51–53，对标羚珑，未 push）

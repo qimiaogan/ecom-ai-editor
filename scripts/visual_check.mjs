@@ -146,6 +146,13 @@ async function verify(opts) {
     sponsorInFooter: !!document.querySelector('.home-footer [data-testid="sponsor-banner"]'),
     realImageCount: [...document.querySelectorAll('.hp-template-card img')].filter(i => (i.getAttribute('src')||'').includes('/templates-real/thumbs/') && (i.getAttribute('src')||'').endsWith('.webp')).length,
     templateCards: document.querySelectorAll('.hp-template-card').length,
+    firstRowCards: (() => {
+      const cards = [...document.querySelectorAll('.hp-template-card')];
+      if (!cards.length) return 0;
+      const top = Math.round(cards[0].getBoundingClientRect().top);
+      return cards.filter(c => Math.abs(Math.round(c.getBoundingClientRect().top) - top) < 4).length;
+    })(),
+    cardWidth: Math.round(document.querySelector('.hp-template-card')?.getBoundingClientRect().width || 0),
     loadedTemplateImages: [...document.querySelectorAll('.hp-template-card img')].filter(i => i.complete && i.naturalWidth > 0).length,
     hasAuthUser: !!document.querySelector('[data-testid="topbar-user"]'),
     hasAuthLogin: !!document.querySelector('[data-testid="topbar-login"][href="/auth"]'),
@@ -182,6 +189,7 @@ async function verify(opts) {
   const layoutOk = render.scrollWidth <= render.innerWidth + 2
     && (home ? homeLayoutOk : editorLayoutOk);
   const homeOk = render.templateCards >= 12
+    && (opts.width < 1180 || render.firstRowCards === 6)
     && render.loadedTemplateImages === render.templateCards
     && render.realImageCount === render.templateCards
     && render.homeNavCount === 4 && render.toolGroups === 0
