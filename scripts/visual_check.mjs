@@ -14,12 +14,13 @@ import { pathToFileURL } from "node:url";
 export function parseArgs(argv) {
   const opts = {
     url: "http://127.0.0.1:5173/", out: join("docs", "evidence", "visual-check.png"),
-    width: 1440, height: 900, wait: 7000, help: false, selfTest: false, injectToken: "", upload: "",
+    width: 1440, height: 900, wait: 7000, help: false, selfTest: false, injectToken: "", upload: "", mockAdmin: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") opts.help = true;
     else if (a === "--self-test") opts.selfTest = true;
+    else if (a === "--mock-admin") opts.mockAdmin = true;
     else if (["--url", "--out", "--width", "--height", "--wait", "--inject-token", "--upload"].includes(a)) {
       const v = argv[++i];
       if (!v) throw new Error(`${a} 缺少取值`);
@@ -44,6 +45,7 @@ export function helpText() {
     "  --wait MS        渲染等待毫秒（默认 7000）",
     "  --inject-token T 在导航前注入 JWT（验证需鉴权路由）",
     "  --upload PATH    导航后向文件输入上传图片（验证 Konva 画布真实渲染）",
+    "  --mock-admin     拦截 /auth/me 与 /admin/* 返回 stub（验证管理页 UI 布局，权限链路另由单测覆盖）",
     "  --self-test      仅校验参数解析与运行环境，不启动浏览器",
     "  --help           显示本帮助",
     "退出码 0 = 通过；1 = 渲染/控制台断言失败或环境错误。",
@@ -92,6 +94,17 @@ async function verify(opts) {
       errors.push("log：" + msg.params.entry.text);
     if (msg.method === "Network.responseReceived" && msg.params.response.status >= 400 && !isFavicon(msg.params.response.url))
       errors.push(`HTTP ${msg.params.response.status}：${msg.params.response.url}`);
+    if (msg.method === "Fetch.requestPaused" && opts.mockAdmin) {
+      const u = msg.params.request.url;
+      let body = "{}";
+      if (u.includes("/api/auth/me")) body = JSON.stringify({ username: "admin", is_admin: true });
+      else if (u.includes("/api/admin/")) body = JSON.stringify({ items: [] });
+      void send("Fetch.fulfillRequest", {
+        requestId: msg.params.requestId, responseCode: 200,
+        responseHeaders: [{ name: "Content-Type", value: "application/json" }],
+        body: Buffer.from(body).toString("base64"),
+      });
+    }
   };
   await new Promise((r) => (ws.onopen = r));
   await send("Page.enable");
@@ -108,6 +121,12 @@ async function verify(opts) {
     await send("Runtime.evaluate", {
       expression: `localStorage.setItem('token', ${JSON.stringify(opts.injectToken)})`,
     });
+  }
+  if (opts.mockAdmin) {
+    await send("Fetch.enable", { patterns: [
+      { urlPattern: "*/api/auth/me", requestStage: "Request" },
+      { urlPattern: "*/api/admin/*", requestStage: "Request" },
+    ] });
   }
   await send("Page.navigate", { url: opts.url });
   await sleep(opts.wait);
@@ -156,6 +175,10 @@ async function verify(opts) {
     loadedTemplateImages: [...document.querySelectorAll('.hp-template-card img')].filter(i => i.complete && i.naturalWidth > 0).length,
     hasAuthUser: !!document.querySelector('[data-testid="topbar-user"]'),
     hasAuthLogin: !!document.querySelector('[data-testid="topbar-login"][href="/auth"]'),
+    adminPage: !!document.querySelector('.admin-page'),
+    adminTabs: document.querySelectorAll('.admin-nav button').length,
+    adminTables: document.querySelectorAll('.admin-table').length,
+    adminError: !!document.querySelector('[data-testid="admin-error"]'),
     hasRailTabs: document.querySelectorAll('.rail-tabs [role=tab]').length,
     innerWidth: window.innerWidth,
     scrollWidth: document.documentElement.scrollWidth,
@@ -164,7 +187,7 @@ async function verify(opts) {
       return r.right > window.innerWidth + 2 && r.width > 0;
     }).slice(0, 8).map(e => ({ tag: e.tagName, cls: String(e.className).slice(0, 60), right: Math.round(e.getBoundingClientRect().right) })),
     text: (document.body.innerText || '').slice(0, 300),
-    boxes: [...document.querySelectorAll('.app-topbar,.tool-rail,.workspace,.inspector,.tc-tools,.canvas-compare,.lp-list,.zoom-bar,.home-main,.hp-template-card')].map(e => {
+    boxes: [...document.querySelectorAll('.app-topbar,.tool-rail,.workspace,.inspector,.tc-tools,.canvas-compare,.lp-list,.zoom-bar,.home-main,.hp-template-card,.admin-nav,.admin-main,.admin-table')].map(e => {
       const r = e.getBoundingClientRect();
       return { cls: String(e.className).split(' ')[0], w: Math.round(r.width), h: Math.round(r.height) };
     })
@@ -177,7 +200,8 @@ async function verify(opts) {
 
   const box = (cls) => render.boxes.find((b) => b.cls === cls);
   const home = render.homePage;
-  const editor = !home && (opts.url.includes("editor") || Boolean(opts.upload));
+  const admin = render.adminPage;
+  const editor = !home && !admin && (opts.url.includes("editor") || Boolean(opts.upload));
   const hasBox = (cls, minW, minH) => {
     const b = box(cls);
     return !!b && b.w >= minW && b.h >= minH;
@@ -186,8 +210,9 @@ async function verify(opts) {
   const editorLayoutOk = hasBox("tool-rail", 120, 100) && hasBox("workspace", 300, 150)
     && hasBox("inspector", 120, 100)
     && (opts.width > 800 || hasBox("workspace", opts.width - 40, 150));
+  const adminLayoutOk = hasBox("admin-nav", 120, 100) && hasBox("admin-main", 300, 150);
   const layoutOk = render.scrollWidth <= render.innerWidth + 2
-    && (home ? homeLayoutOk : editorLayoutOk);
+    && (home ? homeLayoutOk : admin ? adminLayoutOk : editorLayoutOk);
   const homeOk = render.templateCards >= 12
     && (opts.width < 1180 || render.firstRowCards === 6)
     && render.loadedTemplateImages === render.templateCards
@@ -201,9 +226,10 @@ async function verify(opts) {
     && render.konvaCanvas > 0 && render.hasZoomBar
     && render.providerSettings && render.sponsorBanner
     && (!wantsTemplate || (render.templateReference && render.templateRefLargeImage));
+  const adminOk = render.adminTabs === 3 && render.adminTables >= 1 && !render.adminError;
   const pass = render.rootChildren > 0 && layoutOk && errors.length === 0
     && !render.paidText
-    && (home ? homeOk : editorOk)
+    && (home ? homeOk : admin ? adminOk : editorOk)
     && (!editor || render.hasAuthUser);
 
   console.log(JSON.stringify({ pass, editor, render, errors, screenshot: opts.out }, null, 2));

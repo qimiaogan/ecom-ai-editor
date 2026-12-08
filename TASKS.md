@@ -1,5 +1,12 @@
 # TASKS
 
+## 已完成（2026-12-08 素材后台 CMS Admin，模式 A，未 push）
+- [x] **55 spec 工件**：`docs/specs/cms-admin/{spec,contract,features}.md|json` 落盘，用户批准（diff 审计/软删/回落/MinIO）。
+- [x] **56 后端**：3 表（campaigns/materials/admin_audit）、公开读（按时间/发布态过滤）、管理 CRUD、字段级 diff 审计、软删、MinIO 上传/代理读；`/api/auth/me`；10 条测试。
+- [x] **57 前端**：`/admin` 三 Tab 管理页（活动/素材/审计）、服务端权限守卫、管理员入口、首页接口驱动 + 回落；4 条测试。
+- [x] **58 评审**：judge 首轮 BLOCKED（上传缺审计/diff 格式/空断言/@s8 缺证据）→ 全修 → 最终 APPROVED；security-reviewer 首轮 Serious SVG XSS + Moderate 归档仍公开读 → 全修 → APPROVED。裁决落盘 `docs/specs/cms-admin/progress/`。
+- [x] **59 验证闭环**：后端 pytest **255 passed/1 skipped**、前端 vitest **119 passed**（Node 22.22.2）、lint/build 绿、脚本单测 6/6；真机首页 PASS（回落路径 errors=0）、管理页 375/768/1440 三断点 PASS；截图 `docs/evidence/cms-{admin,admin-375,admin-768,admin-1440,home-fallback}.png`。后端已重启加载 CMS 路由（PID 7556）。
+
 ## 已完成（2026-12-08 效果图网格改回一行 6 张，未 push）
 - [x] **54 网格 6 列**：用户反馈「图太大，缩小为羚珑那样的一行六张」；`.hp-template-grid` 4→6 列（gap 18→14），卡片 meta 收紧；响应式 6/5/4/2/1。`visual_check.mjs` 加 `firstRowCards`/`cardWidth` 采集，桌面视口断言首行 6 张。真机 1440 PASS（firstRow=6、cardWidth=183、12 图加载、errors=0），截图 `docs/evidence/grid-six-home.png`。前端 114 passed、lint 绿、脚本单测 6/6。
 

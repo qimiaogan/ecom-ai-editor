@@ -1,0 +1,35 @@
+{
+  "slug": "cms-admin",
+  "status": "approved",
+  "approved_at": "2026-12-08",
+  "mini_features": [
+    {
+      "id": "F1",
+      "title": "后端数据模型与权限基础",
+      "files": ["backend/app/models.py", "backend/app/api/routes_auth.py", "frontend/src/api/client.ts"],
+      "scenarios": ["@s1", "@s3"],
+      "status": "pending"
+    },
+    {
+      "id": "F2",
+      "title": "公开读接口与管理 CRUD + diff 审计",
+      "files": ["backend/app/api/routes_cms.py", "backend/app/main.py", "backend/tests/test_cms_admin.py"],
+      "scenarios": ["@s2", "@s3", "@s4", "@s5", "@s7"],
+      "status": "pending"
+    },
+    {
+      "id": "F3",
+      "title": "前端管理页与权限入口",
+      "files": ["frontend/src/pages/AdminPage.tsx", "frontend/src/App.tsx", "frontend/src/api/client.ts"],
+      "scenarios": ["@s1"],
+      "status": "pending"
+    },
+    {
+      "id": "F4",
+      "title": "首页接口驱动与回落",
+      "files": ["frontend/src/pages/HomePage.tsx", "frontend/src/pages/HomePage.test.tsx", "scripts/visual_check.mjs"],
+      "scenarios": ["@s6", "@s8"],
+      "status": "pending"
+    }
+  ]
+}

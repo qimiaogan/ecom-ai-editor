@@ -1,5 +1,19 @@
 # HANDOFF
 
+更新时间：2026-12-08（续：素材后台 CMS Admin）
+
+## 2026-12-08 素材后台 CMS Admin（任务 55–59，模式 A，未 push）
+- 用户决策链：从"营销日历要按时间变→要不要转 Java"讨论到结论——**不转 Java，FastAPI 原生加后台**；后台是独立 `/admin` 页面 + 管理员可见入口按钮（不是只加按钮，也不是新前端项目）。用户批准 4 项：diff 审计、软删、首页回落、MinIO。
+- 权限重要调整（优于 spec 初稿）：**不新增 JWT role / users.role 列**，复用现有 `get_current_admin`（服务端 `admin_set`，fail-closed，默认空=无人是管理员）+ 新增 `/api/auth/me` 返回 `{username,is_admin}`，管理员变更即时生效。前端入口与 AdminGuard 只信服务端 `/auth/me`，不解析 JWT。
+- 工件：`docs/specs/cms-admin/{spec.md,contract.md,features.json}` + `progress/{cms-admin.judge.md,cms-admin.security.md}`。contract C1~C7 + @s1..@s8。
+- 后端：`models.py` 加 3 表（campaigns/materials/admin_audit）；`routes_cms.py` 公开读（活动按时间窗 + 素材按分类，只 published）+ 管理 CRUD（白名单字段 `extra=forbid`、created_by/status 不可改）+ 字段级 diff 审计（create 用 from=null）+ 软删 + MinIO 上传/代理读；`routes_auth.py` 加 `/me`；main.py 注册路由。10 条测试。
+- 前端：`AdminPage.tsx/.css` 三 Tab（营销活动/效果图素材/操作审计，原生表格+表单+上传，未引入 antd）；`App.tsx` 加 `/admin` + AdminGuard；`HomePage.tsx` 管理员入口 + 接口驱动（失败回落 `home.ts` 静态）；`client.ts` CMS API 封装；`fetchMe` 无 token 不发请求（消除匿名首页 401 console error）。
+- **评审闭环**：judge 首轮 BLOCKED（上传无审计/create 非 diff/@s6@s7 空断言/@s8 缺证据）→ 逐条真修 → 最终 APPROVED；security-reviewer 首轮 Serious SVG 存储型 XSS（`<script>` in SVG 同源读 JWT）+ Moderate 归档素材仍公开读 30 天缓存 → 修（png/jpeg/webp 白名单 + Pillow verify + nosniff；公开读查发布态引用 + 短缓存 private 300s；流式 10MB 上限；asset_id 正则）→ APPROVED。两轮裁决与修复记录落盘 progress 目录。
+- 关键环境结论：judge 报 vitest 全红（16 failed/0 test），我本机 Node 22.22.2 + `npm test` 实跑 **119 passed/0** 且 exit 0；仓库配置无缺陷，判为 judge 环境依赖树差异，B5 撤销。此前 BYOK 轮 security reviewer 也遇同类环境差异——**结论：vitest 以本机 Node 22 + npm test 实跑为准，HANDOFF 已多次记录**。
+- 后端服务已重启加载 CMS 路由：旧 PID 24552 → 新 PID 7556（同样 `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`），health 200，`/api/materials` 200。
+- 验证：后端 pytest **255 passed/1 skipped**、前端 **119 passed**、lint/build 绿、脚本单测 6/6。真机首页 PASS（cards=12/loaded=12/realImgs=12/errors=0，走 CMS 空数据回落静态）；管理页 `--mock-admin`（CDP 拦 `/auth/me`+`/admin/*` 返回 stub，权限链路另由单测覆盖）375/768/1440 三断点全 PASS（scrollWidth==innerWidth、errors=0、3 Tab），截图 `docs/evidence/cms-{admin,admin-375,admin-768,admin-1440,home-fallback}.png`。未 push。
+- 备注：`fetchActiveCampaigns` 目前前端未消费（活动区未恢复首屏），保留接口备用；mock-admin 真机只验 UI 布局，权限真链路由前后端单测覆盖。
+
 更新时间：2026-12-08（续：效果图网格 6 列）
 
 ## 2026-12-08 效果图网格改回一行 6 张（任务 54，未 push）
