@@ -118,8 +118,9 @@ async function verify(opts) {
     origin: new URL(opts.url).origin, storageTypes: "local_storage",
   });
   if (opts.injectToken) {
-    await send("Runtime.evaluate", {
-      expression: `localStorage.setItem('token', ${JSON.stringify(opts.injectToken)})`,
+    // 必须在目标 origin 的文档创建时注入：about:blank 下写 localStorage 会写到错误 origin。
+    await send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `try{localStorage.setItem('token', ${JSON.stringify(opts.injectToken)})}catch(e){}`,
     });
   }
   if (opts.mockAdmin) {
@@ -175,6 +176,7 @@ async function verify(opts) {
     loadedTemplateImages: [...document.querySelectorAll('.hp-template-card img')].filter(i => i.complete && i.naturalWidth > 0).length,
     hasAuthUser: !!document.querySelector('[data-testid="topbar-user"]'),
     hasAuthLogin: !!document.querySelector('[data-testid="topbar-login"][href="/auth"]'),
+    hasAdminEntry: !!document.querySelector('[data-testid="home-admin-entry"]'),
     adminPage: !!document.querySelector('.admin-page'),
     adminTabs: document.querySelectorAll('.admin-nav button').length,
     adminTables: document.querySelectorAll('.admin-table').length,
