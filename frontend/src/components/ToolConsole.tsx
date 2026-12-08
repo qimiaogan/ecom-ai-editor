@@ -7,6 +7,7 @@ interface Props {
   imageId: string | null;
   imageUrl: string | null;
   onResult: (resultId: string | null) => void;
+  initialTool?: string | null;
   examplePrompt?: { text: string; seq: number } | null;
   selectedAssetId?: string | null;
   onSelectAsset?: (id: string | null) => void;
@@ -77,7 +78,8 @@ function canUseSse(tool: Tool, params: Record<string, unknown>): boolean {
 }
 
 export default function ToolConsole({
-  imageId, imageUrl, onResult, examplePrompt, selectedAssetId, onSelectAsset, assetsVersion = 0, points = [],
+  imageId, imageUrl, onResult, initialTool, examplePrompt,
+  selectedAssetId, onSelectAsset, assetsVersion = 0, points = [],
 }: Props) {
   const [tools, setTools] = useState<Tool[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -142,15 +144,28 @@ export default function ToolConsole({
     };
   }, [assets]);
 
-  // @s7 切换工具时按后端 default 重建表单初值
+  // @s7 切换工具时按后端 default 重建表单初值；直达链接的 prompt 只灌入目标工具。
   useEffect(() => {
-    if (current) setParams({ ...initialParams(current), bg_asset_id: selectedAssetId || "" });
-  }, [current, selectedAssetId]);
+    if (!current) return;
+    const next = { ...initialParams(current), bg_asset_id: selectedAssetId || "" };
+    if (initialTool && current.name === initialTool && examplePrompt?.text) {
+      next.prompt = examplePrompt.text;
+    }
+    setParams(next);
+  }, [current, selectedAssetId, initialTool, examplePrompt?.text]);
 
-  // 设计稿示例提示词：切到换背景并填入描述（只在 seq 变化时生效）。
+  // @s2 工具清单到达后按 URL 参数预选；无参数时保持默认换背景。
+  useEffect(() => {
+    if (!initialTool || !tools.some((t) => t.name === initialTool)) return;
+    setSelected(initialTool);
+  }, [initialTool, tools]);
+
+  // 设计稿/模板提示词：有 initialTool 时保留预选工具，否则切到换背景（只在 seq 变化时生效）。
   useEffect(() => {
     if (!examplePrompt?.text) return;
-    setSelected("background_replace");
+    if (!initialTool || !tools.some((t) => t.name === initialTool)) {
+      setSelected("background_replace");
+    }
     setParams((p) => ({ ...p, prompt: examplePrompt.text }));
   }, [examplePrompt?.seq]);
 

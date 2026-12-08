@@ -65,6 +65,17 @@ export default function HomePage() {
         </aside>
 
         <main className="home-main">
+          <section className="hp-hero" data-testid="home-hero">
+            <div>
+              <h1>上传商品图，开始修图</h1>
+              <p>保留原像素，只改你说的地方。选工具、写描述、进画布精修。</p>
+              <div className="hp-hero-actions">
+                <Link className="btn btn-primary" to="/editor" data-testid="home-start-retouch">开始修图</Link>
+                <Link className="btn" to="/create" data-testid="home-upload-image">上传图片</Link>
+              </div>
+            </div>
+          </section>
+
           <section className="home-section">
             <div className="section-heading">
               <div><h2>营销日历</h2><p>紧跟节点，快速套用节日视觉</p></div>
@@ -98,7 +109,7 @@ export default function HomePage() {
                     {group.tools.map((tool) => (
                       <Link
                         key={tool.tool}
-                        to={`/create?prompt=${encodeURIComponent(tool.prompt)}`}
+                        to={`/editor?tool=${encodeURIComponent(tool.tool)}&prompt=${encodeURIComponent(tool.prompt)}`}
                         className="hp-tool"
                       >
                         <span className="hp-tool-dot" aria-hidden="true" />
@@ -132,7 +143,7 @@ export default function HomePage() {
                 {templates.map((t) => (
                   <Link
                     key={t.id}
-                    to={`/create?prompt=${encodeURIComponent(t.prompt)}&template=${t.id}`}
+                    to={`/editor?prompt=${encodeURIComponent(t.prompt)}&template=${t.id}`}
                     className="hp-template-card"
                     data-testid={`template-${t.id}`}
                   >

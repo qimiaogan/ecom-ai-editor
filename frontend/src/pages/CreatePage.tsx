@@ -14,13 +14,25 @@ export default function CreatePage() {
   const [count, setCount] = useState(4);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const editorQuery = () => {
+    const q = new URLSearchParams();
+    for (const key of ["prompt", "tool", "template"]) {
+      const value = params.get(key);
+      if (value) q.set(key, value);
+    }
+    return q.toString();
+  };
+  const editorTarget = () => {
+    const q = editorQuery();
+    return q ? `/editor?${q}` : "/editor";
+  };
 
   const upload = async (file: File) => {
     setError(null);
     try {
       await api.login("demo", "demo1234");
       await api.uploadImage(file);
-      nav("/editor");
+      nav(editorTarget());
     } catch (e) {
       setError(`上传失败：${e instanceof Error ? e.message : String(e)}`);
     }
@@ -31,7 +43,7 @@ export default function CreatePage() {
       <header className="app-topbar">
         <div className="brand"><span className="brand-mark">RB</span><strong>RetouchBench</strong></div>
         <div className="topbar-actions">
-          <button className="btn" onClick={() => nav("/editor")} data-testid="create-workbench">工作台</button>
+          <button className="btn" onClick={() => nav(editorTarget())} data-testid="create-workbench">工作台</button>
           <span className="toolbar-status">创作</span>
         </div>
       </header>
@@ -48,7 +60,7 @@ export default function CreatePage() {
             <div className="create-option"><label>数量</label>{COUNTS.map((c) => (
               <button key={c} className={c === count ? "active" : ""} onClick={() => setCount(c)}>{c}</button>
             ))}</div>
-            <button className="btn btn-primary" onClick={() => nav("/editor")} data-testid="create-generate">生成</button>
+            <button className="btn btn-primary" onClick={() => nav(editorTarget())} data-testid="create-generate">生成</button>
           </div>
         </section>
 

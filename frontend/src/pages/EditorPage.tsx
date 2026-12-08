@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import BeforeAfterSlider, { IDENTITY_TRANSFORM, type Transform } from "../components/BeforeAfterSlider";
 import ToolConsole from "../components/ToolConsole";
 import TemplateLibrary from "../components/TemplateLibrary";
@@ -13,6 +13,9 @@ import "../app.css";
 
 export default function EditorPage() {
   const nav = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialTool = searchParams.get("tool");
+  const initialPrompt = searchParams.get("prompt");
   // 图库：上传追加，缩略图条选 active（单图工具 + 画布用）
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -47,7 +50,9 @@ export default function EditorPage() {
   // P0-3：画布点选补主体（前景/背景点），传给换背景工具的 points 参数
   const [pointMode, setPointMode] = useState(false);
   const [points, setPoints] = useState<number[][]>([]);
-  const [examplePrompt, setExamplePrompt] = useState<{ text: string; seq: number } | null>(null);
+  const [examplePrompt, setExamplePrompt] = useState<{ text: string; seq: number } | null>(
+    initialPrompt ? { text: initialPrompt, seq: 1 } : null
+  );
   const [batchAddSeq, setBatchAddSeq] = useState(0);
   const [batchAddIds, setBatchAddIds] = useState<string[]>([]);
   const onLayersChange = useCallback((next: LayerView[]) => setLayers(next), []);
@@ -335,6 +340,7 @@ export default function EditorPage() {
                 imageId={activeId}
                 imageUrl={activeUrl}
                 onResult={onToolResult}
+                initialTool={initialTool}
                 examplePrompt={examplePrompt}
                 selectedAssetId={selectedAssetId}
                 onSelectAsset={setSelectedAssetId}

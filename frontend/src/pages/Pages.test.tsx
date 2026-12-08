@@ -1,10 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LandingPage from "./LandingPage";
 import AuthPage from "./AuthPage";
 import CreatePage from "./CreatePage";
 import * as api from "../api/client";
+
+function EditorQuery() {
+  return <div data-testid="editor-query">{useLocation().search}</div>;
+}
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof api>();
@@ -78,6 +82,22 @@ describe("多页面产品结构", () => {
       <CreatePage />
     </MemoryRouter>);
     expect((screen.getByTestId("create-prompt") as HTMLTextAreaElement).value).toBe("红底");
+  });
+
+  it("@p7 上传后把 prompt 和 tool 透传到工作台", async () => {
+    (api.login as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ access_token: "t", token_type: "bearer" });
+    (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-1");
+    render(<MemoryRouter initialEntries={["/create?prompt=红底&tool=erase"]}>
+      <Routes>
+        <Route path="/create" element={<CreatePage />} />
+        <Route path="/editor" element={<EditorQuery />} />
+      </Routes>
+    </MemoryRouter>);
+    const file = new File(["x"], "x.png", { type: "image/png" });
+    fireEvent.change(screen.getByTestId("create-file"), { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByTestId("editor-query")).toBeTruthy());
+    expect(screen.getByTestId("editor-query").textContent).toContain("prompt=");
+    expect(screen.getByTestId("editor-query").textContent).toContain("tool=erase");
   });
 
   it("@p6 创作页两个按钮都进入 /editor", () => {

@@ -4,15 +4,17 @@ import App from "./App";
 
 // 结果图切换由工具控制台驱动；测试中直接暴露两个入口，便于锁定 blob URL 生命周期。
 vi.mock("./components/ToolConsole", () => ({
-  default: ({ onResult, examplePrompt, selectedAssetId }: {
+  default: ({ onResult, examplePrompt, selectedAssetId, initialTool }: {
     onResult: (id: string | null) => void;
     examplePrompt?: { text: string; seq: number } | null;
     selectedAssetId?: string | null;
+    initialTool?: string | null;
   }) => (
     <div>
       <button data-testid="result-r1" onClick={() => onResult("r1")}>r1</button>
       <button data-testid="result-r2" onClick={() => onResult("r2")}>r2</button>
       <span data-testid="tool-example">{examplePrompt?.text || ""}</span>
+      <span data-testid="tool-initial">{initialTool || ""}</span>
       <span data-testid="tool-asset">{selectedAssetId || ""}</span>
     </div>
   ),
@@ -98,6 +100,15 @@ describe("App 首页路由", () => {
     window.history.pushState({}, "", "/");
     render(<App />);
     expect(document.querySelector(".home-page")).toBeTruthy();
+  });
+});
+
+describe("App 工作台修图直达", () => {
+  it("@s2 读取 URL 的 tool/prompt 并传给工具控制台", async () => {
+    window.history.pushState({}, "", "/editor?tool=erase&prompt=%E7%A7%BB%E9%99%A4%E6%9D%82%E7%89%A9");
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("tool-initial").textContent).toBe("erase"));
+    expect(screen.getByTestId("tool-example").textContent).toBe("移除杂物");
   });
 });
 

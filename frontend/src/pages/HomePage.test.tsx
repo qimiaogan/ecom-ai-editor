@@ -7,6 +7,12 @@ import HomePage from "./HomePage";
 const renderHome = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
 
 describe("工作台首页", () => {
+  it("@s8 首屏提供开始修图与上传图片主入口", () => {
+    renderHome();
+    expect(screen.getByTestId("home-start-retouch").getAttribute("href")).toBe("/editor");
+    expect(screen.getByTestId("home-upload-image").getAttribute("href")).toBe("/create");
+  });
+
   it("@s1 渲染 4 张营销日历卡", () => {
     renderHome();
     expect(document.querySelectorAll(".hp-campaign").length).toBe(4);
@@ -44,10 +50,17 @@ describe("工作台首页", () => {
     expect(document.querySelectorAll(".hp-template-card").length).toBe(1);
   });
 
-  it("@s6 点击效果图携带 prompt 与模板 id 进入创作页", () => {
+  it("@s6 点击效果图携带 prompt 与模板 id 直接进入工作台", () => {
     renderHome();
     const card = document.querySelector(".hp-template-card") as HTMLAnchorElement;
-    expect(card.getAttribute("href")).toContain("/create?prompt=");
+    expect(card.getAttribute("href")).toContain("/editor?prompt=");
     expect(card.getAttribute("href")).toContain("&template=");
+  });
+
+  it("@s9 工具卡携带 tool 与 prompt 直接进入工作台", () => {
+    renderHome();
+    const tool = document.querySelector(".hp-tool") as HTMLAnchorElement;
+    expect(tool.getAttribute("href")).toContain("/editor?tool=");
+    expect(tool.getAttribute("href")).toContain("&prompt=");
   });
 });

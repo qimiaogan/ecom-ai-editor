@@ -205,6 +205,17 @@ describe("ToolConsole 进度反馈（@f4）", () => {
 });
 
 describe("ToolConsole 设计稿联动", () => {
+  it("@s2 指定 initialTool 时预选对应工具", async () => {
+    listTools.mockResolvedValue([BACKGROUND, GENERATE]);
+    render(
+      <ToolConsole imageId="img-1" imageUrl="/src" onResult={() => {}}
+                   initialTool="text_to_image"
+                   examplePrompt={{ text: "红底商品图", seq: 1 }} />
+    );
+    await waitFor(() => expect((screen.getByLabelText(/生成描述/) as HTMLTextAreaElement).value)
+      .toBe("红底商品图"));
+  });
+
   it("示例提示词变化时自动选中换背景并填入描述", async () => {
     listTools.mockResolvedValue([BACKGROUND]);
     render(
