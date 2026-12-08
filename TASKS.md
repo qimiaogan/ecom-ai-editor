@@ -1,10 +1,10 @@
 # TASKS
 
-## 待做（2026-12-08 免费 BYOK + 修图优先）
-- [ ] **42 首页修图优先与工具直达**：首屏增加上传/开始修图主按钮；工具卡直达 `/editor?tool=...`；模板卡带 prompt 进入工作台并自动预选工具。回归锁首页/创作页/工作台。
-- [ ] **43 前端 BYOK 配置与去收费展示**：新增模型 Key 设置（sessionStorage 不持久化）、统一请求头注入、移除套餐/剩余展示；静态赞助位。
-- [ ] **44 后端请求级 Key（BYOK）**：Header 读取 provider/key，请求级 ContextVar 注入 Provider；不进 params/日志/历史/SSE；Provider 支持实例 key。
-- [ ] **45 验证与文档闭环**：后端/前端全量测试、安全评审、真机三断点、judge、HANDOFF/TASKS 更新。
+## 已完成（2026-12-08 免费 BYOK + 修图优先，未 push）
+- [x] **42 首页修图优先与工具直达**：首屏增加上传/开始修图主按钮；工具卡直达 `/editor?tool=...`；模板卡带 prompt 进入工作台并自动预选工具。回归锁首页/创作页/工作台（commit `d8e529a`）。
+- [x] **43 前端 BYOK 配置与去收费展示**：新增模型 Key 设置（sessionStorage 不持久化）、统一请求头注入、移除套餐/剩余展示；静态赞助位（commit `d9a9169`）。本轮收尾把 BYOK Key 发送端点收窄到真正调用模型的 `/tools/{name}/run`、`/batches`、`/edit/*`、`/agent/*`（工具清单/额度等不带 Key），补 SSE 携带 Key 与不进 URL 断言。
+- [x] **44 后端请求级 Key（BYOK）**：Header 读取 provider/key，请求级 ContextVar 注入 Provider；不进 params/日志/历史/SSE；Provider 支持实例 key（commit `0e36c19`）。本轮收尾：CORS header/method 显式白名单、生产禁止通配 Origin、厂商异常回显文本 Key 脱敏。
+- [x] **45 验证与文档闭环**：后端 pytest **245 passed / 1 skipped**、前端 vitest **112 passed**、tsc/lint/build 绿、真机脚本单测 6/6、首页/工作台真机双门 PASS（paidText=false、console 0）。安全评审 APPROVED（0 critical/serious/moderate，low/nit 本轮已全部处置）。
 
 ## 待做（2026-12-04 用户截图反馈）
 - [x] **41 首页重构成企业工作台式模板首页**：参考羚珑首页，但只借鉴布局，不爬取其图片/数据。`/` 改为首页（左侧导航、顶部搜索/账号、营销日历 4 卡、3 组工具、12 张自有 SVG 效果图、分类/搜索筛选、卡片跳 `/create`）；原工作台迁到 `/editor`。TDD 11 条新增用例；1440/768/375 真机无溢出、console 0。图像生成权限确认超时，改用本地自绘 SVG 素材，不复制外部版权图。

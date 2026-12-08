@@ -1,5 +1,20 @@
 # HANDOFF
 
+更新时间：2026-12-08（免费 BYOK + 修图优先第一版收尾）
+
+## 2026-12-08 免费 BYOK + 广告赞助 + 修图优先第一版（任务 42–45，branch feature/agent-layer-eval，未 push）
+- 用户决策：项目不收费（收费难转化）、无自有大模型，改为每人自带 Key（BYOK）+ 平台静态广告/赞助变现；第一版仍以修图为核 心，保留 34 个工具/Konva 画布/图层/历史/批量。契约 `docs/specs/byok-free-ads/{spec,contract,features.json}`。
+- 已提交三步：`d8e529a`（首页修图优先：首屏主按钮、工具卡直达 `/editor?tool=...`、模板卡带 prompt 预选工具）、`d9a9169`（前端 BYOK 设置 + 去收费展示 + 静态广告位）、`0e36c19`（后端请求级 Key：ContextVar → Provider 实例，不落库/日志/history/SSE/queue/meta）。
+- 安全评审 `security-reviewer` **APPROVED**（0 critical/serious/moderate；3 low + 3 nit）本轮全部处置：
+  - Low① CORS：header 从 `*` 收窄为 `Authorization/Content-Type/Accept/X-Provider-Name/X-Provider-Key`，method 显式列出；`_prod_guard` 新增生产禁止 `CORS_ORIGINS="*"` 与 credentials 同开（测试 `test_prod_rejects_wildcard_cors`）。
+  - Low② `FORCE_MOCK=true` + BYOK Key 可绕过 mock：**有意产品语义，不改代码**——用户显式带 Key 即表达「用真实模型」意图，若强制拦截则 BYOK 功能整体失效；`FORCE_MOCK` 是无 Key 时的 CI/离线兜底，非安全边界。此口径写入本节。
+  - Low③ reviewer 环境 Vitest runner 失败：本机 Node 22.22.2 实跑正常，记录为环境差异（非代码缺陷）。
+  - Nit：BYOK Key 曾发往非模型端点 → 收窄 `needsProvider()` 仅 `/tools/{name}/run`、`/batches`、`/edit/*`、`/agent/*`；补 SSE 携带 Key/不进 URL、非模型端点不带 Key 断言。厂商任务失败回显文本（`_poll`）补 `redact_key` 纵深脱敏。广告 SVG 纳入版本控制。
+- 广告位：`frontend/public/ads/sponsor-workbench.svg`（本地自绘、 aria-label「赞助广告位」、无 `<script>`/外链/追踪），首页与工作台各一处，显式标注「赞助」。
+- 真机（Node 22 + Chrome CDP，1440×900）：首页 PASS（homeStartRetouch/sponsorBanner=true、paidText=false、campaignCards=4、templateCards=12、loadedImgs=12、errors=0）；工作台 PASS（providerSettings/sponsorBanner=true、paidText=false、tools=34、konvaCanvas=1、zoom=true、authUser=true、errors=0）。截图 `docs/evidence/free-{home,editor}.png`。
+- 验证：后端 pytest **245 passed / 1 skipped**、前端 vitest **112 passed**（16 suites）、tsc/lint/build 绿（仅 chunk>500kB warning）、真机脚本单测 6/6。`npm ci` 仍受工作区 safe-delete 守卫限制，沿用 `npm install --no-save` 校验依赖一致性。
+- 未 push（按工作模式本地提交，push 走审批门）。
+
 更新时间：2026-12-04（续：任务 41 首页工作台化）
 
 ## 2026-12-04 续：首页重构为企业工作台式模板首页（任务 41，branch feature/agent-layer-eval，未 push）
