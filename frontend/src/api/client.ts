@@ -131,6 +131,85 @@ export function fetchHealth(): Promise<{ status: string; provider: string }> {
   return req<{ status: string; provider: string }>("/health");  // /api/health，走 Vite/Nginx 代理
 }
 
+// ---- CMS 素材后台（docs/specs/cms-admin）----
+
+export interface CmsCampaign {
+  id: string; title: string; subtitle: string; cover_asset_id: string;
+  category: string; status: string; start_at: number; end_at: number; sort_order: number;
+  updated_at: number;
+}
+export interface CmsMaterial {
+  id: string; title: string; category: string; prompt: string; ratio: string; tag: string;
+  cover_asset_id: string; thumb_asset_id: string; status: string; sort_order: number;
+  updated_at: number;
+}
+export interface CmsAudit {
+  id: number; actor: string; action: string; target_type: string; target_id: string;
+  detail: Record<string, { from: unknown; to: unknown }>; ts: number;
+}
+
+export async function fetchMe(): Promise<{ username: string; is_admin: boolean }> {
+  // 未登录不发请求：避免匿名首页产生 401 console error 与无谓往返。
+  if (!_token) return { username: "", is_admin: false };
+  return req("/auth/me");
+}
+
+export function fetchActiveCampaigns(): Promise<{ items: CmsCampaign[] }> {
+  return req("/campaigns/active");
+}
+
+export function fetchCmsMaterials(category?: string): Promise<{ items: CmsMaterial[] }> {
+  return req(`/materials${category ? `?category=${encodeURIComponent(category)}` : ""}`);
+}
+
+export function adminCampaigns(): Promise<{ items: CmsCampaign[] }> {
+  return req("/admin/campaigns");
+}
+
+export function adminMaterials(): Promise<{ items: CmsMaterial[] }> {
+  return req("/admin/materials");
+}
+
+export function adminAudit(): Promise<{ items: CmsAudit[] }> {
+  return req("/admin/audit");
+}
+
+function adminJson(path: string, method: string, body: unknown): Promise<{ id?: string; changed?: boolean }> {
+  return req(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+export function createCampaign(body: Omit<CmsCampaign, "id" | "status" | "updated_at">) {
+  return adminJson("/admin/campaigns", "POST", body);
+}
+export function updateCampaign(id: string, patch: Partial<CmsCampaign>) {
+  return adminJson(`/admin/campaigns/${encodeURIComponent(id)}`, "PUT", patch);
+}
+export function setCampaignStatus(id: string, action: "publish" | "archive" | "delete") {
+  return req(`/admin/campaigns/${encodeURIComponent(id)}/${action}`,
+             action === "delete" ? { method: "DELETE" } : { method: "POST" });
+}
+export function createMaterial(body: Omit<CmsMaterial, "id" | "status" | "updated_at">) {
+  return adminJson("/admin/materials", "POST", body);
+}
+export function updateMaterial(id: string, patch: Partial<CmsMaterial>) {
+  return adminJson(`/admin/materials/${encodeURIComponent(id)}`, "PUT", patch);
+}
+export function setMaterialStatus(id: string, action: "publish" | "archive" | "delete") {
+  return req(`/admin/materials/${encodeURIComponent(id)}/${action}`,
+             action === "delete" ? { method: "DELETE" } : { method: "POST" });
+}
+
+export function uploadCmsAsset(file: File): Promise<{ asset_id: string }> {
+  const fd = new FormData();
+  fd.append("file", file);
+  return req("/admin/assets", { method: "POST", body: fd });
+}
+
+/** 素材图公开读地址（img src 不能带 JWT；asset_id 已校验为 cms-uuid）。 */
+export function cmsAssetUrl(assetId: string): string {
+  return `/api/cms/assets/${encodeURIComponent(assetId)}`;
+}
+
 /** 服务端权威图层文档（08）。 */
 export interface LayerDoc {
   image_id: string;

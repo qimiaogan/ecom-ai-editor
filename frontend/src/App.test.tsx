@@ -61,6 +61,12 @@ vi.mock("./api/client", () => ({
   fetchUsage: vi.fn(),
   fetchMyPlan: vi.fn(),
   currentUser: vi.fn(() => "demo"),
+  fetchMe: vi.fn(async () => ({ username: "demo", is_admin: false })),
+  fetchCmsMaterials: vi.fn(async () => ({ items: [] })),
+  cmsAssetUrl: vi.fn((id: string) => `/api/cms/assets/${id}`),
+  adminCampaigns: vi.fn(async () => ({ items: [] })),
+  adminMaterials: vi.fn(async () => ({ items: [] })),
+  adminAudit: vi.fn(async () => ({ items: [] })),
   getProviderConfig: vi.fn(() => ({ provider: null, apiKey: null })),
   setProviderConfig: vi.fn(),
   clearProviderConfig: vi.fn(),
@@ -103,6 +109,31 @@ describe("App 首页路由", () => {
     window.history.pushState({}, "", "/");
     render(<App />);
     expect(document.querySelector(".home-page")).toBeTruthy();
+  });
+
+  it("@s1 管理员才看到管理入口（来自服务端 /auth/me）", async () => {
+    (api.fetchMe as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ username: "admin", is_admin: true });
+    window.history.pushState({}, "", "/");
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("home-admin-entry")).toBeTruthy());
+  });
+});
+
+describe("App 管理页守卫", () => {
+  it("@s1 非管理员访问 /admin 跳回首页", async () => {
+    (api.fetchMe as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ username: "demo", is_admin: false });
+    window.history.pushState({}, "", "/admin");
+    render(<App />);
+    await waitFor(() => expect(document.querySelector(".home-page")).toBeTruthy());
+    expect(document.querySelector(".admin-page")).toBeNull();
+  });
+
+  it("@s1 管理员访问 /admin 渲染管理页", async () => {
+    (api.fetchMe as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ username: "admin", is_admin: true });
+    window.history.pushState({}, "", "/admin");
+    render(<App />);
+    await waitFor(() => expect(document.querySelector(".admin-page")).toBeTruthy());
+    (api.fetchMe as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ username: "demo", is_admin: false });
   });
 });
 

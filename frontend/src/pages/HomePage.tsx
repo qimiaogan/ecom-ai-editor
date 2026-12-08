@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import * as api from "../api/client";
 import SponsorBanner from "../components/SponsorBanner";
-import { CATEGORIES, HOME_TEMPLATES, templateSearchText } from "../data/home";
+import { CATEGORIES, HOME_TEMPLATES, templateSearchText, type HomeTemplate } from "../data/home";
 import "./HomePage.css";
 
 const NAV_ITEMS = [
@@ -16,14 +16,34 @@ export default function HomePage() {
   const [category, setCategory] = useState("全部");
   const [query, setQuery] = useState("");
   const [user] = useState(() => api.currentUser());
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [source, setSource] = useState<"static" | "cms">("static");
+  const [remoteTemplates, setRemoteTemplates] = useState<HomeTemplate[]>([]);
+
+  // 首页数据接口驱动；失败回落静态（contract @s6），管理入口以服务端为准（@s1）
+  useEffect(() => {
+    let alive = true;
+    api.fetchMe().then((me) => { if (alive) setIsAdmin(me.is_admin); }).catch(() => {});
+    api.fetchCmsMaterials().then(({ items }) => {
+      if (!alive || !items.length) return;
+      setRemoteTemplates(items.map((m) => ({
+        id: m.id, title: m.title, category: m.category, prompt: m.prompt,
+        ratio: m.ratio, tag: m.tag, cover: api.cmsAssetUrl(m.cover_asset_id),
+        thumb: api.cmsAssetUrl(m.thumb_asset_id),
+      })));
+      setSource("cms");
+    }).catch(() => { if (alive) setSource("static"); });
+    return () => { alive = false; };
+  }, []);
 
   const templates = useMemo(() => {
     const q = query.trim();
-    return HOME_TEMPLATES.filter((t) =>
+    const data = source === "cms" ? remoteTemplates : HOME_TEMPLATES;
+    return data.filter((t) =>
       (category === "全部" || t.category === category) &&
       (!q || templateSearchText(t).includes(q))
     );
-  }, [category, query]);
+  }, [category, query, source, remoteTemplates]);
 
   return (
     <div className="home-page">
@@ -40,6 +60,7 @@ export default function HomePage() {
           />
         </div>
         <div className="home-top-actions">
+          {isAdmin && <Link className="btn" to="/admin" data-testid="home-admin-entry">管理后台</Link>}
           {user ? <span className="home-user" data-testid="home-user">{user}</span> : null}
           <Link className="btn" to="/auth" data-testid="home-login">{user ? "切换账号" : "登录"}</Link>
         </div>

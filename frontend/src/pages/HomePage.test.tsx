@@ -1,8 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HOME_TEMPLATES } from "../data/home";
 import HomePage from "./HomePage";
+
+vi.mock("../api/client", () => ({
+  currentUser: vi.fn(() => null),
+  fetchMe: vi.fn(async () => ({ username: "demo", is_admin: false })),
+  fetchCmsMaterials: vi.fn(async () => ({ items: [] })),  // 回落静态
+  cmsAssetUrl: vi.fn((id: string) => `/api/cms/assets/${id}`),
+}));
 
 const renderHome = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
 
@@ -38,6 +45,33 @@ describe("素材首页（企业级 IA）", () => {
   it("@s3 默认渲染 12 张效果图", () => {
     renderHome();
     expect(document.querySelectorAll(".hp-template-card").length).toBe(12);
+  });
+
+  it("@s6 接口驱动：成功时素材来自 CMS 接口（不是静态数据）", async () => {
+    const api = await import("../api/client");
+    (api.fetchCmsMaterials as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      items: [{ id: "cms-remote-1", title: "后台素材", category: "商品主图", prompt: "后台提示词",
+        ratio: "1:1", tag: "新", cover_asset_id: "cms-cover", thumb_asset_id: "cms-thumb",
+        status: "published", sort_order: 1, updated_at: 0 }],
+    });
+    renderHome();
+    await vi.waitFor(() => {
+      const card = document.querySelector('[data-testid="template-cms-remote-1"]');
+      expect(card).not.toBeNull();
+      expect(card?.querySelector("img")?.getAttribute("src")).toBe("/api/cms/assets/cms-thumb");
+    });
+    (api.fetchCmsMaterials as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [] });
+  });
+
+  it("@s6 接口失败回落静态数据，不白屏", async () => {
+    const api = await import("../api/client");
+    (api.fetchCmsMaterials as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("offline"));
+    renderHome();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hp-template-card").length).toBe(12);
+      expect(document.querySelector('[data-testid="template-new-year-gift"]')).not.toBeNull();
+    });
+    (api.fetchCmsMaterials as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [] });
   });
 
   it("@n4 首页卡片加载 webp 缩略图（非 1MB 大图）", () => {
