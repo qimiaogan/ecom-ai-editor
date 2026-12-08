@@ -1,0 +1,10 @@
+{
+  "slug": "byok-free-ads",
+  "status": "in_progress",
+  "mini_features": [
+    { "id": 42, "title": "首页修图优先与工具直达", "status": "pending" },
+    { "id": 43, "title": "前端 BYOK 配置与去收费展示", "status": "pending" },
+    { "id": 44, "title": "后端请求级 Key（BYOK）", "status": "pending" },
+    { "id": 45, "title": "验证与文档闭环", "status": "pending" }
+  ]
+}
