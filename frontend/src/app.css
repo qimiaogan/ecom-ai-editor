@@ -119,8 +119,25 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   display: flex; gap: 6px; padding: 10px 14px 0; flex: none;
 }
 .canvas-stage {
+  position: relative;
   flex: 1; min-height: 0; padding: 28px; overflow: auto;
   background: #f7f8fa;
+}
+.template-reference {
+  position: absolute; right: 36px; bottom: 36px; z-index: 3;
+  width: 168px; border: 1px solid #d9dce1; border-radius: 8px;
+  background: rgba(255,255,255,.96); box-shadow: 0 4px 16px rgba(20,24,32,.12);
+  overflow: hidden;
+}
+.template-reference img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.template-reference-meta {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px; font-size: 11px; color: #4e5969;
+}
+.template-reference-meta strong { font-weight: 600; }
+.template-reference-meta button {
+  border: 0; background: transparent; color: #86909c;
+  font-size: 16px; line-height: 1; cursor: pointer;
 }
 .workspace-lower {
   flex: none; height: 0; border-top: 1px solid var(--line); overflow: hidden;

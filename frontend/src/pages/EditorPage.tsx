@@ -10,14 +10,18 @@ import LayerPanel, { type LayerView } from "../components/LayerPanel";
 import ProviderSettings from "../components/ProviderSettings";
 import SponsorBanner from "../components/SponsorBanner";
 import * as api from "../api/client";
+import { HOME_TEMPLATES } from "../data/home";
 import type { HistoryItem, UploadedImage } from "../types";
 import "../app.css";
 
 export default function EditorPage() {
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialTool = searchParams.get("tool");
-  const initialPrompt = searchParams.get("prompt");
+  const templateId = searchParams.get("template");
+  const template = HOME_TEMPLATES.find((t) => t.id === templateId) || null;
+  const initialTool = searchParams.get("tool") || (template ? "background_replace" : null);
+  const initialPrompt = searchParams.get("prompt") || template?.prompt || null;
+  const [showTemplateRef, setShowTemplateRef] = useState(Boolean(template));
   // 图库：上传追加，缩略图条选 active（单图工具 + 画布用）
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -378,6 +382,15 @@ export default function EditorPage() {
           )}
 
           <section className="canvas-stage">
+            {template && showTemplateRef && (
+              <div className="template-reference" data-testid="template-reference">
+                <img src={template.cover} alt={`${template.title} 参考效果`} />
+                <div className="template-reference-meta">
+                  <strong>参考效果 · {template.title}</strong>
+                  <button aria-label="关闭参考效果" onClick={() => setShowTemplateRef(false)}>×</button>
+                </div>
+              </div>
+            )}
             <BeforeAfterSlider
               beforeUrl={activeUrl}
               afterUrl={pickedResultUrl || toolResultUrl}

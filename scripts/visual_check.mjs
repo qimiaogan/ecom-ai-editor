@@ -133,12 +133,17 @@ async function verify(opts) {
     layerThumbs: document.querySelectorAll('.lp-thumb').length,
     konvaCanvas: document.querySelectorAll('.konva-host canvas').length,
     hasZoomBar: !!document.querySelector('.zoom-bar'),
+    templateReference: !!document.querySelector('[data-testid="template-reference"]'),
     homePage: !!document.querySelector('.home-page'),
     homeStartRetouch: !!document.querySelector('[data-testid="home-start-retouch"]'),
     sponsorBanner: !!document.querySelector('[data-testid="sponsor-banner"]'),
     providerSettings: !!document.querySelector('[data-testid="provider-settings"]'),
     paidText: /套餐|剩余|升级|\bPro\b/.test(document.body.innerText || ''),
-    campaignCards: document.querySelectorAll('.hp-campaign').length,
+    homeNavCount: document.querySelectorAll('[data-testid="home-sidebar"] a').length,
+    hasUploadZone: !!document.querySelector('[data-testid="home-upload-zone"]'),
+    toolGroups: document.querySelectorAll('.hp-tool-group').length,
+    sponsorInFooter: !!document.querySelector('.home-footer [data-testid="sponsor-banner"]'),
+    realImageCount: [...document.querySelectorAll('.hp-template-card img')].filter(i => (i.getAttribute('src')||'').includes('/templates-real/')).length,
     templateCards: document.querySelectorAll('.hp-template-card').length,
     loadedTemplateImages: [...document.querySelectorAll('.hp-template-card img')].filter(i => i.complete && i.naturalWidth > 0).length,
     hasAuthUser: !!document.querySelector('[data-testid="topbar-user"]'),
@@ -175,13 +180,18 @@ async function verify(opts) {
     && (opts.width > 800 || hasBox("workspace", opts.width - 40, 150));
   const layoutOk = render.scrollWidth <= render.innerWidth + 2
     && (home ? homeLayoutOk : editorLayoutOk);
-  const homeOk = render.campaignCards === 4 && render.templateCards >= 12
+  const homeOk = render.templateCards >= 12
     && render.loadedTemplateImages === render.templateCards
-    && render.homeStartRetouch && render.sponsorBanner;
+    && render.realImageCount === render.templateCards
+    && render.homeNavCount === 4 && render.toolGroups === 0
+    && render.hasUploadZone && render.homeStartRetouch
+    && render.sponsorBanner && render.sponsorInFooter;
+  const wantsTemplate = opts.url.includes("template=");
   const editorOk = render.tools > 0 && render.hasBatchPanel && render.hasLayerPanel
     && render.layerRows >= 1 && render.hasRailTabs
     && render.konvaCanvas > 0 && render.hasZoomBar
-    && render.providerSettings && render.sponsorBanner;
+    && render.providerSettings && render.sponsorBanner
+    && (!wantsTemplate || render.templateReference);
   const pass = render.rootChildren > 0 && layoutOk && errors.length === 0
     && !render.paidText
     && (home ? homeOk : editorOk)

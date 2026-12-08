@@ -26,6 +26,12 @@ export default function CreatePage() {
     const q = editorQuery();
     return q ? `/editor?${q}` : "/editor";
   };
+  const generateTarget = () => {
+    const q = new URLSearchParams();
+    q.set("tool", "text_to_image");
+    if (prompt.trim()) q.set("prompt", prompt.trim());
+    return `/editor?${q.toString()}`;
+  };
 
   const upload = async (file: File) => {
     setError(null);
@@ -60,7 +66,7 @@ export default function CreatePage() {
             <div className="create-option"><label>数量</label>{COUNTS.map((c) => (
               <button key={c} className={c === count ? "active" : ""} onClick={() => setCount(c)}>{c}</button>
             ))}</div>
-            <button className="btn btn-primary" onClick={() => nav(editorTarget())} data-testid="create-generate">生成</button>
+            <button className="btn btn-primary" onClick={() => nav(generateTarget())} data-testid="create-generate">生成</button>
           </div>
         </section>
 

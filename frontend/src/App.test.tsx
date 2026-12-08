@@ -113,6 +113,15 @@ describe("App 工作台修图直达", () => {
     await waitFor(() => expect(screen.getByTestId("tool-initial").textContent).toBe("erase"));
     expect(screen.getByTestId("tool-example").textContent).toBe("移除杂物");
   });
+
+  it("@n3 素材卡进工作台：模板参考层 + prompt 预填 + 默认换背景", async () => {
+    window.history.pushState({}, "", "/editor?template=beauty-flatlay&prompt=%E7%BE%8E%E5%A6%86%E7%A7%8D%E8%8D%89%E5%B9%B3%E9%93%BA");
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("tool-example").textContent).toContain("美妆种草平铺"));
+    expect(screen.getByTestId("tool-initial").textContent).toBe("background_replace");
+    const ref = screen.getByTestId("template-reference");
+    expect(ref.querySelector("img")?.getAttribute("src")).toContain("/templates-real/beauty-flatlay.png");
+  });
 });
 
 describe("App 首屏鉴权顺序（401 回归）", () => {

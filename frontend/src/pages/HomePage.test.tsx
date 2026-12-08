@@ -6,28 +6,33 @@ import HomePage from "./HomePage";
 
 const renderHome = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
 
-describe("工作台首页", () => {
-  it("@s6 首页有本地静态赞助位", () => {
+describe("素材首页（企业级 IA）", () => {
+  it("@s6 首页有本地静态赞助位且在页脚", () => {
     renderHome();
     const banner = screen.getByTestId("sponsor-banner");
     expect(banner.textContent).toContain("赞助");
     expect(banner.querySelector("img")?.getAttribute("src")).toContain("/ads/");
+    expect(banner.closest(".home-footer")).not.toBeNull();
   });
 
-  it("@s8 首屏提供开始修图与上传图片主入口", () => {
+  it("@n1 左侧导航只有 4 个真入口", () => {
     renderHome();
-    expect(screen.getByTestId("home-start-retouch").getAttribute("href")).toBe("/editor");
-    expect(screen.getByTestId("home-upload-image").getAttribute("href")).toBe("/create");
+    const nav = screen.getByTestId("home-sidebar");
+    const labels = [...nav.querySelectorAll("a")].map((a) => a.textContent);
+    expect(labels).toEqual(["素材首页", "修图工作台", "我的素材", "最近使用"]);
+    expect(nav.querySelector("a[href='/editor']")).not.toBeNull();
   });
 
-  it("@s1 渲染 4 张营销日历卡", () => {
+  it("@n1 删掉修图 Hero 与常用工具九宫格", () => {
     renderHome();
-    expect(document.querySelectorAll(".hp-campaign").length).toBe(4);
+    expect(screen.queryByTestId("home-hero")).toBeNull();
+    expect(document.querySelectorAll(".hp-tool-group").length).toBe(0);
   });
 
-  it("@s2 渲染 3 组工具入口", () => {
+  it("@n2 首屏有上传区与最近编辑", () => {
     renderHome();
-    expect(document.querySelectorAll(".hp-tool-group").length).toBe(3);
+    expect(screen.getByTestId("home-upload-zone")).toBeTruthy();
+    expect(screen.getByTestId("home-recent")).toBeTruthy();
   });
 
   it("@s3 默认渲染 12 张效果图", () => {
@@ -62,12 +67,6 @@ describe("工作台首页", () => {
     const card = document.querySelector(".hp-template-card") as HTMLAnchorElement;
     expect(card.getAttribute("href")).toContain("/editor?prompt=");
     expect(card.getAttribute("href")).toContain("&template=");
-  });
-
-  it("@s9 工具卡携带 tool 与 prompt 直接进入工作台", () => {
-    renderHome();
-    const tool = document.querySelector(".hp-tool") as HTMLAnchorElement;
-    expect(tool.getAttribute("href")).toContain("/editor?tool=");
-    expect(tool.getAttribute("href")).toContain("&prompt=");
+    expect(card.querySelector(".hp-card-action")?.textContent).toContain("用这个修图");
   });
 });

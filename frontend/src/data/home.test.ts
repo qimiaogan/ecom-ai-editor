@@ -11,7 +11,7 @@ describe("首页静态数据", () => {
   it("@d2 每张卡有分类、封面、prompt 与比例", () => {
     for (const t of HOME_TEMPLATES) {
       expect(t.category).toBeTruthy();
-      expect(t.cover.startsWith("/templates/")).toBe(true);
+      expect(t.cover.startsWith("/templates-real/")).toBe(true);
       expect(t.prompt.length).toBeGreaterThan(10);
       expect(t.ratio).toBeTruthy();
     }

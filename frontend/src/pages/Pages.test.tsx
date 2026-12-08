@@ -100,21 +100,24 @@ describe("多页面产品结构", () => {
     expect(screen.getByTestId("editor-query").textContent).toContain("tool=erase");
   });
 
-  it("@p6 创作页两个按钮都进入 /editor", () => {
+  it("@p6 创作页生成按钮真跳文生图工具并带 prompt", () => {
     const routeTree = (
       <Routes>
         <Route path="/create" element={<CreatePage />} />
-        <Route path="/editor" element={<div data-testid="editor-route">工作台</div>} />
+        <Route path="/editor" element={<EditorQuery />} />
         <Route path="/" element={<div data-testid="home-route">首页</div>} />
       </Routes>
     );
-    const generate = render(<MemoryRouter initialEntries={["/create"]}>{routeTree}</MemoryRouter>);
+    const generate = render(<MemoryRouter initialEntries={["/create?prompt=%E9%A9%AC%E5%85%8B%E6%9D%AF"]}>{routeTree}</MemoryRouter>);
+    fireEvent.change(screen.getByTestId("create-prompt"), { target: { value: "马克杯主图" } });
     fireEvent.click(screen.getByTestId("create-generate"));
-    expect(screen.getByTestId("editor-route")).toBeTruthy();
+    const query = screen.getByTestId("editor-query").textContent || "";
+    expect(query).toContain("tool=text_to_image");
+    expect(query).toContain("prompt=");
     generate.unmount();
 
     render(<MemoryRouter initialEntries={["/create"]}>{routeTree}</MemoryRouter>);
     fireEvent.click(screen.getByTestId("create-workbench"));
-    expect(screen.getByTestId("editor-route")).toBeTruthy();
+    expect(screen.getByTestId("editor-query")).toBeTruthy();
   });
 });
