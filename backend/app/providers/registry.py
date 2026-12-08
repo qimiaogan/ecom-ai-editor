@@ -17,7 +17,8 @@ _REGISTRY: dict[str, type[BaseProvider]] = {
 }
 
 
-def get_provider(name: str | None = None) -> BaseProvider:
+def get_provider(name: str | None = None, api_key: str | None = None) -> BaseProvider:
+    """按名称构造 Provider；api_key 仅本次实例持有，绝不写全局配置。"""
     settings = get_settings()
     name = name or settings.effective_provider
     if name == "mock":
@@ -26,7 +27,7 @@ def get_provider(name: str | None = None) -> BaseProvider:
         # lazy import 真实 provider，缺依赖/缺 Key 时抛明确错误（不静默降级）
         if name == "flux_fill":
             from app.providers.flux_fill import FluxFillProvider
-            return FluxFillProvider()
+            return FluxFillProvider(api_key=api_key)
         from app.providers.dashscope import DashScopeProvider
-        return DashScopeProvider()
+        return DashScopeProvider(api_key=api_key)
     raise ValueError(f"未知 provider: {name}")

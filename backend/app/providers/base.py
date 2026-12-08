@@ -49,8 +49,19 @@ class ProviderError(RuntimeError):
     # 安全边界：message 中绝不拼接 API Key / 内部栈（@b7）
 
 
+def redact_key(text: str, key: str | None) -> str:
+    """把异常文本中出现的 Key 替换成掩码，避免日志/错误回显泄漏凭证。"""
+    if not key:
+        return text
+    return text.replace(key, "***")
+
+
 class BaseProvider(ABC):
     name: str = "base"
+
+    def __init__(self, api_key: str | None = None) -> None:
+        """请求级 Key 仅保存在实例内存；无 Key 时回落环境变量。"""
+        self.api_key = (api_key or "").strip() or None
 
     @abstractmethod
     def fill(self, req: FillRequest) -> FillResult:

@@ -13,11 +13,15 @@ import requests
 from PIL import Image
 
 from app.core.config import get_settings
-from app.providers.base import BaseProvider, FillRequest, FillResult, ProviderError
+from app.providers.base import BaseProvider, FillRequest, FillResult, ProviderError, redact_key
 
 
 class FluxFillProvider(BaseProvider):
     name = "flux_fill"
+
+    def _key(self, settings) -> str:
+        """请求级 Key 优先；无 BYOK Key 时回落环境变量。"""
+        return self.api_key or settings.flux_api_key or ""
 
     @staticmethod
     def _b64(img: Image.Image) -> str:
@@ -27,8 +31,8 @@ class FluxFillProvider(BaseProvider):
 
     def fill(self, req: FillRequest) -> FillResult:
         settings = get_settings()
-        key = (settings.flux_api_key or "").strip().lower()
-        if not key or key in {"false", "none", "null", "change-me"}:
+        key = self._key(settings).strip()
+        if not key or key.lower() in {"false", "none", "null", "change-me"}:
             raise ProviderError("FLUX_API_KEY 未配置，无法调用真实模型")
 
         payload = {
@@ -39,7 +43,7 @@ class FluxFillProvider(BaseProvider):
             "num_images": 1,
         }
         headers = {
-            "Authorization": f"Bearer {settings.flux_api_key}",
+            "Authorization": f"Bearer {key}",
             "Content-Type": "application/json",
         }
         try:
@@ -48,7 +52,7 @@ class FluxFillProvider(BaseProvider):
                 timeout=settings.provider_timeout,
             )
         except requests.RequestException as e:
-            raise ProviderError(f"FLUX 调用失败（网络）: {e}") from e
+            raise ProviderError(redact_key(f"FLUX 调用失败（网络）: {e}", key)) from e
 
         if resp.status_code >= 500:
             raise ProviderError(f"FLUX 模型返回 5xx: {resp.status_code}")
@@ -76,10 +80,11 @@ class FluxFillProvider(BaseProvider):
 
     def _poll(self, result_id: str, settings) -> Image.Image:
         deadline = time.time() + settings.provider_timeout
+        key = self._key(settings)
         while time.time() < deadline:
             r = requests.get(
                 f"{settings.flux_result_endpoint}/{result_id}",
-                headers={"Authorization": f"Bearer {settings.flux_api_key}"},
+                headers={"Authorization": f"Bearer {key}"},
                 timeout=settings.provider_timeout,
             )
             r.raise_for_status()

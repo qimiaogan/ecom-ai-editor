@@ -14,12 +14,16 @@ from PIL import Image
 
 from app.core.config import get_settings
 from app.providers.base import (
-    BaseProvider, FillRequest, FillResult, GenerateRequest, GenerateResult, ProviderError,
+    BaseProvider, FillRequest, FillResult, GenerateRequest, GenerateResult, ProviderError, redact_key,
 )
 
 
 class DashScopeProvider(BaseProvider):
     name = "dashscope"
+
+    def _key(self, settings) -> str:
+        """请求级 Key 优先；无 BYOK Key 时回落环境变量。"""
+        return self.api_key or settings.dashscope_api_key or ""
 
     @staticmethod
     def _b64(img: Image.Image) -> str:
@@ -40,7 +44,8 @@ class DashScopeProvider(BaseProvider):
 
     def fill(self, req: FillRequest) -> FillResult:
         settings = get_settings()
-        if not settings.dashscope_api_key:
+        key = self._key(settings)
+        if not key:
             raise ProviderError("DASHSCOPE_API_KEY 未配置，无法调用真实模型")
 
         original_size = req.image.size
@@ -59,7 +64,7 @@ class DashScopeProvider(BaseProvider):
             "parameters": {"n": 1},
         }
         headers = {
-            "Authorization": f"Bearer {settings.dashscope_api_key}",
+            "Authorization": f"Bearer {key}",
             "Content-Type": "application/json",
             "X-DashScope-Async": "enable",
         }
@@ -69,7 +74,7 @@ class DashScopeProvider(BaseProvider):
                 timeout=settings.provider_timeout,
             )
         except requests.RequestException as e:
-            raise ProviderError(f"DashScope 调用失败（网络）: {e}") from e
+            raise ProviderError(redact_key(f"DashScope 调用失败（网络）: {e}", key)) from e
 
         if resp.status_code >= 500:
             raise ProviderError(f"DashScope 返回 5xx: {resp.status_code}")
@@ -85,10 +90,11 @@ class DashScopeProvider(BaseProvider):
 
     def _poll(self, task_id: str, settings) -> Image.Image:
         deadline = time.time() + settings.provider_timeout
+        key = self._key(settings)
         while time.time() < deadline:
             r = requests.get(
                 f"{settings.dashscope_task_endpoint}/{task_id}",
-                headers={"Authorization": f"Bearer {settings.dashscope_api_key}"},
+                headers={"Authorization": f"Bearer {key}"},
                 timeout=settings.provider_timeout,
             )
             r.raise_for_status()
@@ -107,7 +113,8 @@ class DashScopeProvider(BaseProvider):
     def generate(self, req: GenerateRequest) -> GenerateResult:
         """文生图：wanx2.1-t2i-turbo（异步任务 + 轮询），失败显式抛错。"""
         settings = get_settings()
-        if not settings.dashscope_api_key:
+        key = self._key(settings)
+        if not key:
             raise ProviderError("DASHSCOPE_API_KEY 未配置，无法调用真实模型")
         payload = {
             "model": "wanx2.1-t2i-turbo",
@@ -119,7 +126,7 @@ class DashScopeProvider(BaseProvider):
             },
         }
         headers = {
-            "Authorization": f"Bearer {settings.dashscope_api_key}",
+            "Authorization": f"Bearer {key}",
             "Content-Type": "application/json",
             "X-DashScope-Async": "enable",
         }
@@ -129,7 +136,7 @@ class DashScopeProvider(BaseProvider):
                 timeout=settings.provider_timeout,
             )
         except requests.RequestException as e:
-            raise ProviderError(f"DashScope 文生图调用失败（网络）: {e}") from e
+            raise ProviderError(redact_key(f"DashScope 文生图调用失败（网络）: {e}", key)) from e
         if resp.status_code >= 500:
             raise ProviderError(f"DashScope 返回 5xx: {resp.status_code}")
         resp.raise_for_status()

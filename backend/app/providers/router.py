@@ -10,6 +10,7 @@ resolve_provider 是业务代码（builtin 工具）的统一入口：
 """
 from __future__ import annotations
 
+from app.api.deps import current_provider_context
 from app.core.config import get_settings
 from app.providers.base import BaseProvider, ProviderError
 from app.providers.mock import MockProvider
@@ -17,20 +18,24 @@ from app.providers.registry import get_provider
 
 
 def resolve_provider(tool_name: str | None = None, explicit: str | None = None) -> BaseProvider:
+    """解析 Provider；请求头中的 BYOK 服务商优先于工具表单，Key 只随实例存在。"""
     settings = get_settings()
+    ctx = current_provider_context()
+    if ctx.provider:
+        explicit = ctx.provider
 
     if explicit:
         if explicit == "mock":
             return MockProvider()
         if explicit in ("flux_fill", "dashscope"):
-            if settings.force_mock:
+            if settings.force_mock and not ctx.api_key:
                 raise ProviderError(
                     f"FORCE_MOCK=true 时禁用真实 provider（请求了 {explicit}），避免静默降级"
                 )
-            return get_provider(explicit)
+            return get_provider(explicit, api_key=ctx.api_key or None)
         raise ValueError(f"未知 provider: {explicit}")
 
-    if settings.force_mock:
+    if settings.force_mock and not ctx.api_key:
         return MockProvider()
 
     tier = "standard"
@@ -42,4 +47,4 @@ def resolve_provider(tool_name: str | None = None, explicit: str | None = None) 
             tier = "standard"
 
     target = settings.premium_provider if tier == "premium" else settings.standard_provider
-    return get_provider(target)
+    return get_provider(target, api_key=ctx.api_key or None)

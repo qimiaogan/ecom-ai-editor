@@ -11,10 +11,15 @@ import logging
 import uuid
 import zipfile
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_current_plan, get_current_user
+from app.api.deps import (
+    get_current_plan,
+    get_current_user,
+    provider_context as use_provider_context,
+    provider_context_from_request,
+)
 from app.core.config import get_settings, plan_limit
 from app.core.store import (
     asset_owner,
@@ -111,6 +116,7 @@ def usage_api(user: str = Depends(get_current_user), plan: str = Depends(get_cur
 def run_tool(
     name: str,
     body: RunIn,
+    request: Request = None,  # type: ignore[assignment]
     user: str = Depends(get_current_user),
     plan: str = Depends(get_current_plan),
 ):
@@ -140,7 +146,8 @@ def run_tool(
         sources = (body.params.get("solid_color"), body.params.get("bg_asset_id"), (body.params.get("prompt") or "").strip())
         if not any(sources):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "background_replace 必须提供 solid_color、bg_asset_id 或 prompt")
-    res = _run_tool(spec, img, body.params)
+    with use_provider_context(provider_context_from_request(request)):
+        res = _run_tool(spec, img, body.params)
 
     result_id = uuid.uuid4().hex
     put_image(f"res:{result_id}", res.image, owner=user)
@@ -166,6 +173,7 @@ def run_tool(
 @router.post("/batches")
 def run_batch(
     body: BatchIn,
+    request: Request = None,  # type: ignore[assignment]
     user: str = Depends(get_current_user),
     plan: str = Depends(get_current_plan),
 ):
@@ -202,36 +210,37 @@ def run_batch(
     per_image: dict[str, dict] = {}
     zip_buf = io.BytesIO()
 
-    with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for iid in body.image_ids:
-            img = _load(iid, user)
-            res = _run_tool(spec, img, body.params)
-            entry: dict = {"result_id": uuid.uuid4().hex}
-            put_image(f"res:{entry['result_id']}", res.image, owner=user)
-            for key, extra in res.assets.items():
-                extra_id = uuid.uuid4().hex
-                put_image(f"res:{extra_id}", extra, owner=user)
-                res.meta[f"{key}_result_id"] = extra_id
-            log_edit(user, body.tool, iid, entry["result_id"], res.meta)
-            entry["meta"] = res.meta
-            entry["sizes"] = {}
+    with use_provider_context(provider_context_from_request(request)):
+        with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for iid in body.image_ids:
+                img = _load(iid, user)
+                res = _run_tool(spec, img, body.params)
+                entry: dict = {"result_id": uuid.uuid4().hex}
+                put_image(f"res:{entry['result_id']}", res.image, owner=user)
+                for key, extra in res.assets.items():
+                    extra_id = uuid.uuid4().hex
+                    put_image(f"res:{extra_id}", extra, owner=user)
+                    res.meta[f"{key}_result_id"] = extra_id
+                log_edit(user, body.tool, iid, entry["result_id"], res.meta)
+                entry["meta"] = res.meta
+                entry["sizes"] = {}
 
-            if body.ratios is not None:
-                deliver = get_tool("deliver")
-                for r in ratios:
-                    d = deliver.handler(res.image, {"ratio": str(r), "mode": "cover"})
-                    rid = uuid.uuid4().hex
-                    put_image(f"res:{rid}", d.image, owner=user)
-                    entry["sizes"][str(r)] = {"result_id": rid, "size": size_of(r)}
+                if body.ratios is not None:
+                    deliver = get_tool("deliver")
+                    for r in ratios:
+                        d = deliver.handler(res.image, {"ratio": str(r), "mode": "cover"})
+                        rid = uuid.uuid4().hex
+                        put_image(f"res:{rid}", d.image, owner=user)
+                        entry["sizes"][str(r)] = {"result_id": rid, "size": size_of(r)}
+                        buf = io.BytesIO()
+                        d.image.save(buf, "PNG")
+                        zf.writestr(f"{iid[:8]}/{r}.png", buf.getvalue())
+                else:
                     buf = io.BytesIO()
-                    d.image.save(buf, "PNG")
-                    zf.writestr(f"{iid[:8]}/{r}.png", buf.getvalue())
-            else:
-                buf = io.BytesIO()
-                res.image.save(buf, "PNG")
-                zf.writestr(f"{iid[:8]}.png", buf.getvalue())
+                    res.image.save(buf, "PNG")
+                    zf.writestr(f"{iid[:8]}.png", buf.getvalue())
 
-            per_image[iid] = entry
+                per_image[iid] = entry
 
     data = zip_buf.getvalue()
     if len(data) > settings.max_zip_bytes:

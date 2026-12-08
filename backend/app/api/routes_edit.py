@@ -10,11 +10,16 @@ import json
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_current_plan, get_current_user
+from app.api.deps import (
+    get_current_plan,
+    get_current_user,
+    provider_context as use_provider_context,
+    provider_context_from_request,
+)
 from app.core.config import plan_limit
 from app.core.store import (
     consume_quota, get_image, log_edit, owner_allowed, owner_of, put_image,
@@ -75,6 +80,7 @@ def _params(inp: BackgroundReplaceIn) -> dict:
 @router.post("/background-replace")
 def background_replace(
     inp: BackgroundReplaceIn,
+    request: Request = None,  # type: ignore[assignment]
     user: str = Depends(get_current_user),
     plan: str = Depends(get_current_plan),
 ):
@@ -83,7 +89,8 @@ def background_replace(
     if not _consume(user, plan):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     try:
-        res = spec.handler(img, _params(inp))
+        with use_provider_context(provider_context_from_request(request)):
+            res = spec.handler(img, _params(inp))
     except ValueError as e:                       # 仅白名单错误可回显，其余按内部错误 502
         if str(e).startswith("未知 provider:"):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e))
@@ -101,6 +108,7 @@ def background_replace(
 
 @router.get("/background-replace/stream")
 async def background_replace_stream(
+    request: Request,
     image_id: str = Query(...),
     prompt: str = Query(...),
     provider: str | None = Query(None),
@@ -112,18 +120,19 @@ async def background_replace_stream(
     if not _consume(user, plan):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额已用尽")
     queue: asyncio.Queue = asyncio.Queue()
+    ctx = provider_context_from_request(request)
 
     def _run():
         spec = get_tool("background_replace")
-        queue.put_nowait(("select", "选区：自动/笔刷生成 mask"))
-        res = spec.handler(img, {"prompt": prompt, "provider": provider})
-        queue.put_nowait(("fill", "填充：模型 inpaint 完成"))
-        queue.put_nowait(("fuse", "融合：去痕处理完成"))
+        with use_provider_context(ctx):
+            queue.put_nowait(("select", "选区：自动/笔刷生成 mask"))
+            res = spec.handler(img, {"prompt": prompt, "provider": provider})
+            queue.put_nowait(("fill", "填充：模型 inpaint 完成"))
+            queue.put_nowait(("fuse", "融合：去痕处理完成"))
         return res
 
     async def gen():
-        loop = asyncio.get_event_loop()
-        fut = loop.run_in_executor(None, _run)
+        fut = asyncio.create_task(asyncio.to_thread(_run))
         while True:
             try:
                 step, msg = await asyncio.wait_for(queue.get(), timeout=0.05)
