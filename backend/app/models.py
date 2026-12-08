@@ -209,3 +209,44 @@ class AdminAudit(Base):
     target_id = Column(String(36), nullable=False, index=True)
     detail = Column(Text, nullable=False, default="{}")
     ts = Column(Float, nullable=False)
+
+
+# ---- 素材中心（docs/specs/library-and-tools）----
+
+class UserAsset(Base):
+    """我的空间：用户使用过的素材（上传/套模板/生成结果）。"""
+
+    __tablename__ = "user_asset"
+
+    id = Column(String(36), primary_key=True)
+    owner = Column(String(64), nullable=False, index=True)
+    name = Column(String(128), nullable=False)
+    category = Column(String(32), nullable=False, default="")
+    source = Column(String(16), nullable=False)  # upload / template / result
+    ref_asset_id = Column(String(64), nullable=False, default="")
+    deleted_at = Column(Float, nullable=True, index=True)
+    created_at = Column(Float, nullable=False)
+
+
+class Favorite(Base):
+    """收藏夹：指向后台素材或自己空间的资产，不复制素材本体。"""
+
+    __tablename__ = "favorite"
+
+    owner = Column(String(64), primary_key=True)
+    target_type = Column(String(16), primary_key=True)  # material / asset
+    target_id = Column(String(36), primary_key=True)
+    created_at = Column(Float, nullable=False)
+
+
+class RecycleBin(Base):
+    """回收站：软删记录，original_payload 存恢复所需元信息。"""
+
+    __tablename__ = "recycle_bin"
+
+    id = Column(String(36), primary_key=True)
+    owner = Column(String(64), nullable=False, index=True)
+    target_type = Column(String(16), nullable=False)  # asset / favorite
+    target_id = Column(String(36), nullable=False, index=True)
+    deleted_at = Column(Float, nullable=False)
+    original_payload = Column(Text, nullable=False, default="{}")

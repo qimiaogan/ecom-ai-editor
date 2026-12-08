@@ -326,25 +326,33 @@ def asset_owner(asset_id: str) -> Optional[str]:
     return owner_of(_BG_PREFIX + asset_id)
 
 
-def delete_asset(asset_id: str, user: str) -> bool:
-    """删除本人素材；存在与否 / 授权统一返回 False（防 IDOR 探测，@b7）。"""
-    key = _BG_PREFIX + asset_id
+def delete_object(key: str, user: str, asset_id: str | None = None) -> bool:
+    """按内部 key 删除本人对象；不存在或越权统一返回 False（防 IDOR 探测）。
+
+    key 用 store 内部命名（'res:<id>' / 'bg-asset:<id>' / 裸 image id）；
+    MinIO 对象名由 _object_name 统一归一化，禁止调用方直接传对象名。
+    """
     if not owner_allowed(owner_of(key), user):
         return False
     if get_bytes(key) is None:
         return False
     _MEM.pop(key, None)
     _OWNERS.pop(key, None)
-    _ASSET_META.pop(asset_id, None)
+    if asset_id is not None:
+        _ASSET_META.pop(asset_id, None)
     _forget_state(key, asset_id)
     c = _minio()
     if c:
         try:
-            s = get_settings()
-            c.remove_object(s.minio_bucket, _object_name(key))
+            c.remove_object(get_settings().minio_bucket, _object_name(key))
         except Exception as e:
-            logger.warning("删除 MinIO 素材对象失败：%s", e)
+            logger.warning("删除 MinIO 对象失败：%s", e)
     return True
+
+
+def delete_asset(asset_id: str, user: str) -> bool:
+    """删除本人素材；存在与否 / 授权统一返回 False（防 IDOR 探测，@b7）。"""
+    return delete_object(_BG_PREFIX + asset_id, user, asset_id)
 
 
 def list_assets(user: str) -> list[dict]:
