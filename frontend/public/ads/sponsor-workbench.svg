@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="104" viewBox="0 0 176 104" role="img" aria-label="赞助广告位">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1">
+      <stop offset="0" stop-color="#eaf2ff"/>
+      <stop offset="1" stop-color="#f7faff"/>
+    </linearGradient>
+  </defs>
+  <rect width="176" height="104" rx="10" fill="url(#g)"/>
+  <rect x="14" y="16" width="64" height="72" rx="6" fill="#fff" stroke="#c9d9f5"/>
+  <rect x="22" y="26" width="48" height="38" rx="4" fill="#d8e7ff"/>
+  <circle cx="38" cy="40" r="7" fill="#86b6ff"/>
+  <path d="M26 62l14-12 10 9 8-6 10 9z" fill="#4b8ef0"/>
+  <rect x="90" y="24" width="70" height="8" rx="4" fill="#b9d2ff"/>
+  <rect x="90" y="40" width="54" height="8" rx="4" fill="#d8e7ff"/>
+  <rect x="90" y="56" width="62" height="8" rx="4" fill="#d8e7ff"/>
+  <rect x="90" y="76" width="38" height="12" rx="6" fill="#1664ff"/>
+  <text x="109" y="85" fill="#fff" font-size="8" font-family="sans-serif">免费</text>
+</svg>

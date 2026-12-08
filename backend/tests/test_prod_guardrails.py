@@ -30,3 +30,15 @@ def test_prod_rejects_default_secret() -> None:
 def test_cors_origins_configurable() -> None:
     s = Settings(cors_origins="https://a.example.com, https://b.example.com")
     assert "https://a.example.com" in s.cors_origins
+
+
+def test_prod_rejects_wildcard_cors() -> None:
+    """生产 + 凭证模式下禁止通配 Origin（安全评审 low #1）。"""
+    with pytest.raises(ValueError, match="CORS_ORIGINS"):
+        Settings(
+            app_env="prod",
+            secret_key="prod-secret-1234567890",
+            minio_access_key="a",
+            minio_secret_key="b",
+            cors_origins="*",
+        )

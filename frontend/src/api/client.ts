@@ -63,13 +63,16 @@ function baseHeaders(extra: Record<string, string> = {}, withProvider = false): 
   return headers;
 }
 
-const MODEL_PATH = /^\/(tools|batches|edit|agent)(\/|$)/;
+/** 只给真正调用模型的端点带 BYOK Key：工具清单/上传/历史/素材/导出等端点不带。 */
+function needsProvider(path: string): boolean {
+  return /^\/tools\/[^/]+\/run(\/|$)/.test(path)
+    || path === "/batches"
+    || /^\/edit\//.test(path)
+    || /^\/agent\//.test(path);
+}
 
 async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = baseHeaders(
-    init.headers as Record<string, string>,
-    MODEL_PATH.test(path) || (path.startsWith("/tools/") && path.includes("/run"))
-  );
+  const headers = baseHeaders(init.headers as Record<string, string>, needsProvider(path));
   const res = await fetch(BASE + path, { ...init, headers });
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   return res.json() as Promise<T>;

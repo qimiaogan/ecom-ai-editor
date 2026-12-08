@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   clearProviderConfig, clearToken, fetchAssetUrl, fetchHealth, fetchLayerDoc, fetchMyPlan,
-  layerUndo, layerUpdate, putLayerDoc, runTool, setProviderConfig, setToken, snapshotLayers,
-  streamBackgroundReplace,
+  fetchUsage, layerUndo, layerUpdate, listTools, putLayerDoc, runTool, setProviderConfig,
+  setToken, snapshotLayers, streamBackgroundReplace,
 } from "./client";
 
 const originalFetch = globalThis.fetch;
@@ -67,6 +67,23 @@ describe("BYOK 请求头（不落 localStorage）", () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = init.headers as Record<string, string>;
     expect(headers["X-Provider-Key"]).toBeUndefined();
+  });
+
+  it("@s4 非模型端点（工具清单/额度）不携带 Key", async () => {
+    setProviderConfig("dashscope", "sk-header-secret");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ tools: [], remaining: 10 }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await listTools();
+    await fetchUsage();
+    for (const [, init] of fetchMock.mock.calls as Array<[string, RequestInit]>) {
+      const headers = init.headers as Record<string, string>;
+      expect(headers["X-Provider-Key"]).toBeUndefined();
+      expect(headers["X-Provider-Name"]).toBeUndefined();
+    }
   });
 });
 
@@ -174,5 +191,26 @@ describe("SSE 客户端解析（@f4）", () => {
   it("HTTP 失败时显式抛错，不伪装成功", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 401, text: async () => "unauthorized" }) as any;
     await expect(streamBackgroundReplace("img-1", "x", "", () => {})).rejects.toThrow(/401/);
+  });
+
+  it("SSE 换背景携带 BYOK Key 请求头（不进 URL）", async () => {
+    setProviderConfig("dashscope", "sk-sse-secret");
+    const encoder = new TextEncoder();
+    const reader = {
+      read: vi.fn()
+        .mockResolvedValueOnce({ done: false, value: encoder.encode('data: {"step":"done","result_id":"res-9"}\n\n') })
+        .mockResolvedValueOnce({ done: true, value: undefined }),
+    };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, body: { getReader: () => reader } });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const resultId = await streamBackgroundReplace("img-1", "白底", "dashscope", () => {});
+
+    expect(resultId).toBe("res-9");
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect(headers["X-Provider-Name"]).toBe("dashscope");
+    expect(headers["X-Provider-Key"]).toBe("sk-sse-secret");
+    expect(String(url)).not.toContain("sk-sse-secret");
   });
 });

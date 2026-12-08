@@ -35,8 +35,10 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        # 显式白名单：BYOK 的两个自定义头必须放行预检，其余头一律拒绝。
+        allow_headers=["Authorization", "Content-Type", "Accept",
+                       "X-Provider-Name", "X-Provider-Key"],
     )
 
     from app.api.routes_billing import router as billing_router

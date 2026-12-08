@@ -93,6 +93,6 @@ class FluxFillProvider(BaseProvider):
             if status_ == "Ready":
                 return self._fetch(d)
             if status_ in ("Error", "Failed"):
-                raise ProviderError(f"FLUX 任务失败: {d.get('error') or d}")
+                raise ProviderError(redact_key(f"FLUX 任务失败: {d.get('error') or d}", key))
             time.sleep(1)
         raise ProviderError("FLUX 轮询超时")

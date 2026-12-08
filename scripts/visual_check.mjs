@@ -134,6 +134,10 @@ async function verify(opts) {
     konvaCanvas: document.querySelectorAll('.konva-host canvas').length,
     hasZoomBar: !!document.querySelector('.zoom-bar'),
     homePage: !!document.querySelector('.home-page'),
+    homeStartRetouch: !!document.querySelector('[data-testid="home-start-retouch"]'),
+    sponsorBanner: !!document.querySelector('[data-testid="sponsor-banner"]'),
+    providerSettings: !!document.querySelector('[data-testid="provider-settings"]'),
+    paidText: /套餐|剩余|升级|\bPro\b/.test(document.body.innerText || ''),
     campaignCards: document.querySelectorAll('.hp-campaign').length,
     templateCards: document.querySelectorAll('.hp-template-card').length,
     loadedTemplateImages: [...document.querySelectorAll('.hp-template-card img')].filter(i => i.complete && i.naturalWidth > 0).length,
@@ -172,11 +176,14 @@ async function verify(opts) {
   const layoutOk = render.scrollWidth <= render.innerWidth + 2
     && (home ? homeLayoutOk : editorLayoutOk);
   const homeOk = render.campaignCards === 4 && render.templateCards >= 12
-    && render.loadedTemplateImages === render.templateCards;
+    && render.loadedTemplateImages === render.templateCards
+    && render.homeStartRetouch && render.sponsorBanner;
   const editorOk = render.tools > 0 && render.hasBatchPanel && render.hasLayerPanel
     && render.layerRows >= 1 && render.hasRailTabs
-    && render.konvaCanvas > 0 && render.hasZoomBar;
+    && render.konvaCanvas > 0 && render.hasZoomBar
+    && render.providerSettings && render.sponsorBanner;
   const pass = render.rootChildren > 0 && layoutOk && errors.length === 0
+    && !render.paidText
     && (home ? homeOk : editorOk)
     && (!editor || render.hasAuthUser);
 

@@ -143,6 +143,9 @@ class Settings(BaseSettings):
                 raise ValueError("生产环境必须配置 SECRET_KEY（不得使用默认值）")
             if self.minio_access_key == "minioadmin" or self.minio_secret_key == "minioadmin":
                 raise ValueError("生产环境必须配置 MINIO_ACCESS_KEY / MINIO_SECRET_KEY（不得使用默认值）")
+            # 带凭证的请求不允许通配 Origin（浏览器与网关均无法真正约束来源）。
+            if "*" in [o.strip() for o in self.cors_origins.split(",") if o.strip()]:
+                raise ValueError("生产环境 CORS_ORIGINS 禁止配置 '*'，必须列出明确前端域名")
         return self
 
     @property

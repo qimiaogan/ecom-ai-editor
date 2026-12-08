@@ -106,7 +106,7 @@ class DashScopeProvider(BaseProvider):
                 img_resp.raise_for_status()
                 return Image.open(io.BytesIO(img_resp.content))
             if status_ in ("FAILED", "UNKNOWN"):
-                raise ProviderError(f"DashScope 任务失败: {d.get('output') or d}")
+                raise ProviderError(redact_key(f"DashScope 任务失败: {d.get('output') or d}", key))
             time.sleep(2)
         raise ProviderError("DashScope 轮询超时")
 
