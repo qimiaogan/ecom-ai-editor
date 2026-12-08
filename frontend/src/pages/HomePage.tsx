@@ -90,7 +90,7 @@ export default function HomePage() {
                     className="hp-template-card"
                     data-testid={`template-${t.id}`}
                   >
-                    <img src={t.cover} alt={t.title} loading="lazy" />
+                    <img src={t.thumb} alt={t.title} loading="lazy" />
                     <div className="hp-template-meta">
                       <strong>{t.title}</strong>
                       <span>{t.tag} · {t.ratio}</span>

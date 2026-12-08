@@ -134,6 +134,7 @@ async function verify(opts) {
     konvaCanvas: document.querySelectorAll('.konva-host canvas').length,
     hasZoomBar: !!document.querySelector('.zoom-bar'),
     templateReference: !!document.querySelector('[data-testid="template-reference"]'),
+    templateRefLargeImage: (document.querySelector('[data-testid="template-reference"] img')?.getAttribute('src')||'').endsWith('.png'),
     homePage: !!document.querySelector('.home-page'),
     homeStartRetouch: !!document.querySelector('[data-testid="home-start-retouch"]'),
     sponsorBanner: !!document.querySelector('[data-testid="sponsor-banner"]'),
@@ -143,7 +144,7 @@ async function verify(opts) {
     hasUploadZone: !!document.querySelector('[data-testid="home-upload-zone"]'),
     toolGroups: document.querySelectorAll('.hp-tool-group').length,
     sponsorInFooter: !!document.querySelector('.home-footer [data-testid="sponsor-banner"]'),
-    realImageCount: [...document.querySelectorAll('.hp-template-card img')].filter(i => (i.getAttribute('src')||'').includes('/templates-real/')).length,
+    realImageCount: [...document.querySelectorAll('.hp-template-card img')].filter(i => (i.getAttribute('src')||'').includes('/templates-real/thumbs/') && (i.getAttribute('src')||'').endsWith('.webp')).length,
     templateCards: document.querySelectorAll('.hp-template-card').length,
     loadedTemplateImages: [...document.querySelectorAll('.hp-template-card img')].filter(i => i.complete && i.naturalWidth > 0).length,
     hasAuthUser: !!document.querySelector('[data-testid="topbar-user"]'),
@@ -191,7 +192,7 @@ async function verify(opts) {
     && render.layerRows >= 1 && render.hasRailTabs
     && render.konvaCanvas > 0 && render.hasZoomBar
     && render.providerSettings && render.sponsorBanner
-    && (!wantsTemplate || render.templateReference);
+    && (!wantsTemplate || (render.templateReference && render.templateRefLargeImage));
   const pass = render.rootChildren > 0 && layoutOk && errors.length === 0
     && !render.paidText
     && (home ? homeOk : editorOk)

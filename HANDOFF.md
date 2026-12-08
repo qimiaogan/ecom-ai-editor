@@ -1,5 +1,14 @@
 # HANDOFF
 
+更新时间：2026-12-08（续：图片加载优化）
+
+## 2026-12-08 图片加载优化（任务 51–53，对标羚珑，未 push）
+- 用户问「羚珑怎么加载图片的，应该是用的 es」。用 CDP 抓 `https://ling.jd.com/` 真实 Network（192 请求 / 53 图 / 38 XHR），结论：**与 ES 无关**——ES 是搜索不是加载。羚珑机制：配置接口 `services.jd.com/neos/data?id=...` 下发图片 URL 列表 → 京东 360buyimg CDN（img10~30）→ URL 内 `s516x0_jfs` 服务端动态缩略图 → webp 协商 → `max-age=2592000`（30 天）长缓存；效果图缩略图仅 2~16KB。一次性抓包脚本已删。
+- 落地（不对齐 CDN 动态缩放，本机无 CDN，用预生成缩略图等效替代）：12 张 1024×1024 PNG（合计 16.7MB）用 PIL 生成 516px webp 缩略图（quality 82），合计 **421KB（40× 体积下降）**，落到 `frontend/public/templates-real/thumbs/<id>.webp`。
+- `HomeTemplate` 加 `thumb` 字段：首页卡片 `src={t.thumb}`（webp 缩略图 + `loading=lazy`），工作台模板参考层仍用 `t.cover`（大图 png，点击素材后才加载）。`frontend/nginx.conf` 给 `/templates-real|templates|ads/` 加 `expires 30d` + `Cache-Control: public, max-age=2592000, immutable`（仿羚珑长缓存；Vite dev 不读 nginx.conf，生产 compose 生效）。
+- TDD +2：`home.test.ts @d4`（每张卡 thumb 是 webp、cover 是大图）、`HomePage.test.tsx @n4`（首页 12 张 img src 全是 `/templates-real/thumbs/*.webp`）。真机脚本 `visual_check.mjs`：首页 `realImageCount` 改断言 webp 缩略图、工作台带 `template=` 时断言参考层大图 png。
+- 验证：前端 vitest **114 passed**（16 suites）、tsc/lint/build 绿；后端 pytest **245 passed / 1 skipped**；脚本单测 6/6。真机首页 PASS（realImgs=12、loaded=12、cards=12、errors=0）；工作台模板门 PASS（templateRef=true、largeImg=true、errors=0）。截图 `docs/evidence/thumbs-{home,editor}.png`。未 push。
+
 更新时间：2026-12-08（续：首页企业级重构）
 
 ## 2026-12-08 首页企业级重构（任务 46–50，branch feature/agent-layer-eval，未 push）

@@ -1,5 +1,10 @@
 # TASKS
 
+## 已完成（2026-12-08 图片加载优化：对标羚珑 CDN 缩略图，未 push）
+- [x] **51 生成 516px webp 缩略图**：12 张商品图（16.7MB）→ 516px webp（421KB，40×）；`frontend/public/templates-real/thumbs/*.webp`。
+- [x] **52 首页加载缩略图**：`HomeTemplate` 加 `thumb` 字段；首页卡片用 webp 缩略图，工作台模板参考层仍用大图 png（点击后才加载）；nginx 静态素材 30 天 immutable 缓存。TDD +2 条。
+- [x] **53 验证闭环**：前端 114 passed、lint/build 绿；后端 245 passed/1 skipped；脚本单测 6/6；真机首页 PASS（12 缩略图全加载）、工作台模板门 PASS（参考层大图）；截图 `docs/evidence/thumbs-{home,editor}.png`。
+
 ## 已完成（2026-12-08 首页企业级重构，用户确认执行，未 push）
 - [x] **46 首页重构**：删修图 Hero/常用工具九宫格；左侧导航砍到 4 个真入口（素材首页/修图工作台/我的素材/最近使用）；营销日历从首屏移除（数据保留在 home.ts）；素材卡加大 + hover「用这个修图」；赞助位从主区移到页脚。TDD 9 条。
 - [x] **47 工作台模板承接**：素材卡进 `/editor?template=<id>&prompt=<encoded>`；画布右下角显示模板参考图层（可关闭），prompt 预填，工具预选换背景；保留文生图入口（A 方案）。

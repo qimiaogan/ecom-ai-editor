@@ -40,6 +40,15 @@ describe("素材首页（企业级 IA）", () => {
     expect(document.querySelectorAll(".hp-template-card").length).toBe(12);
   });
 
+  it("@n4 首页卡片加载 webp 缩略图（非 1MB 大图）", () => {
+    renderHome();
+    const imgs = [...document.querySelectorAll(".hp-template-card img")] as HTMLImageElement[];
+    expect(imgs.length).toBe(12);
+    for (const img of imgs) {
+      expect(img.getAttribute("src")).toMatch(/\/templates-real\/thumbs\/[^.]+\.webp$/);
+    }
+  });
+
   it("@s4 分类筛选只显示该分类效果图", () => {
     renderHome();
     fireEvent.click(screen.getByRole("button", { name: "美妆" }));
