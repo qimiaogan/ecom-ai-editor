@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import * as api from "../api/client";
+import SponsorBanner from "../components/SponsorBanner";
 import {
   CAMPAIGNS,
   CATEGORIES,
@@ -75,6 +76,8 @@ export default function HomePage() {
               </div>
             </div>
           </section>
+
+          <SponsorBanner placement="home" />
 
           <section className="home-section">
             <div className="section-heading">

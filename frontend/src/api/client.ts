@@ -3,10 +3,33 @@ import type { BatchIn, BatchOut, HistoryItem, RunToolResp, SseProgressEvent, Too
 const BASE = "/api";
 
 let _token = localStorage.getItem("token") || "";
+let _providerName = sessionStorage.getItem("rb_provider_name") || "";
+let _apiKey = sessionStorage.getItem("rb_provider_key") || "";
 
 export function setToken(t: string) {
   _token = t;
   localStorage.setItem("token", t);
+}
+
+/** BYOK：Key 只存 sessionStorage，关闭标签页即失效；不写 localStorage。 */
+export function setProviderConfig(provider: string, apiKey: string) {
+  _providerName = provider.trim();
+  _apiKey = _providerName === "mock" ? "" : apiKey.trim();
+  if (_providerName) sessionStorage.setItem("rb_provider_name", _providerName);
+  else sessionStorage.removeItem("rb_provider_name");
+  if (_apiKey) sessionStorage.setItem("rb_provider_key", _apiKey);
+  else sessionStorage.removeItem("rb_provider_key");
+}
+
+export function getProviderConfig(): { provider: string | null; apiKey: string | null } {
+  return { provider: _providerName || null, apiKey: _apiKey || null };
+}
+
+export function clearProviderConfig() {
+  _providerName = "";
+  _apiKey = "";
+  sessionStorage.removeItem("rb_provider_name");
+  sessionStorage.removeItem("rb_provider_key");
 }
 
 /** 本地 token 失效时清掉内存与 localStorage，避免后续请求继续带旧凭证。 */
@@ -29,9 +52,24 @@ export function currentUser(): string | null {
   }
 }
 
-async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
+/** 所有请求共用的身份头；BYOK Key 只加到会真正调用模型的端点。 */
+function baseHeaders(extra: Record<string, string> = {}, withProvider = false): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
   if (_token) headers.Authorization = `Bearer ${_token}`;
+  if (withProvider && _providerName) {
+    headers["X-Provider-Name"] = _providerName;
+    if (_apiKey) headers["X-Provider-Key"] = _apiKey;
+  }
+  return headers;
+}
+
+const MODEL_PATH = /^\/(tools|batches|edit|agent)(\/|$)/;
+
+async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = baseHeaders(
+    init.headers as Record<string, string>,
+    MODEL_PATH.test(path) || (path.startsWith("/tools/") && path.includes("/run"))
+  );
   const res = await fetch(BASE + path, { ...init, headers });
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   return res.json() as Promise<T>;
@@ -172,8 +210,7 @@ export function batchDownloadUrl(zip_id: string) {
 
 /** 下载 ZIP（fetch 以便捕获 404 过期，@b6 / @b9）。 */
 export async function fetchBatchZip(zip_id: string): Promise<Blob> {
-  const headers: Record<string, string> = {};
-  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const headers = baseHeaders();
   const res = await fetch(`${BASE}/batches/${encodeURIComponent(zip_id)}/download`, { headers });
   if (!res.ok) throw new Error(`下载失败：${res.status}`);
   return res.blob();
@@ -218,8 +255,7 @@ export async function listHistory(): Promise<HistoryItem[]> {
  * 结果端点需 JWT，<img src> 无法携带 Authorization，故走 fetch + blob URL。
  */
 export async function fetchResultUrl(result_id: string): Promise<string> {
-  const headers: Record<string, string> = {};
-  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const headers = baseHeaders();
   const res = await fetch(`${BASE}/results/${encodeURIComponent(result_id)}`, { headers });
   if (!res.ok) throw new Error(`结果图获取失败：${res.status}`);
   return URL.createObjectURL(await res.blob());
@@ -229,8 +265,7 @@ export async function fetchResultUrl(result_id: string): Promise<string> {
 export async function fetchExportBlob(result_id: string, t: {
   x: number; y: number; scale: number; rotation: number;
 }): Promise<Blob> {
-  const headers: Record<string, string> = {};
-  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const headers = baseHeaders();
   const q = new URLSearchParams({
     x: String(t.x), y: String(t.y), scale: String(t.scale), rotation: String(t.rotation),
   });
@@ -241,8 +276,7 @@ export async function fetchExportBlob(result_id: string, t: {
 
 /** 素材缩略图同样需要 JWT：走 fetch + blob URL，避免 <img src> 无 Authorization 得到 401。 */
 export async function fetchAssetUrl(asset_id: string): Promise<string> {
-  const headers: Record<string, string> = {};
-  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const headers = baseHeaders();
   const res = await fetch(`${BASE}/assets/background/${encodeURIComponent(asset_id)}`, { headers });
   if (!res.ok) throw new Error(`素材图获取失败：${res.status}`);
   return URL.createObjectURL(await res.blob());
@@ -260,8 +294,7 @@ export async function streamBackgroundReplace(
 ): Promise<string> {
   const qs = new URLSearchParams({ image_id, prompt });
   if (provider) qs.set("provider", provider);
-  const headers: Record<string, string> = { Accept: "text/event-stream" };
-  if (_token) headers.Authorization = `Bearer ${_token}`;
+  const headers = baseHeaders({ Accept: "text/event-stream" }, true);
   const res = await fetch(`${BASE}/edit/background-replace/stream?${qs.toString()}`, { headers });
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   if (!res.body) throw new Error("浏览器不支持流式响应");

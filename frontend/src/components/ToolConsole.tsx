@@ -147,7 +147,10 @@ export default function ToolConsole({
   // @s7 切换工具时按后端 default 重建表单初值；直达链接的 prompt 只灌入目标工具。
   useEffect(() => {
     if (!current) return;
-    const next = { ...initialParams(current), bg_asset_id: selectedAssetId || "" };
+    const next: Record<string, unknown> = {
+      ...initialParams(current),
+      bg_asset_id: selectedAssetId || "",
+    };
     if (initialTool && current.name === initialTool && examplePrompt?.text) {
       next.prompt = examplePrompt.text;
     }

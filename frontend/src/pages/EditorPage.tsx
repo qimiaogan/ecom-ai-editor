@@ -7,8 +7,10 @@ import BatchConsole from "../components/BatchConsole";
 import AssetLibrary from "../components/AssetLibrary";
 import HistoryPanel from "../components/HistoryPanel";
 import LayerPanel, { type LayerView } from "../components/LayerPanel";
+import ProviderSettings from "../components/ProviderSettings";
+import SponsorBanner from "../components/SponsorBanner";
 import * as api from "../api/client";
-import type { HistoryItem, UploadedImage, Usage } from "../types";
+import type { HistoryItem, UploadedImage } from "../types";
 import "../app.css";
 
 export default function EditorPage() {
@@ -35,9 +37,7 @@ export default function EditorPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<string | null>(null);
-  const [usage, setUsage] = useState<Usage | null>(null);
   const [provider, setProvider] = useState<string | null>(null);
-  const [usageVersion, setUsageVersion] = useState(0);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [layerDocVersion, setLayerDocVersion] = useState(0);
@@ -109,27 +109,9 @@ export default function EditorPage() {
     api.listHistory().then(setHistory).catch(() => setHistory([]));
   }, [authReady, historyVersion]);
 
-  // 套餐与剩余额度：登录就绪后再请求，失败不阻断工作台（仅不展示）。
-  useEffect(() => {
-    if (!authReady) return;
-    api.fetchUsage().then(setUsage).catch(() => setUsage(null));
-  }, [authReady, usageVersion]);
-
   useEffect(() => {
     api.fetchHealth().then((h) => setProvider(h.provider)).catch(() => setProvider(null));
   }, []);
-
-  // 订阅版本变化：套餐被管理员调整后旧 token 作废，提示重新登录。
-  useEffect(() => {
-    if (!authReady) return;
-    api.fetchMyPlan().then((next) => {
-      const key = "retouch.plan";
-      const prev = localStorage.getItem(key);
-      const current = `${next.plan}:${next.version}`;
-      if (prev && prev !== current) notify(`套餐已更新为 ${next.plan}，请重新登录`);
-      localStorage.setItem(key, current);
-    }).catch(() => undefined);
-  }, [authReady, notify]);
 
   const onUpload = useCallback(
     async (f: File) => {
@@ -216,8 +198,6 @@ export default function EditorPage() {
     setResultId(id);
     setPickedResultUrl(null);
     if (id) {
-      // 工具执行已扣额度，立即刷新顶部剩余额度显示。
-      setUsageVersion((v) => v + 1);
       // 先拍快照（revision 递增），再同时刷新历史与图层版本；
       // 否则 LayerPanel 会用旧 revision 写回，触发 409。
       const done = activeId
@@ -230,7 +210,7 @@ export default function EditorPage() {
     }
   }, [activeId]);
 
-  const onBatchDone = useCallback(() => setUsageVersion((v) => v + 1), []);
+  const onBatchDone = useCallback(() => undefined, []);
 
   const runCanvasTool = useCallback(async (name: string, params: Record<string, unknown>) => {
     if (!activeId) return;
@@ -314,7 +294,7 @@ export default function EditorPage() {
           <button className="btn" onClick={addToBatch}>加入批量</button>
           <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>
           {provider === "mock" && <span className="provider-badge">演示模式</span>}
-          {usage && <span className="usage">套餐 {usage.plan} · 剩余 {usage.remaining}/{usage.limit}</span>}
+          <ProviderSettings />
           <span className="auth-user" data-testid="topbar-user" title="当前登录账号">
             {user ? `账号 ${user}` : "未登录"}
           </span>
@@ -433,6 +413,7 @@ export default function EditorPage() {
         </main>
 
         <aside className="inspector">
+          <SponsorBanner placement="editor" />
           <div className="tab-bar" role="tablist" aria-label="右侧面板">
             <button role="tab" aria-selected={rightTab === "layers"}
                     onClick={() => setRightTab("layers")}>图层</button>

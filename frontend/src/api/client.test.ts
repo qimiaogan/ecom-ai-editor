@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  clearToken, fetchAssetUrl, fetchHealth, fetchLayerDoc, fetchMyPlan, layerUndo, layerUpdate, putLayerDoc, setToken,
-  snapshotLayers, streamBackgroundReplace,
+  clearProviderConfig, clearToken, fetchAssetUrl, fetchHealth, fetchLayerDoc, fetchMyPlan,
+  layerUndo, layerUpdate, putLayerDoc, runTool, setProviderConfig, setToken, snapshotLayers,
+  streamBackgroundReplace,
 } from "./client";
 
 const originalFetch = globalThis.fetch;
@@ -16,6 +17,8 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
   URL.createObjectURL = originalCreateObjectURL;
   localStorage.clear();
+  sessionStorage.clear();
+  clearProviderConfig();
 });
 
 describe("套餐状态（billing）", () => {
@@ -28,6 +31,42 @@ describe("套餐状态（billing）", () => {
     const plan = await fetchMyPlan();
     expect(plan).toEqual({ plan: "pro", version: 1 });
     expect(String(fetchMock.mock.calls[0][0])).toContain("/billing/status");
+  });
+});
+
+describe("BYOK 请求头（不落 localStorage）", () => {
+  it("@s4 保存的 Key 出现在请求头且不进入 URL/body", async () => {
+    setProviderConfig("dashscope", "sk-header-secret");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ result_id: "r-1" }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await runTool("background_replace", "img-1", { prompt: "白底" });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect(headers["X-Provider-Name"]).toBe("dashscope");
+    expect(headers["X-Provider-Key"]).toBe("sk-header-secret");
+    expect(url).not.toContain("sk-header-secret");
+    expect(String(init.body)).not.toContain("sk-header-secret");
+    expect(localStorage.getItem("rb_provider_key")).toBeNull();
+  });
+
+  it("@s4 清除后请求头不再携带 Key", async () => {
+    setProviderConfig("dashscope", "sk-header-secret");
+    clearProviderConfig();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ result_id: "r-1" }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await runTool("background_replace", "img-1", { prompt: "白底" });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect(headers["X-Provider-Key"]).toBeUndefined();
   });
 });
 

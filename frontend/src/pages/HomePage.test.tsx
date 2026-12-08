@@ -7,6 +7,13 @@ import HomePage from "./HomePage";
 const renderHome = () => render(<MemoryRouter><HomePage /></MemoryRouter>);
 
 describe("工作台首页", () => {
+  it("@s6 首页有本地静态赞助位", () => {
+    renderHome();
+    const banner = screen.getByTestId("sponsor-banner");
+    expect(banner.textContent).toContain("赞助");
+    expect(banner.querySelector("img")?.getAttribute("src")).toContain("/ads/");
+  });
+
   it("@s8 首屏提供开始修图与上传图片主入口", () => {
     renderHome();
     expect(screen.getByTestId("home-start-retouch").getAttribute("href")).toBe("/editor");

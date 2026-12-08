@@ -61,6 +61,9 @@ vi.mock("./api/client", () => ({
   fetchUsage: vi.fn(),
   fetchMyPlan: vi.fn(),
   currentUser: vi.fn(() => "demo"),
+  getProviderConfig: vi.fn(() => ({ provider: null, apiKey: null })),
+  setProviderConfig: vi.fn(),
+  clearProviderConfig: vi.fn(),
   fetchLayerDoc: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
   putLayerDoc: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
   snapshotLayers: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
@@ -161,21 +164,23 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     expect(screen.getByText("背景图层")).toBeTruthy();
   });
 
-  it("套餐变更后提示重新登录", async () => {
+  it("免费模式不再提示套餐变更", async () => {
     localStorage.setItem("retouch.plan", "free:0");
     login.mockResolvedValue({ access_token: "token-4", token_type: "bearer" });
     (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       plan: "pro", version: 1,
     });
     render(<App />);
-    await waitFor(() => expect(screen.getByText(/套餐已更新为 pro/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
+    expect(screen.queryByText(/套餐已更新为/)).toBeNull();
   });
 
-  it("首屏展示当前套餐与剩余额度", async () => {
+  it("@s5 工作台不展示套餐与剩余额度", async () => {
     login.mockResolvedValue({ access_token: "token-2", token_type: "bearer" });
     fetchUsage.mockResolvedValue({ plan: "pro", limit: 300, used: 1, remaining: 299 });
     render(<App />);
-    await waitFor(() => expect(screen.getByText(/pro · 剩余 299\/300/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
+    expect(document.body.textContent).not.toMatch(/套餐|剩余/);
   });
 });
 
@@ -222,23 +227,24 @@ describe("App 结果图 blob 生命周期（E2E 回归）", () => {
   });
 });
 
-describe("App 剩余额度刷新（真机回归）", () => {
-  it("单图产出与批量完成后都重新读取 /usage", async () => {
+describe("App 免费模式工具产出", () => {
+  it("单图产出与批量完成后不展示额度，只刷新历史/图层", async () => {
     login.mockResolvedValue({ access_token: "token-usage", token_type: "bearer" });
-    (api.fetchUsage as unknown as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce({ plan: "free", limit: 100, used: 0, remaining: 100 })
-      .mockResolvedValueOnce({ plan: "free", limit: 100, used: 1, remaining: 99 })
-      .mockResolvedValueOnce({ plan: "free", limit: 100, used: 3, remaining: 97 });
-
     render(<App />);
-    await waitFor(() => expect(screen.getByText(/剩余 100\/100/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
 
     fireEvent.click(screen.getByTestId("result-r1"));
-    await waitFor(() => expect(screen.getByText(/剩余 99\/100/)).toBeTruthy());
-
     fireEvent.click(screen.getByTestId("batch-done"));
-    await waitFor(() => expect(screen.getByText(/剩余 97\/100/)).toBeTruthy());
-    expect(fetchUsage).toHaveBeenCalledTimes(3);
+    await waitFor(() => expect(document.body.textContent).not.toMatch(/套餐|剩余/));
+  });
+
+  it("@s6 工作台有明确标注的本地静态赞助位", async () => {
+    login.mockResolvedValue({ access_token: "token-sponsor", token_type: "bearer" });
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
+    const banner = screen.getByTestId("sponsor-banner");
+    expect(banner.textContent).toContain("赞助");
+    expect(banner.querySelector("img")?.getAttribute("src")).toContain("/ads/");
   });
 });
 
