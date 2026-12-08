@@ -1,5 +1,12 @@
 # TASKS
 
+## 已完成（2026-12-08 素材中心与工具入口 library-and-tools，模式 A，未 push）
+- [x] **60 spec 工件**：`docs/specs/library-and-tools/{spec,contract,features}.md|json` 落盘并批准；C1~C6 + @s1..@s8；用户确认 5 点（收藏独立/使用过素材进我的空间/恢复原位/真删/SVG 图标）。
+- [x] **61 后端**：3 表（user_asset/favorite/recycle_bin）、9 端点（我的空间/收藏夹/回收站）全 owner 隔离；软删+恢复原位+永久删除；`store.delete_object` 统一入口（owner 校验 + key 映射 + 状态清理）；12 条契约测试。
+- [x] **62 前端**：首页导航改 5 项（删「修图工作台」）+ 6 张本地 SVG 工具卡直达真实工具；`LibraryPage` 三 Tab；@s7 三处自动登记（模板点击/上传/工具结果，失败静默）；窄屏导航空白视觉修正 + 高度回归锁。
+- [x] **63 评审闭环**：judge 首轮 BLOCKED（B1 越权删 MinIO PoC 已验证、B2 result 未真删）→ 修（双层 owner 校验 + source→key 映射 + template 不可删 + favorite 残留清理）→ security 复审 APPROVED（PoC 重放 400/403/403，0 serious/0 moderate）→ judge 最终 APPROVED（0 blocker，5 nit 修 4）。
+- [x] **64 验证闭环**：后端 pytest **267 passed/1 skipped**（library 专项 12）；前端 vitest **17 files/126 passed**；lint/build 绿；脚本单测 6/6；真机首页 + `/library/{assets,favorites,recycle}`×{375,768,1440} 共 10 组全 PASS（errors=0、窄屏 navH=53）；截图 `docs/evidence/library-{assets,favorites,recycle}-{1440,768,375}.png` + `library-tools-home.png`。
+
 ## 已完成（2026-12-08 素材后台 CMS Admin，模式 A，未 push）
 - [x] **55 spec 工件**：`docs/specs/cms-admin/{spec,contract,features}.md|json` 落盘，用户批准（diff 审计/软删/回落/MinIO）。
 - [x] **56 后端**：3 表（campaigns/materials/admin_audit）、公开读（按时间/发布态过滤）、管理 CRUD、字段级 diff 审计、软删、MinIO 上传/代理读；`/api/auth/me`；10 条测试。

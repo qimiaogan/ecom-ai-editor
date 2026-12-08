@@ -1,5 +1,19 @@
 # HANDOFF
 
+更新时间：2026-12-08（续：素材中心与工具入口）
+
+## 2026-12-08 素材中心与工具入口（任务 60–64，模式 A，未 push）
+- 用户调研链：用 CDP 查 `https://ling.jd.com/` 得出结论——左侧导航是内容管理（热门推荐/模板中心/我的空间/收藏夹/回收站），**没有「修图工作台」导航项**；修图是首页工具卡带参数进同一编辑器。用户确认「都要，我的空间/收藏夹/回收站也要」，明确 5 点：使用过素材进我的空间、收藏独立、恢复原位、永久删除真删 MinIO、图标用 SVG。
+- 工件：`docs/specs/library-and-tools/{spec.md,contract.md,features.json}` + `progress/{library.judge.md,library.security.md}`（均含首轮与复审章节，原文保留）。C1~C6 + @s1..@s8。
+- 后端：`models.py` 加 3 表；`routes_library.py` 9 端点全部 `Depends(get_current_user)` + DB 层 `owner` 强制过滤（跨用户 404）；软删写 `original_payload`、恢复清 `deleted_at` 并重建收藏、永久删除按 source 构造内部 key 真删 MinIO 对象；`main.py` 注册。12 条测试。
+- **安全闭环（本轮重点）**：security 首轮 1 serious + 1 moderate 且 PoC 已验证——任意用户可把他人 MinIO 对象名塞进自己 `ref_asset_id`，永久删除时借服务端权限删掉；result 资产内部 key 是 `res:<id>`，删的是不存在的裸 id。修复：`store.delete_object()` 统一入口（owner_allowed + `_object_name` 映射 + `_forget_state` + MinIO 删除，`delete_asset` 也复用）；`create_asset` 对 upload/result 还原 key + owner 校验（403）/非法 ID（400），template 通用 ID 且 `_object_key` 返回 None（公开素材不可删）；`permanent_delete` 二次 owner 校验 + 走 store + 清 favorite 残留。security 复审 APPROVED（PoC 重放：斜杠 CMS 名 400、他人对象名 403、绕过 create 直接注入回收站仍 403 且对象存活）；judge 最终 APPROVED（0 blocker，5 nit 修 4）。
+- **@s7 补漏**：首轮自查发现 `createUserAsset` 只定义未调用（用户要求「使用过的素材进我的空间」落空），按 TDD 补 3 条回归后接线：首页模板卡 onClick（template）、`EditorPage.onUpload`（upload）、`onToolResult`（result），全部 `.catch(()=>{})` 静默，不阻断修图主流程。
+- 前端：首页左侧导航 5 项且删「修图工作台」；6 张本地 SVG 工具卡（`frontend/public/icons/tools/`）直达 `/editor?tool=<真实 id>`；`LibraryPage` 三 Tab（我的空间/收藏夹/回收站，含二次确认）；窄屏目视发现 grid 把 `.lib-nav` 拉伸出大片空白，改 `grid-template-rows: auto 1fr` 并在 `visual_check.mjs` 加 navH≤100 回归锁。
+- 验证：后端 pytest **267 passed/1 skipped**（library 专项 12）；前端 vitest **17 files/126 passed**（Node 22.22.2）；`npm run lint`/`build` exit 0；脚本单测 6/6；真机首页 PASS（nav=5/tools=6/cards=12/errors=0）+ library 三页面×375/768/1440 共 9 组全 PASS（navH=53、libErr=false、errors=0）；截图 `docs/evidence/library-{assets,favorites,recycle}-{1440,768,375}.png`、`library-tools-home.png`。端到端 API 验证静态模板 id（`beauty-flatlay`）登记成功并清理。
+- 环境差异：judge 本机 Node 20.16 低于 Vite 8 要求致其 vitest 全文件加载失败（与本轮代码无关）；本机 Node 22.22.2 实跑 126 passed，沿用既有口径。
+- 残留 low/nit（不阻断）：`owner_strict` 默认 false，生产需强制并回填归属；library 高危操作无审计轨迹（契约未要求）；MinIO 删除失败仅 warning 不回报前端。
+- 未 push（按工作模式本地提交，push 走审批门）。
+
 更新时间：2026-12-08（续：素材后台 CMS Admin）
 
 ## 2026-12-08 素材后台 CMS Admin（任务 55–59，模式 A，未 push）
