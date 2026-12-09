@@ -363,4 +363,24 @@ describe("TrueLayersPage @t1..@t6", () => {
     const passed = (api.addLayer as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[2];
     expect(passed).toMatchObject({ x: 780, y: 1020 });
   });
+
+  it("@n2 分层模板的静态图片层直接用同源 URL，不请求素材接口", async () => {
+    (api.listTemplates as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => ({
+      items: [{ id: "static-tpl", name: "灭菌促销主图", owner: "__system__", pages: [{ ...page, layers: [
+        { ...page.layers[0], id: "bg-photo", name: "背景图", src: "/templates-real/winter-skincare.png", z: 0 },
+        { ...page.layers[0], id: "badge", name: "蓝色徽章", src: "/template-layers/blue-badge.png", z: 1 },
+        { ...page.layers[0], id: "title", type: "text", name: "主标题", content: "灭菌率高达 99.9%", z: 2 },
+      ] }] }],
+    }));
+    (api.fetchAssetUrl as ReturnType<typeof vi.fn>).mockClear();
+    renderPage();
+    fireEvent.click(screen.getByTestId("tl-left-templates"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-static-tpl")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("tl-tpl-static-tpl"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-layer-static-tpl-0")).toBeTruthy());
+    expect(api.fetchAssetUrl).not.toHaveBeenCalled();
+    expect(screen.getByTestId("tl-tpl-layer-static-tpl-0").querySelector("img")?.getAttribute("src"))
+      .toBe("/templates-real/winter-skincare.png");
+    expect(screen.getByTestId("tl-tpl-layer-static-tpl-2").textContent).toContain("灭菌率高达 99.9%");
+  });
 });

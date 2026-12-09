@@ -126,6 +126,30 @@ def test_t2_system_templates_have_three_layers(client: TestClient) -> None:
         assert len(layers) >= 3
         assert {l["type"] for l in layers} >= {"image", "text"}
 
+def test_t2_layered_promo_template_has_real_image_sources(client: TestClient) -> None:
+    """模板=拆好图层的图：必须含多张真实图片层与文字层。"""
+    items = client.get("/api/templates", headers=_hdr()).json()["items"]
+    tpl = next((t for t in items if t["name"] == "灭菌促销主图"), None)
+    assert tpl is not None, "缺少内置分层模板"
+    layers = tpl["pages"][0]["layers"]
+    assert len(layers) >= 6
+    images = [l for l in layers if l["type"] == "image" and l["src"]]
+    texts = [l for l in layers if l["type"] == "text" and l["content"]]
+    assert len(images) >= 3 and len(texts) >= 3
+    assert all(str(l["src"]).startswith("/") for l in images)
+
+
+def test_t2_missing_system_template_is_restored(client: TestClient) -> None:
+    """新增一个内置模板后，已有内置模板仍在时应补插而不是漏掉。"""
+    from app.models import Template
+    items = client.get("/api/templates", headers=_hdr()).json()["items"]
+    target = next(t["id"] for t in items if t["owner"] == "__system__")
+    with db.session_scope() as s:
+        s.query(Template).filter(Template.id == target).delete()
+    restored = client.get("/api/templates", headers=_hdr()).json()["items"]
+    assert any(t["id"] == target for t in restored)
+
+
 def test_t2_template_apply_deep_copies_layers(client: TestClient) -> None:
     pages = [true_layers.default_page()]
     pages[0]["layers"] = [

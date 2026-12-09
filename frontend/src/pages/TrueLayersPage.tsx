@@ -49,9 +49,12 @@ export default function TrueLayersPage() {
   const loadThumb = useCallback(async (src: string) => {
     if (!src || layerThumbs[src]) return;
     try {
-      const url = src.startsWith("res:") || src.startsWith("bg-asset:")
-        ? await api.fetchResultUrl(src.replace(/^res:/, ""))
-        : await api.fetchAssetUrl(src);
+      // 内置分层模板用同源静态图片，直接引用即可；其余仍是鉴权素材/结果 key。
+      const url = src.startsWith("/")
+        ? src
+        : src.startsWith("res:") || src.startsWith("bg-asset:")
+          ? await api.fetchResultUrl(src.replace(/^res:/, ""))
+          : await api.fetchAssetUrl(src);
       setLayerThumbs((p) => ({ ...p, [src]: url }));
     } catch { /* 缩略图失败不影响结构 */ }
   }, [layerThumbs]);
@@ -280,6 +283,9 @@ export default function TrueLayersPage() {
                             : l.src && layerThumbs[l.src] ? <img src={layerThumbs[l.src]} alt="" />
                             : <span className="tl-tpl-layer-ph">图</span>}
                           <span className="tl-tpl-layer-name">{l.name}</span>
+                          {l.type === "text" && l.content && (
+                            <span className="tl-tpl-layer-content">{l.content}</span>
+                          )}
                           <span className="tl-tpl-layer-type">{l.type === "text" ? "文字" : "图片"}</span>
                         </div>
                       ))}

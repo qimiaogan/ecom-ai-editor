@@ -60,6 +60,10 @@
 .tl-tpl-layer-ph { background: #f2f3f5; color: #86909c; border: 1px dashed #c9cdd4; }
 .tl-tpl-layer-text { background: #e8f3ff; color: #1664ff; font-weight: 700; }
 .tl-tpl-layer-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-tpl-layer-content {
+  max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: #1664ff; font-size: 10px;
+}
 .tl-tpl-layer-type { color: #86909c; font-size: 10px; }
 .tl-tool-entry {
   display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 6px; padding: 8px;

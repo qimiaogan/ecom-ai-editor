@@ -184,6 +184,25 @@ def _system_templates() -> list[dict]:
             {"type": "image", "name": "商品位", "src": None, "x": 240, "y": 180, "width": 600, "height": 600, "z": 1},
             {"type": "text", "name": "商品说明", "content": "商品实拍 · 白底展示", "x": 60, "y": 900, "width": 600, "height": 40, "z": 2},
         ]),
+        # 拆好图层的示例：4 个真实图片层 + 4 个文字层，层可单独拖入画布自由组合。
+        tpl("灭菌促销主图", [
+            {"type": "image", "name": "冰蓝场景", "src": "/templates-real/winter-skincare.png",
+             "x": 0, "y": 0, "width": 1080, "height": 1080, "z": 0},
+            {"type": "image", "name": "产品瓶", "src": "/template-layers/product-bottle.png",
+             "x": 620, "y": 210, "width": 380, "height": 589, "z": 1},
+            {"type": "image", "name": "蓝色徽章", "src": "/template-layers/blue-badge.png",
+             "x": 60, "y": 650, "width": 280, "height": 280, "z": 2},
+            {"type": "image", "name": "红色角标", "src": "/template-layers/red-badge.png",
+             "x": 840, "y": 80, "width": 180, "height": 100, "z": 3},
+            {"type": "text", "name": "主标题", "content": "灭菌率高达 99.9%",
+             "x": 50, "y": 60, "width": 620, "height": 90, "z": 4},
+            {"type": "text", "name": "卖点", "content": "抗菌 24h",
+             "x": 95, "y": 720, "width": 260, "height": 80, "z": 5},
+            {"type": "text", "name": "规格", "content": "420ml 家庭装",
+             "x": 95, "y": 880, "width": 320, "height": 70, "z": 6},
+            {"type": "text", "name": "品牌", "content": "YOUR LOGO",
+             "x": 60, "y": 18, "width": 240, "height": 40, "z": 7},
+        ]),
     ]
 
 
@@ -195,16 +214,14 @@ def list_templates(user: str) -> list[dict]:
         for t in builtins:
             row = s.query(m.Template).filter(m.Template.id == t["id"]).first()
             if row is None:
+                # 新增内置模板必须逐条补插，不能依赖“一个都没有”才初始化。
+                s.add(m.Template(id=t["id"], owner=SYSTEM_OWNER, name=t["name"],
+                                 pages_json=json.dumps(t["pages"], ensure_ascii=False), created_at=0))
                 continue
             # 早期内置模板的层组可能落后于代码定义（如白底商品图缺文字层），一并刷新。
             row.owner = SYSTEM_OWNER
             row.pages_json = json.dumps(t["pages"], ensure_ascii=False)
-        sys_count = s.query(m.Template).filter(m.Template.owner == SYSTEM_OWNER).count()
-        if sys_count == 0:
-            for t in _system_templates():
-                s.add(m.Template(id=t["id"], owner=SYSTEM_OWNER, name=t["name"],
-                                 pages_json=json.dumps(t["pages"], ensure_ascii=False), created_at=0))
-            s.flush()
+        s.flush()
         rows = s.query(m.Template).filter(
             (m.Template.owner == SYSTEM_OWNER) | (m.Template.owner == user),
         ).order_by(m.Template.created_at.desc()).all()
