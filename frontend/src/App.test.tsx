@@ -50,6 +50,7 @@ vi.mock("./api/client", () => ({
   listBgAssets: vi.fn(async () => []),
   fetchAssetUrl: vi.fn(async () => "blob:asset"),
   uploadImage: vi.fn(),
+  fetchImageUrl: vi.fn(async () => "blob:space-image"),
   uploadBgAsset: vi.fn(),
   deleteBgAsset: vi.fn(),
   runTool: vi.fn(),
@@ -408,6 +409,39 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
     await waitFor(() => expect(screen.getByTestId("batch-done")).toBeTruthy());
     expect(screen.queryByText(/历史加载失败/)).toBeNull();
+  });
+});
+
+describe("App 我的空间中转与深链恢复", () => {
+  it("空间页列出原图，点击卡片进入对应编辑空间", async () => {
+    (api.listUserAssets as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [
+      { id: "ua-1", name: "home.png", category: "上传", source: "upload",
+        ref_asset_id: "img-1", created_at: 1 },
+    ] });
+    window.history.pushState({}, "", "/space");
+    render(<App />);
+    expect(await screen.findByTestId("space-card-img-1")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("space-card-img-1"));
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/editor?image=img-1"));
+  });
+
+  it("新建文件先上传登记再跳到指定编辑空间", async () => {
+    (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-new");
+    window.history.pushState({}, "", "/space");
+    render(<App />);
+    fireEvent.click(screen.getByTestId("space-create-file"));
+    await waitFor(() => expect(api.uploadImage).toHaveBeenCalled());
+    await waitFor(() => expect(api.createUserAsset).toHaveBeenCalled());
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/editor?image=img-new"));
+  });
+
+  it("/editor?image= 深链重新打开之前的文件继续编辑", async () => {
+    (api.fetchImageUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:deep-link");
+    window.history.pushState({}, "", "/editor?image=img-1");
+    render(<App />);
+    await waitFor(() => expect(api.fetchImageUrl).toHaveBeenCalledWith("img-1"));
+    await waitFor(() => expect((screen.getByTestId("canvas-before") as HTMLImageElement).getAttribute("src"))
+      .toBe("blob:deep-link"));
   });
 });
 

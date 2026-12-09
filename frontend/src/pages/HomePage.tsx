@@ -94,6 +94,7 @@ export default function HomePage() {
               <p>上传图片，或选一张效果图套用描述。</p>
               <Link className="btn btn-primary" to="/editor" data-testid="home-start-retouch">上传商品图</Link>
               <Link className="btn" to="/design" data-testid="home-design-entry" style={{ marginLeft: 8 }}>图层设计器</Link>
+              <Link className="btn" to="/space" data-testid="home-space-entry" style={{ marginLeft: 8 }}>我的空间</Link>
             </div>
             <div className="hp-hero-visual" data-testid="hero-visual" aria-hidden="true">
               <img src="/templates-real/thumbs/beauty-flatlay.webp" alt="" className="hp-hero-sample" />

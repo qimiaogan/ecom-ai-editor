@@ -37,6 +37,7 @@ const EDITOR_NAV: { key: EditorLeftTab; label: string; icon: string }[] = [
 export default function EditorPage() {
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
+  const imageParam = searchParams.get("image");
   const templateId = searchParams.get("template");
   const template = HOME_TEMPLATES.find((t) => t.id === templateId) || null;
   const initialTool = searchParams.get("tool") || (template ? "background_replace" : null);
@@ -137,6 +138,45 @@ export default function EditorPage() {
     if (!authReady) return;
     api.listHistory().then(setHistory).catch(() => setHistory([]));
   }, [authReady, historyVersion]);
+
+  // 我的空间深链：按 image id 取回本人原图，重新进入时继续该文件的画布。
+  useEffect(() => {
+    if (!imageParam || !authReady) return;
+    let cancelled = false;
+    let loaded = false;
+    let objectUrl: string | null = null;
+    if (images.some((i) => i.id === imageParam)) return;
+    api.fetchImageUrl(imageParam).then((url) => {
+      objectUrl = url;
+      if (cancelled) { URL.revokeObjectURL(url); return; }
+      loaded = true;
+      setImages([{ id: imageParam, url }]);
+      setActiveId(imageParam);
+      setResultId(null);
+      setSelectedLayerId(null);
+      setPickedResultUrl(null);
+      setToolResultUrl(null);
+    }).catch(() => { if (!cancelled) notify("无法打开该文件，请从我的空间重新选择"); });
+    return () => { cancelled = true; if (!loaded && objectUrl) URL.revokeObjectURL(objectUrl); };
+    // images 只在初始化时检查，避免本 effect 在 setImages 后循环执行。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imageParam, authReady]);
+
+  const loadedTextsFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!activeId || loadedTextsFor.current === activeId) return;
+    loadedTextsFor.current = activeId;
+    try {
+      const saved = localStorage.getItem(`retouch.texts.${activeId}`);
+      const restored: EditorTextOverlay[] = saved ? JSON.parse(saved) : [];
+      setEditorTexts(restored);
+      setSelectedEditorTextId(restored.length ? restored[restored.length - 1].id : null);
+    } catch { setEditorTexts([]); }
+  }, [activeId]);
+  useEffect(() => {
+    if (!activeId || loadedTextsFor.current !== activeId) return;
+    try { localStorage.setItem(`retouch.texts.${activeId}`, JSON.stringify(editorTexts)); } catch { /* 存储不可用不阻断编辑 */ }
+  }, [activeId, editorTexts]);
 
   useEffect(() => {
     api.fetchHealth().then((h) => setProvider(h.provider)).catch(() => setProvider(null));
@@ -370,6 +410,7 @@ export default function EditorPage() {
       <header className="app-topbar">
         <div className="brand"><span className="brand-mark">RB</span><strong>RetouchBench</strong></div>
         <div className="topbar-actions">
+          <Link className="btn" to="/space" data-testid="back-to-space">我的空间</Link>
           <button className="btn" onClick={() => openUpload("normal")}>上传图片</button>
           <button className="btn" onClick={addToBatch}>加入批量</button>
           <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>

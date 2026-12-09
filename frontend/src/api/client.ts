@@ -160,6 +160,13 @@ export async function register(user: string, pwd: string) {
   return data;
 }
 
+/** 我的空间深链：带 JWT 取回本人原图，前端用 blob URL 渲染。 */
+export async function fetchImageUrl(imageId: string): Promise<string> {
+  const res = await fetch(`${BASE}/images/${encodeURIComponent(imageId)}`, { headers: baseHeaders() });
+  if (!res.ok) throw new Error(`图片读取失败：${res.status}`);
+  return URL.createObjectURL(await res.blob());
+}
+
 export async function uploadImage(file: File) {
   const fd = new FormData();
   fd.append("file", file);
