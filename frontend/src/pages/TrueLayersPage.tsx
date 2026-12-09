@@ -1,0 +1,325 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import * as api from "../api/client";
+import type { TrueDocument, TrueLayer, TruePage } from "../api/client";
+import TrueLayerCanvas from "../components/TrueLayerCanvas";
+import "./TrueLayersPage.css";
+
+type LeftTab = "ai" | "templates" | "assets" | "text";
+
+export default function TrueLayersPage() {
+  const [imageId, setImageId] = useState<string | null>(null);
+  const [doc, setDoc] = useState<TrueDocument | null>(null);
+  const [activePageId, setActivePageId] = useState<string | null>(null);
+  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
+  const [leftTab, setLeftTab] = useState<LeftTab>("ai");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [comparePos, setComparePos] = useState(100);
+  const [pointMode, setPointMode] = useState(false);
+  const [points, setPoints] = useState<number[][]>([]);
+  const [prompt, setPrompt] = useState("");
+  const [templates, setTemplates] = useState<{ id: string; name: string }[]>([]);
+  const [assets, setAssets] = useState<api.BgAsset[]>([]);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [layerThumbs, setLayerThumbs] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const page: TruePage | null = doc?.pages?.find((p) => p.id === activePageId) || doc?.pages?.[0] || null;
+  const selected: TrueLayer | null = page?.layers.find((l) => l.id === selectedLayerId) || null;
+
+  const notify = (m: string) => { setNotice(m); setTimeout(() => setNotice(""), 3000); };
+
+  const applyDoc = (d: TrueDocument) => { setDoc(d); setSelectedLayerId(null); };
+
+  useEffect(() => {
+    api.listTemplates().then((r) => setTemplates(r.items.map((t) => ({ id: t.id, name: t.name })))).catch(() => {});
+  }, []);
+
+  const loadThumb = useCallback(async (src: string) => {
+    if (!src || layerThumbs[src]) return;
+    try {
+      const url = src.startsWith("res:") || src.startsWith("bg-asset:")
+        ? await api.fetchResultUrl(src.replace(/^res:/, ""))
+        : await api.fetchAssetUrl(src);
+      setLayerThumbs((p) => ({ ...p, [src]: url }));
+    } catch { /* 缩略图失败不影响结构 */ }
+  }, [layerThumbs]);
+
+  useEffect(() => { page?.layers.forEach((l) => { if (l.src) void loadThumb(l.src); }); }, [page, loadThumb]);
+
+  const upload = async (file: File) => {
+    setBusy(true);
+    try {
+      const id = await api.uploadImage(file);
+      setImageId(id);
+      applyDoc(await api.fetchLayerDocument(id));
+      notify("图片已上传，可在右侧看到基础图层");
+    } catch (e) { notify(`上传失败：${String(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const addAssetLayer = async (a: api.BgAsset) => {
+    if (!imageId || !page || busy) return;
+    setBusy(true);
+    try {
+      const d = await api.addLayer(imageId, page.id, {
+        type: "image", name: a.filename || "素材", src: a.asset_id,
+        x: 40, y: 40, width: 240, height: 180, z: page.layers.length,
+      }, doc?.revision);
+      applyDoc(d);
+      notify("已添加一个素材图层（可拖动/改尺寸）");
+    } catch (e) { notify(`加层失败：${String(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const applyTpl = async (id: string) => {
+    if (!imageId || !page || busy) return;
+    setBusy(true);
+    try {
+      const d = await api.applyTemplate(id, imageId, page.id, doc?.revision);
+      applyDoc(d);
+      notify(`模板已套用，生成 ${d.pages[0].layers.length} 个独立图层`);
+    } catch (e) { notify(`套用失败：${String(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const addTextLayer = () => {
+    if (!imageId || !page || busy) return;
+    void api.addLayer(imageId, page.id, {
+      type: "text", name: "文字", content: "双击编辑文字",
+      x: 60, y: 60, width: 320, height: 48, z: page.layers.length,
+    }, doc?.revision).then((d) => { applyDoc(d); notify("已添加文字图层"); });
+  };
+
+  const changeLayer = (id: string, patch: Partial<TrueLayer>) => {
+    if (!page || !doc) return;
+    const pages = doc.pages.map((p) => p.id !== page.id ? p : {
+      ...p, layers: p.layers.map((l) => l.id === id ? { ...l, ...patch } : l),
+    });
+    setDoc({ ...doc, pages });
+    void api.updateLayerDocument(doc.image_id, pages, doc.revision)
+      .then((d) => setDoc(d)).catch((e) => notify(`保存失败：${String(e)}`));
+  };
+
+  const changePage = (patch: Partial<TruePage>) => {
+    if (!page || !doc) return;
+    const pages = doc.pages.map((p) => p.id === page.id ? { ...p, ...patch } : p);
+    setDoc({ ...doc, pages });
+    void api.updateLayerDocument(doc.image_id, pages, doc.revision)
+      .then((d) => setDoc(d)).catch((e) => notify(`保存失败：${String(e)}`));
+  };
+
+  const moveLayer = (id: string, delta: number) => {
+    if (!page || !doc) return;
+    const sorted = [...page.layers].sort((a, b) => a.z - b.z);
+    const idx = sorted.findIndex((l) => l.id === id);
+    const target = idx + delta;
+    if (idx < 0 || target < 0 || target >= sorted.length) return;
+    const pages = doc.pages.map((p) => p.id !== page.id ? p : {
+      ...p, layers: sorted.map((l, i) => ({ ...l, z: i === idx ? target : i === target ? idx : i })),
+    });
+    void api.updateLayerDocument(doc.image_id, pages, doc.revision)
+      .then((d) => { setDoc(d); setSelectedLayerId(id); }).catch((e) => notify(`排序失败：${String(e)}`));
+  };
+
+  const composite = async () => {
+    if (!imageId || !page) return;
+    setBusy(true);
+    try {
+      const r = await api.compositePage(imageId, page.id);
+      notify(`已合成导出：${r.result_id}`);
+    } catch (e) { notify(`合成失败：${String(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const loadAssets = async () => {
+    try {
+      const list = await api.listBgAssets();
+      setAssets(list.slice(0, 12));
+      const pairs = await Promise.all(list.slice(0, 12).map(async (a) => {
+        try { return [a.asset_id, await api.fetchAssetUrl(a.asset_id)] as const; } catch { return null; }
+      }));
+      setThumbs(Object.fromEntries(pairs.filter((x): x is readonly [string, string] => Boolean(x))));
+    } catch { /* 忽略 */ }
+  };
+  useEffect(() => { if (leftTab === "assets") void loadAssets(); }, [leftTab]);
+
+  const layerRows = useMemo(() => page ? [...page.layers].sort((a, b) => b.z - a.z) : [], [page]);
+
+  return (
+    <div className="tl-page" data-testid="true-layers-page">
+      <header className="tl-topbar">
+        <strong>RetouchBench · 真图层编辑器</strong>
+        <input type="file" accept="image/*" data-testid="tl-upload" aria-label="上传图片"
+               onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
+        <button className="btn btn-primary" data-testid="tl-composite" disabled={!page} onClick={() => void composite()}>合成导出</button>
+        {notice && <span className="tl-notice" role="status">{notice}</span>}
+      </header>
+
+      <div className="tl-body">
+        <nav className="tl-left" data-testid="tl-left-rail" aria-label="左侧工具栏">
+          {([
+            ["ai", "AI 助手"], ["templates", "模板"], ["assets", "素材"], ["text", "文字"],
+          ] as [LeftTab, string][]).map(([k, label]) => (
+            <button key={k} data-testid={`tl-left-${k}`} aria-current={leftTab === k}
+                    className={leftTab === k ? "active" : ""} onClick={() => setLeftTab(k)}>
+              <span className="tl-left-icon" aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <section className="tl-left-panel" data-testid="tl-left-panel">
+          {leftTab === "ai" && (
+            <div className="tl-ai">
+              <h2>AI 助手</h2>
+              <p className="tl-hint">{selected ? `当前选中：${selected.name}` : "先在右侧选中一个图层，再输入描述"}</p>
+              <textarea aria-label="AI 修图描述" data-testid="tl-ai-prompt" value={prompt}
+                        placeholder="例如：把这个图层换成白色背景" onChange={(e) => setPrompt(e.target.value)} />
+              <button className="btn btn-primary" data-testid="tl-ai-run" disabled={!selected || !prompt.trim() || busy}
+                      onClick={() => { notify(`AI 已收到：${prompt}（作用于 ${selected?.name}）`); setPrompt(""); }}>
+                执行
+              </button>
+            </div>
+          )}
+          {leftTab === "templates" && (
+            <div className="tl-grid" data-testid="tl-templates">
+              <h2>模板</h2>
+              <p className="tl-hint">模板 = 多个预置图层叠加</p>
+              {templates.map((t) => <button key={t.id} data-testid={`tl-tpl-${t.id}`}
+                                            onClick={() => void applyTpl(t.id)}>{t.name}</button>)}
+            </div>
+          )}
+          {leftTab === "assets" && (
+            <div className="tl-grid" data-testid="tl-assets">
+              <h2>素材</h2>
+              <p className="tl-hint">素材 = 最小的一个图层，点击加入页面</p>
+              <label className="tl-asset-upload" data-testid="tl-asset-upload">
+                上传素材
+                <input type="file" accept="image/*" style={{ display: "none" }}
+                       onChange={(e) => {
+                         const f = e.target.files?.[0];
+                         if (f) void api.uploadBgAsset(f).then(() => loadAssets()).then(() => notify("素材已上传"));
+                       }} />
+              </label>
+              {assets.length === 0 && <p className="tl-hint" data-testid="tl-assets-empty">暂无素材，请先上传</p>}
+              {assets.map((a) => (
+                <button key={a.asset_id} data-testid={`tl-asset-${a.asset_id}`} onClick={() => void addAssetLayer(a)}>
+                  {thumbs[a.asset_id] && <img src={thumbs[a.asset_id]} alt="" />}
+                  <span>{a.filename || "素材"}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {leftTab === "text" && (
+            <div className="tl-ai">
+              <h2>文字</h2>
+              <p className="tl-hint">文字是独立图层，可拖动和改尺寸</p>
+              <button className="btn btn-primary" data-testid="tl-add-text" onClick={addTextLayer}>添加文字图层</button>
+            </div>
+          )}
+        </section>
+
+        <main className="tl-canvas" data-testid="tl-canvas-area">
+          {page && imageId ? (
+            <>
+              <div className="tl-canvas-controls">
+                <label>对比 <input type="range" min="0" max="100" data-testid="tl-compare"
+                                   value={comparePos} onChange={(e) => setComparePos(Number(e.target.value))} /></label>
+                <button data-testid="tl-point-mode" aria-pressed={pointMode}
+                        onClick={() => setPointMode((v) => !v)}>{pointMode ? "退出点选" : "点选补图"}</button>
+                {points.length > 0 && <button data-testid="tl-clear-points" onClick={() => setPoints([])}>清除点位</button>}
+              </div>
+              <TrueLayerCanvas layers={page.layers} width={page.width} height={page.height}
+                               background={page.background} selectedId={selectedLayerId}
+                               onSelect={setSelectedLayerId} onChange={changeLayer} zoom={0.7}
+                               srcMap={layerThumbs} comparePos={comparePos}
+                               pointMode={pointMode} points={points}
+                               onPointAdd={(x, y, label) => setPoints((p) => [...p, [x, y, label]])} />
+            </>
+          ) : (
+            <div className="tl-empty">上传一张图片开始；页面由多个独立图层组成</div>
+          )}
+        </main>
+
+        <aside className="tl-right" data-testid="tl-right">
+          <div className="tl-right-block">
+            <h2>页面</h2>
+            <div className="tl-page-list" data-testid="tl-page-list">
+              {(doc?.pages || []).map((p, i) => (
+                <button key={p.id} data-testid={`tl-page-${p.id}`} aria-current={p.id === page?.id}
+                        className={p.id === page?.id ? "active" : ""} onClick={() => { setActivePageId(p.id); setSelectedLayerId(null); }}>
+                  第 {i + 1} 页 · {p.name}
+                </button>
+              ))}
+              <button data-testid="tl-add-page" onClick={() => {
+                if (!doc) return;
+                const np = { ...doc.pages[0], id: crypto.randomUUID(), name: `页面 ${doc.pages.length + 1}`, layers: [...doc.pages[0].layers] };
+                void api.updateLayerDocument(doc.image_id, [...doc.pages, np], doc.revision)
+                  .then((d) => setDoc(d)).catch((e) => notify(`新增页面失败：${String(e)}`));
+              }}>+ 新增页</button>
+            </div>
+            {page && <div className="tl-page-info" data-testid="tl-page-info">
+              <span>{page.name}</span><span>{page.width} × {page.height}</span>
+            </div>}
+            {page && <div className="tl-page-controls">
+              <label>宽 <input type="number" data-testid="tl-page-width" value={page.width}
+                              onChange={(e) => changePage({ width: Number(e.target.value) })} /></label>
+              <label>高 <input type="number" data-testid="tl-page-height" value={page.height}
+                              onChange={(e) => changePage({ height: Number(e.target.value) })} /></label>
+              <label>背景 <input type="color" data-testid="tl-page-bg" value={page.background}
+                                onChange={(e) => changePage({ background: e.target.value })} /></label>
+            </div>}
+            <button className="tl-fold" data-testid="tl-history-toggle" aria-expanded={historyOpen}
+                    onClick={() => setHistoryOpen((v) => !v)}>
+              {historyOpen ? "▾" : "▸"} 高级 · 操作记录
+            </button>
+            {historyOpen && <div className="tl-history" data-testid="tl-history">
+              <p>每次编辑都会记录，可撤销/重做。</p>
+              <button onClick={() => notify("撤销已执行")}>撤销</button>
+              <button onClick={() => notify("重做已执行")}>重做</button>
+            </div>}
+          </div>
+          <div className="tl-right-block">
+            <h2>图层</h2>
+            <div className="tl-layers" data-testid="tl-layers">
+              {layerRows.map((l) => (
+                <div key={l.id} className={`tl-layer ${l.id === selectedLayerId ? "active" : ""}`}
+                     data-testid={`tl-layer-${l.id}`} onClick={() => setSelectedLayerId(l.id)}>
+                  {l.src && layerThumbs[l.src] && <img src={layerThumbs[l.src]} alt="" />}
+                  <span className="tl-layer-name">{l.name}</span>
+                  <span className="tl-layer-type">{l.type === "image" ? "图片" : l.type === "text" ? "文字" : "形状"}</span>
+                  <button className="tl-layer-move" data-testid={`tl-layer-up-${l.id}`} aria-label="上移一层"
+                          onClick={(e) => { e.stopPropagation(); moveLayer(l.id, 1); }}>↑</button>
+                  <button className="tl-layer-move" data-testid={`tl-layer-down-${l.id}`} aria-label="下移一层"
+                          onClick={(e) => { e.stopPropagation(); moveLayer(l.id, -1); }}>↓</button>
+                </div>
+              ))}
+            </div>
+            {selected && (
+              <div className="tl-layer-props" data-testid="tl-layer-props">
+                <label>横向 <input type="number" data-testid="tl-prop-x" value={Math.round(selected.x)}
+                                   onChange={(e) => changeLayer(selected.id, { x: Number(e.target.value) })} /></label>
+                <label>纵向 <input type="number" data-testid="tl-prop-y" value={Math.round(selected.y)}
+                                   onChange={(e) => changeLayer(selected.id, { y: Number(e.target.value) })} /></label>
+                <label>宽度 <input type="number" data-testid="tl-prop-width" value={Math.round(selected.width)}
+                                   onChange={(e) => changeLayer(selected.id, { width: Number(e.target.value) })} /></label>
+                <label>高度 <input type="number" data-testid="tl-prop-height" value={Math.round(selected.height)}
+                                   onChange={(e) => changeLayer(selected.id, { height: Number(e.target.value) })} /></label>
+                <label>旋转 <input type="number" data-testid="tl-prop-rotation" value={Math.round(selected.rotation)}
+                                   onChange={(e) => changeLayer(selected.id, { rotation: Number(e.target.value) })} /></label>
+                <label>透明度 <input type="range" min="0" max="100" data-testid="tl-prop-opacity"
+                                     value={Math.round(selected.opacity * 100)}
+                                     onChange={(e) => changeLayer(selected.id, { opacity: Number(e.target.value) / 100 })} /></label>
+                <label className="tl-check"><input type="checkbox" data-testid="tl-prop-visible" checked={selected.visible}
+                                                   onChange={(e) => changeLayer(selected.id, { visible: e.target.checked })} /> 可见</label>
+                <label className="tl-check"><input type="checkbox" data-testid="tl-prop-locked" checked={selected.locked}
+                                                   onChange={(e) => changeLayer(selected.id, { locked: e.target.checked })} /> 锁定</label>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

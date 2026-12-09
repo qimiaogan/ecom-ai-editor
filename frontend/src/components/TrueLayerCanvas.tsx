@@ -1,0 +1,131 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Circle, Group, Image as KonvaImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
+import type Konva from "konva";
+import type { TrueLayer } from "../api/client";
+import "./TrueLayerCanvas.css";
+
+interface Props {
+  layers: TrueLayer[];
+  width: number;
+  height: number;
+  background?: string;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  onChange: (id: string, patch: Partial<TrueLayer>) => void;
+  zoom: number;
+  srcMap?: Record<string, string>;
+  comparePos?: number;
+  pointMode?: boolean;
+  points?: number[][];
+  onPointAdd?: (x: number, y: number, label: number) => void;
+}
+
+function useImage(src: string | null) {
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    if (!src) { setImage(null); return; }
+    let alive = true;
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => { if (alive) setImage(im); };
+    im.src = src;
+    return () => { alive = false; };
+  }, [src]);
+  return image;
+}
+
+export default function TrueLayerCanvas({
+  layers, width, height, background = "#ffffff", selectedId, onSelect, onChange,
+  zoom, srcMap = {}, comparePos = 100, pointMode, points = [], onPointAdd,
+}: Props) {
+  const nodes = useRef<Record<string, Konva.Group | null>>({});
+  const trRef = useRef<Konva.Transformer | null>(null);
+  const ordered = useMemo(() => [...layers].sort((a, b) => a.z - b.z), [layers]);
+
+  useEffect(() => {
+    const tr = trRef.current;
+    const node = selectedId ? nodes.current[selectedId] : null;
+    if (!tr) return;
+    tr.nodes(node && !node.getAttr("locked") ? [node] : []);
+    tr.getLayer()?.batchDraw();
+  }, [selectedId, ordered]);
+
+  const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    if (e.target === e.target.getStage()) { if (!pointMode) onSelect(null); return; }
+    if (!pointMode) return;
+    const p = e.target.getStage()?.getPointerPosition();
+    if (p) onPointAdd?.(Math.round(p.x / zoom), Math.round(p.y / zoom), e.evt.button === 2 ? 0 : 1);
+  };
+
+  return (
+    <div className="true-canvas-host" data-testid="true-canvas" data-layer-count={layers.length}>
+      <Stage width={width * zoom} height={height * zoom} scaleX={zoom} scaleY={zoom}
+             onMouseDown={handleStageClick}>
+        <Layer listening={false}>
+          <Rect width={width} height={height} fill={background} />
+        </Layer>
+        {ordered.map((layer) => {
+          const node = (
+            <LayerNode key={layer.id} layer={layer} src={layer.src ? srcMap[layer.src] : undefined}
+                       nodes={nodes} onSelect={() => onSelect(layer.id)}
+                       onChange={(p) => onChange(layer.id, p)} />
+          );
+          return node;
+        })}
+        <Layer>
+          <Transformer ref={trRef} rotateEnabled anchorSize={8}
+                       onTransformEnd={() => {
+                         const node = selectedId ? nodes.current[selectedId] : null;
+                         if (!node) return;
+                         const sx = node.scaleX(), sy = node.scaleY();
+                         const layer = ordered.find((l) => l.id === selectedId);
+                         if (!layer) return;
+                         onChange(selectedId!, {
+                           x: node.x(), y: node.y(), rotation: node.rotation(),
+                           width: Math.max(8, layer.width * sx), height: Math.max(8, layer.height * sy),
+                         });
+                         node.scaleX(1); node.scaleY(1);
+                       }} />
+        </Layer>
+        {pointMode && points.length > 0 && (
+          <Layer listening={false}>
+            {points.map((p, i) => <Circle key={i} x={p[0]} y={p[1]} radius={5}
+              fill={p[2] === 0 ? "#e5484d" : "#30a46c"} stroke="#fff" strokeWidth={2} />)}
+          </Layer>
+        )}
+      </Stage>
+      <div className="true-canvas-compare" style={{ width: `${Math.min(100, Math.max(0, comparePos))}%` }}
+           data-testid="true-canvas-compare" aria-hidden="true" />
+    </div>
+  );
+}
+
+function LayerNode({ layer, src, nodes, onSelect, onChange }: {
+  layer: TrueLayer; src?: string;
+  nodes: React.MutableRefObject<Record<string, Konva.Group | null>>;
+  onSelect: () => void; onChange: (p: Partial<TrueLayer>) => void;
+}) {
+  const image = useImage(layer.type === "image" ? src || null : null);
+  if (!layer.visible) return null;
+  return (
+    <Layer>
+      <Group
+        ref={(n) => { nodes.current[layer.id] = n; }}
+        x={layer.x} y={layer.y} rotation={layer.rotation} opacity={layer.opacity}
+        draggable={!layer.locked}
+        onClick={onSelect} onTap={onSelect}
+        onDragEnd={(e) => onChange({ x: e.target.x(), y: e.target.y() })}
+        locked={layer.locked}
+      >
+        {layer.type === "text" ? (
+          <Text text={layer.content || layer.name} width={layer.width} fontSize={Math.max(12, layer.height * 0.6)}
+                fill="#1d2129" />
+        ) : image ? (
+          <KonvaImage image={image} width={layer.width} height={layer.height} />
+        ) : (
+          <Rect width={layer.width} height={layer.height} fill="#d9d9d9" stroke="#8c8c8c" strokeDasharray={[4, 4]} />
+        )}
+      </Group>
+    </Layer>
+  );
+}

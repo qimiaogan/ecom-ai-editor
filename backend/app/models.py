@@ -131,6 +131,7 @@ class LayerDocument(Base):
     revision = Column(Integer, nullable=False, default=0)
     history_seq = Column(Integer, nullable=False, default=0)
     layers_json = Column(Text, nullable=False)
+    pages_json = Column(Text, nullable=True)  # 新真图层格式；旧数据读取时迁移
 
 
 class LayerSnapshot(Base):
@@ -143,6 +144,18 @@ class LayerSnapshot(Base):
     seq = Column(Integer, primary_key=True)
     result_id = Column(String(64), nullable=True)
     layers_json = Column(Text, nullable=False)
+
+
+class Template(Base):
+    """页面模板：pages_json 预置多个独立图层（image/text/shape）。"""
+
+    __tablename__ = "template"
+
+    id = Column(String(64), primary_key=True)
+    owner = Column(String(64), nullable=False, index=True)  # system 或用户
+    name = Column(String(128), nullable=False)
+    pages_json = Column(Text, nullable=False)
+    created_at = Column(Float, nullable=False)
 
 
 class AssetMeta(Base):

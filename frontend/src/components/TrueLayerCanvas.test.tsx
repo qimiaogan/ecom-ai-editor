@@ -1,0 +1,94 @@
+import { render, screen } from "@testing-library/react";
+import { createRef, forwardRef } from "react";
+import { describe, expect, it, vi } from "vitest";
+import TrueLayerCanvas from "./TrueLayerCanvas";
+import type { TrueLayer } from "../api/client";
+
+// 保留 ref 与事件回调的 Konva 替身，确保 attach/transform/drag/select 真被触发。
+vi.mock("react-konva", () => {
+  const Group = forwardRef(({ children, onClick, onDragEnd, ...props }: Record<string, unknown>, ref) => {
+    const node = {
+      x: () => Number(props.x) || 0, y: () => Number(props.y) || 0,
+      rotation: () => Number(props.rotation) || 0, scaleX: () => 1, scaleY: () => 1,
+      getAttr: () => undefined,
+      scaleXFn: vi.fn(),
+    };
+    if (typeof ref === "function") (ref as (n: unknown) => void)(node);
+    else if (ref && typeof ref === "object") (ref as { current: unknown }).current = node;
+    return <div data-konva="Group" data-x={props.x} data-y={props.y}
+                data-draggable={String(props.draggable)}
+                onClick={() => (onClick as () => void)?.()}
+                onDragEnd={() => (onDragEnd as (e: unknown) => void)?.({ target: node })}>{children as React.ReactNode}</div>;
+  });
+  Group.displayName = "Group";
+  const Transformer = forwardRef(({ onTransformEnd, ...props }: Record<string, unknown>, ref) => {
+    const attached: unknown[] = [];
+    const node = { nodes: () => attached, getLayer: () => ({ batchDraw: vi.fn() }), setNodes: (n: unknown[]) => attached.push(...n) };
+    if (typeof ref === "function") (ref as (n: unknown) => void)(node);
+    else if (ref && typeof ref === "object") (ref as { current: unknown }).current = node;
+    return <button data-konva="Transformer" onClick={() => (onTransformEnd as () => void)?.()}>变换</button>;
+  });
+  Transformer.displayName = "Transformer";
+  const mk = (tag: string) => ({ children, ...props }: Record<string, unknown>) => (
+    <div data-konva={tag} data-testid={props["data-testid"] as string}>{children as React.ReactNode}</div>
+  );
+  return { Stage: mk("Stage"), Layer: mk("Layer"),
+    Image: mk("Image"), Text: mk("Text"), Rect: mk("Rect"), Circle: mk("Circle"), Group, Transformer };
+});
+
+const layer = (id: string, z: number): TrueLayer => ({
+  id, type: "image", name: id, src: null, content: null,
+  x: z * 10, y: 0, width: 100, height: 80, rotation: 0,
+  opacity: 1, visible: true, locked: false, z, blend: "normal",
+});
+
+describe("TrueLayerCanvas（@t4 真实交互）", () => {
+  it("@t4 按 z 顺序渲染 N 个独立节点", () => {
+    const { container } = render(
+      <TrueLayerCanvas layers={[layer("b", 2), layer("a", 1)]} width={200} height={200}
+                       selectedId={null} onSelect={vi.fn()} onChange={vi.fn()} zoom={1} />,
+    );
+    const groups = container.querySelectorAll('[data-konva="Group"]');
+    expect(groups.length).toBe(2);
+    expect(groups[0].getAttribute("data-x")).toBe("10");
+    expect(groups[1].getAttribute("data-x")).toBe("20");
+  });
+
+  it("@t4 点击图层触发 onSelect，拖动触发 onChange", () => {
+    const onSelect = vi.fn();
+    const onChange = vi.fn();
+    const { container } = render(
+      <TrueLayerCanvas layers={[layer("a", 1)]} width={200} height={200}
+                       selectedId="a" onSelect={onSelect} onChange={onChange} zoom={1} />,
+    );
+    const g = container.querySelector('[data-konva="Group"]') as HTMLElement;
+    g.click();
+    expect(onSelect).toHaveBeenCalledWith("a");
+    g.dispatchEvent(new MouseEvent("dragend", { bubbles: true }));
+    expect(onChange).toHaveBeenCalledWith("a", expect.objectContaining({ x: expect.any(Number) }));
+  });
+
+  it("@t4 Transformer 变换按钮触发 onChange 写回", () => {
+    const onChange = vi.fn();
+    render(
+      <TrueLayerCanvas layers={[layer("a", 1)]} width={200} height={200}
+                       selectedId="a" onSelect={vi.fn()} onChange={onChange} zoom={1} />,
+    );
+    screen.getByText("变换").click();
+    expect(onChange).toHaveBeenCalledWith("a", expect.objectContaining({
+      width: expect.any(Number), height: expect.any(Number), rotation: expect.any(Number),
+    }));
+  });
+
+  it("@t4 隐藏层不渲染、锁定层不可拖动，点位与对比遮罩存在", () => {
+    const { container } = render(
+      <TrueLayerCanvas layers={[{ ...layer("hidden", 3), visible: false }, { ...layer("locked", 1), locked: true }]}
+                       width={200} height={200} selectedId={null} onSelect={vi.fn()} onChange={vi.fn()} zoom={1}
+                       pointMode points={[[5, 6, 1]]} onPointAdd={vi.fn()} comparePos={60} />,
+    );
+    expect(container.querySelectorAll('[data-konva="Group"]').length).toBe(1);
+    expect(container.querySelector('[data-konva="Group"]')?.getAttribute("data-draggable")).toBe("false");
+    expect(container.querySelector('[data-konva="Circle"]')).not.toBeNull();
+    expect(screen.getByTestId("true-canvas-compare").style.width).toBe("60%");
+  });
+});

@@ -1,0 +1,269 @@
+"""真图层架构契约测试 @t1..@t3。"""
+from __future__ import annotations
+
+import io
+import json
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app.core import db, store, true_layers
+from app.main import create_app
+
+
+@pytest.fixture()
+def client():
+    app = create_app()
+    db.init_db()
+    return TestClient(app)
+
+
+def _hdr(user="alice"):
+    from app.core.security import create_access_token
+    return {"Authorization": f"Bearer {create_access_token(user)}"}
+
+
+def _upload_image(client: TestClient, user="alice") -> str:
+    buf = io.BytesIO()
+    Image.new("RGB", (60, 60), "white").save(buf, format="PNG")
+    r = client.post("/api/images/upload", files={"file": ("p.png", buf.getvalue(), "image/png")}, headers=_hdr(user))
+    assert r.status_code == 200, r.text
+    return r.json()["image_id"]
+
+
+# ---- @t1 真图层模型 ----
+def test_t1_document_has_pages_and_rich_layers(client: TestClient) -> None:
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    assert len(doc["pages"]) == 1
+    page = doc["pages"][0]
+    assert page["width"] == 1080 and page["background"] == "#ffffff"
+    base = page["layers"][0]
+    for key in ("type", "src", "x", "y", "width", "height", "rotation", "opacity",
+                "visible", "locked", "z", "blend"):
+        assert key in base, key
+
+
+def test_t1_add_layer_is_independent_element(client: TestClient) -> None:
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    r = client.post("/api/layers/add", json={
+        "image_id": iid, "page_id": doc["pages"][0]["id"],
+        "layer": {"type": "image", "name": "素材1", "src": "res:abc", "x": 10, "y": 20,
+                  "width": 100, "height": 80, "rotation": 15, "z": 5},
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    layers = r.json()["pages"][0]["layers"]
+    assert len(layers) == 2
+    added = layers[-1]
+    assert added["name"] == "素材1" and added["x"] == 10 and added["rotation"] == 15
+    assert added["id"] != "base"
+
+
+def test_t1_revision_conflict(client: TestClient) -> None:
+    iid = _upload_image(client)
+    r = client.post("/api/layers/add", json={
+        "image_id": iid, "layer": {"type": "text", "content": "hi"}, "revision": 999,
+    }, headers=_hdr())
+    assert r.status_code == 409
+
+
+def test_t1_owner_isolated(client: TestClient) -> None:
+    iid = _upload_image(client, "alice")
+    assert client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr("bob")).status_code == 404
+
+
+def test_t1_legacy_migration(client: TestClient) -> None:
+    """旧四字段 layers_json 自动迁移为页面层组。"""
+    iid = _upload_image(client)
+    client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr())
+    from app.models import LayerDocument
+    with db.session_scope() as s:
+        row = s.query(LayerDocument).filter_by(user="alice", image_id=iid).first()
+        row.layers_json = json.dumps([
+            {"id": "base", "visible": True, "locked": False, "opacity": 1.0},
+            {"id": "result-old", "visible": True, "locked": False, "opacity": 0.5},
+        ])
+        row.pages_json = None
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    assert len(doc["pages"][0]["layers"]) == 2
+    assert doc["pages"][0]["layers"][1]["src"] == "result-old"
+    assert doc["pages"][0]["layers"][1]["opacity"] == 0.5
+
+
+# ---- @t2 模板层组 ----
+def test_t2_system_templates_have_three_layers(client: TestClient) -> None:
+    items = client.get("/api/templates", headers=_hdr()).json()["items"]
+    sys_tpls = [t for t in items if t["owner"] == "__system__"]
+    assert len(sys_tpls) >= 2
+    for t in sys_tpls:
+        layers = t["pages"][0]["layers"]
+        assert len(layers) >= 3
+        assert {l["type"] for l in layers} >= {"image", "text"}
+
+def test_t2_template_apply_deep_copies_layers(client: TestClient) -> None:
+    pages = [true_layers.default_page()]
+    pages[0]["layers"] = [
+        true_layers.new_layer(type="image", name="商品", src="res:x", x=10, z=0),
+        true_layers.new_layer(type="text", name="标题", content="新品", x=20, z=1),
+    ]
+    created = client.post("/api/templates", json={"name": "促销模板", "pages": pages}, headers=_hdr()).json()
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    applied = client.post(f"/api/templates/{created['id']}/apply", json={
+        "image_id": iid, "page_id": doc["pages"][0]["id"],
+    }, headers=_hdr())
+    assert applied.status_code == 200, applied.text
+    layers = applied.json()["pages"][0]["layers"]
+    assert len(layers) == 2
+    assert {l["type"] for l in layers} == {"image", "text"}
+    assert all(l["id"] != p["id"] for l in layers for p in pages[0]["layers"])
+
+
+def test_t2_template_owner_isolated(client: TestClient) -> None:
+    tpl = client.post("/api/templates", json={"name": "私密", "pages": [true_layers.default_page()]},
+                      headers=_hdr("alice")).json()
+    iid = _upload_image(client, "bob")
+    assert client.post(f"/api/templates/{tpl['id']}/apply", json={"image_id": iid},
+                       headers=_hdr("bob")).status_code == 404
+
+
+def test_t2_malicious_page_rejected(client: TestClient) -> None:
+    iid = _upload_image(client)
+    r = client.put("/api/layers/document", json={
+        "image_id": iid,
+        "pages": [{"width": 10**9, "height": 10**9, "layers": []}],
+    }, headers=_hdr())
+    assert r.status_code == 422
+
+
+
+# ---- @t3 合成导出 ----
+def test_t3_composite_merges_visible_layers(client: TestClient) -> None:
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    client.post("/api/layers/add", json={
+        "image_id": iid, "page_id": doc["pages"][0]["id"],
+        "layer": {"type": "text", "name": "文字", "content": "SALE", "x": 5, "y": 5, "z": 9},
+    }, headers=_hdr())
+    r = client.post("/api/layers/composite", json={"image_id": iid}, headers=_hdr())
+    assert r.status_code == 200, r.text
+    rid = r.json()["result_id"]
+    assert store.get_bytes(f"res:{rid}")
+
+
+def test_t3_composite_format_and_blend(client: TestClient) -> None:
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    r = client.post("/api/layers/add", json={
+        "image_id": iid, "page_id": doc["pages"][0]["id"],
+        "layer": {"type": "text", "name": "混合文字", "content": "X", "x": 5, "y": 5,
+                  "width": 100, "height": 40, "rotation": 30, "blend": "multiply", "z": 9},
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    out = client.post("/api/layers/composite", json={"image_id": iid, "format": "JPEG"}, headers=_hdr())
+    assert out.status_code == 200, out.text
+    assert out.json()["result_id"]
+    assert client.post("/api/layers/composite", json={"image_id": iid, "format": "GIF"}, headers=_hdr()).status_code == 422
+    # 像素断言：multiply + rotation 文字层不得把整幅染黑（错误实现会把透明区变黑块）。
+    png = client.post("/api/layers/composite", json={"image_id": iid}, headers=_hdr()).json()
+    pim = Image.open(io.BytesIO(store.get_bytes(f"res:{png['result_id']}"))).convert("RGB")
+    rgb = pim.tobytes()
+    black = sum(1 for i in range(0, len(rgb), 3) if rgb[i:i + 3] == b"\x00\x00\x00")
+    assert black < 500, f"multiply 透明区被污染成黑块：{black} 像素"
+    assert pim.getpixel((1000, 1000)) == (255, 255, 255), "multiply 旋转层污染背景"
+
+
+def test_t3_composite_pixel_semantics(client: TestClient) -> None:
+    """opacity=0.5 必须把实心黑块混成灰（不得残留纯黑），透明区保持白底。"""
+    iid = _upload_image(client)
+    page = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()["pages"][0]
+    # 实心黑块（alpha=255 核心）才能让 pure_black==0 区分 opacity 0.5 与 1.0；
+    # 抗锯齿字形 "X" 没有实心核心，两态都无纯黑，是恒真断言（第三轮 blocker 根因）。
+    buf = io.BytesIO()
+    Image.new("RGBA", (60, 60), (0, 0, 0, 255)).save(buf, format="PNG")
+    src = f"bg-asset:{uuid.uuid4().hex}"
+    store.put_bytes(src, buf.getvalue(), owner="alice")
+    r = client.post("/api/layers/add", json={
+        "image_id": iid, "page_id": page["id"],
+        "layer": {"type": "image", "name": "半透明块", "src": src,
+                  "x": 100, "y": 100, "width": 60, "height": 60,
+                  "opacity": 0.5, "blend": "normal", "z": 9},
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    out = client.post("/api/layers/composite", json={"image_id": iid}, headers=_hdr()).json()
+    im = Image.open(io.BytesIO(store.get_bytes(f"res:{out['result_id']}"))).convert("RGB")
+    rgb = im.tobytes()
+    total = len(rgb) // 3
+    pure_black = sum(1 for i in range(0, len(rgb), 3) if rgb[i:i + 3] == b"\x00\x00\x00")
+    gray = sum(1 for i in range(0, len(rgb), 3)
+               if 0 < rgb[i] < 255 and rgb[i] == rgb[i + 1] == rgb[i + 2])
+    white = sum(1 for i in range(0, len(rgb), 3) if rgb[i:i + 3] == b"\xff\xff\xff")
+    # opacity 退回 1.0 时实心黑块会留下约 3600 个纯黑像素，必须被 pure_black==0 抓到。
+    assert pure_black == 0, f"opacity 未生效：出现 {pure_black} 个纯黑像素（半透明黑块应为灰）"
+    assert gray >= 3000, f"opacity 未生效：灰像素仅 {gray}（60x60 黑块按 50% 混白底应约 3600 灰）"
+    assert white >= total * 0.9, f"透明区域被污染：纯白仅 {white}/{total}"
+
+
+@pytest.mark.parametrize("blend,expected_solid", [
+    ("normal", (128, 128, 128)),
+    ("multiply", (128, 128, 128)),
+    ("screen", (255, 255, 255)),
+    ("overlay", (255, 255, 255)),
+])
+def test_t3_composite_blend_pixel_semantics(client: TestClient, blend: str,
+                                             expected_solid: tuple[int, int, int]) -> None:
+    """blend 必须真改变像素：白底上 screen/overlay 把灰变白；透明半边不得被污染成黑块。"""
+    iid = _upload_image(client)
+    page = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()["pages"][0]
+    # 左半灰(128)不透明、右半全透明的 RGBA 图，避开上传/取整边界采样。
+    buf = io.BytesIO()
+    tile = Image.new("RGBA", (60, 60), (0, 0, 0, 0))
+    for tx in range(30):
+        for ty in range(60):
+            tile.putpixel((tx, ty), (128, 128, 128, 255))
+    tile.save(buf, format="PNG")
+    src = f"bg-asset:{uuid.uuid4().hex}"
+    store.put_bytes(src, buf.getvalue(), owner="alice")
+    r = client.post("/api/layers/add", json={
+        "image_id": iid, "page_id": page["id"],
+        "layer": {"type": "image", "name": "混合图", "src": src,
+                  "x": 100, "y": 100, "width": 60, "height": 60, "blend": blend, "z": 9},
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    out = client.post("/api/layers/composite", json={"image_id": iid}, headers=_hdr()).json()
+    result = Image.open(io.BytesIO(store.get_bytes(f"res:{out['result_id']}"))).convert("RGB")
+    # 不透明半边：normal/multiply 保持灰；screen/overlay 在白底上变白。blend 未执行则 screen/overlay 仍是灰 → 失败。
+    assert result.getpixel((115, 130)) == expected_solid, f"blend={blend} 未生效"
+    # 透明半边：错误实现（不带 mask 直接 multiply RGBA(0,0,0)）会污染成黑块。
+    assert result.getpixel((145, 130)) == (255, 255, 255), f"blend={blend} 透明区被污染"
+    # 远离图层：任何 blend 下都保持白底。
+    assert result.getpixel((1000, 1000)) == (255, 255, 255), f"blend={blend} 背景被污染"
+
+
+def test_t3_composite_rejects_foreign_layer_src(client: TestClient) -> None:
+    """安全：合成不得读取他人 result 作为图层内容。"""
+    from app.core import store
+    buf = io.BytesIO()
+    Image.new("RGB", (20, 20), "red").save(buf, format="PNG")
+    secret_id = uuid.uuid4().hex
+    store.put_bytes(f"res:{secret_id}", buf.getvalue(), owner="bob")
+    iid = _upload_image(client, "alice")
+    # 裸 id 双候选攻击：受害者占 res:，攻击者占 bg-asset:，不得因任一候选放行而读到受害者图。
+    client.post("/api/layers/add", json={
+        "image_id": iid, "layer": {"type": "image", "name": "窃取", "src": secret_id},
+    }, headers=_hdr("alice"))
+    assert client.post("/api/layers/composite", json={"image_id": iid}, headers=_hdr("alice")).status_code == 404
+    # 前缀明确指向他人对象同样 404。
+    r = client.put("/api/layers/document", json={
+        "image_id": iid, "pages": [{
+            "width": 200, "height": 200,
+            "layers": [{"type": "image", "name": "窃取", "src": f"res:{secret_id}"}],
+        }],
+    }, headers=_hdr("alice"))
+    assert r.status_code == 200
+    assert client.post("/api/layers/composite", json={"image_id": iid}, headers=_hdr("alice")).status_code == 404
+
+

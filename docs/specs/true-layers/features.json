@@ -1,0 +1,13 @@
+{
+  "feature": "true-layers",
+  "status": "building",
+  "scenarios": [
+    { "id": "@t1", "desc": "Layer 完整字段与 Page 多页模型，旧四字段数据迁移" },
+    { "id": "@t2", "desc": "模板层组 CRUD 与 apply 深拷贝生成独立层" },
+    { "id": "@t3", "desc": "多图层合成导出，按 z/visible/opacity/blend/rotation 合成" },
+    { "id": "@t4", "desc": "Konva 画布 N 个独立元素，选中/拖动/缩放/旋转/层级" },
+    { "id": "@t5", "desc": "素材=单图层，模板=预置层组，右侧面板真实反映" },
+    { "id": "@t6", "desc": "左 AI 助手栏、右图层+页面、历史折叠、中文化" },
+    { "id": "@t7", "desc": "全量测试、真机亲自点击、评审、文档提交" }
+  ]
+}

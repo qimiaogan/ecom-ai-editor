@@ -59,6 +59,19 @@ def init_db() -> None:
     # 项目/任务/持久化状态等业务表统一在此 create_all
     import app.models  # noqa: F401 触发表注册
     Base.metadata.create_all(_get_engine())
+    _ensure_column("layer_document", "pages_json", "TEXT")
+
+
+def _ensure_column(table: str, column: str, ddl: str) -> None:
+    """幂等补列（SQLite/PostgreSQL 通用），仅用于已存在表的新增可空列。"""
+    from sqlalchemy import inspect, text
+
+    eng = _get_engine()
+    names = {c["name"] for c in inspect(eng).get_columns(table)}
+    if column in names:
+        return
+    with eng.begin() as conn:
+        conn.execute(text(f'ALTER TABLE {table} ADD COLUMN {column} {ddl}'))
 
 
 # ---- Redis / MinIO：lazy，连接失败仅在使用时报错 ----

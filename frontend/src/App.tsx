@@ -6,6 +6,7 @@ import AuthPage from "./pages/AuthPage";
 import CreatePage from "./pages/CreatePage";
 import AdminPage from "./pages/AdminPage";
 import LibraryPage from "./pages/LibraryPage";
+import TrueLayersPage from "./pages/TrueLayersPage";
 import { fetchMe } from "./api/client";
 import "./app.css";
 
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/home" element={<HomePage />} />
         <Route path="/editor" element={<EditorPage />} />
+        <Route path="/design" element={<TrueLayersPage />} />
         <Route path="/landing" element={<Navigate to="/" replace />} />
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/create" element={<CreatePage />} />

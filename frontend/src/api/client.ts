@@ -6,6 +6,44 @@ let _token = localStorage.getItem("token") || "";
 let _providerName = sessionStorage.getItem("rb_provider_name") || "";
 let _apiKey = sessionStorage.getItem("rb_provider_key") || "";
 
+// ---- 真图层模型 ----
+export interface TrueLayer {
+  id: string; type: "image" | "text" | "shape"; name: string;
+  src: string | null; content: string | null;
+  x: number; y: number; width: number; height: number; rotation: number;
+  opacity: number; visible: boolean; locked: boolean; z: number; blend: string;
+}
+export interface TruePage {
+  id: string; name: string; width: number; height: number; background: string;
+  layers: TrueLayer[];
+}
+export interface TrueDocument {
+  image_id: string; revision: number; history_seq: number; pages: TruePage[];
+}
+
+export function fetchLayerDocument(imageId: string): Promise<TrueDocument> {
+  return req(`/layers/document?image_id=${encodeURIComponent(imageId)}`);
+}
+const JSON_HEADER = { "Content-Type": "application/json" };
+
+export function addLayer(imageId: string, pageId: string | null, layer: Partial<TrueLayer>, revision?: number): Promise<TrueDocument> {
+  return req("/layers/add", { method: "POST", headers: JSON_HEADER, body: JSON.stringify({ image_id: imageId, page_id: pageId, layer, revision }) });
+}
+export function updateLayerDocument(imageId: string, pages: TruePage[], revision?: number): Promise<TrueDocument> {
+  return req("/layers/document", { method: "PUT", headers: JSON_HEADER, body: JSON.stringify({ image_id: imageId, pages, revision }) });
+}
+export function listTemplates(): Promise<{ items: { id: string; name: string; owner: string; pages: TruePage[] }[] }> {
+  return req("/templates");
+}
+export function applyTemplate(templateId: string, imageId: string, pageId: string | null, revision?: number): Promise<TrueDocument> {
+  return req(`/templates/${encodeURIComponent(templateId)}/apply`, {
+    method: "POST", headers: JSON_HEADER, body: JSON.stringify({ image_id: imageId, page_id: pageId, revision }),
+  });
+}
+export function compositePage(imageId: string, pageId: string | null): Promise<{ result_id: string; url: string }> {
+  return req("/layers/composite", { method: "POST", headers: JSON_HEADER, body: JSON.stringify({ image_id: imageId, page_id: pageId }) });
+}
+
 export function setToken(t: string) {
   _token = t;
   localStorage.setItem("token", t);

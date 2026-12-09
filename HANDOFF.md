@@ -1,5 +1,15 @@
 # HANDOFF
 
+更新时间：2026-12-09（续：真图层架构重做 + 笔画抠图启动）
+
+## 2026-12-09 真图层架构重做（任务 77–82，模式 A，未 push）
+- 用户真机验证后指出旧「图层」= 每次操作结果图堆叠（点 5 次按钮累积 25 层），不是真图层；模板跑三个工具≠图层。用户选「全量重做」+「历史收进页面面板」。
+- 后端：`LayerDocument` 加 `pages_json` + `Template` 表；`core/true_layers.py` 承载页面/图层富模型、旧四字段迁移、系统模板（2 个各 3 层含 image+text）、深拷贝 apply；`routes_true_layers.py` 提供 `GET/PUT /api/layers/document`、`POST /api/layers/add`、`GET/POST /api/templates`、`POST /api/templates/{id}/apply`、`POST /api/layers/composite`；`_paste_blended` 用 alpha_composite + `Image.composite(effect, region, tile.alpha)` 保证 opacity/blend/透明区正确；composite/apply 走 `consume_quota`；A01 逐候选 key 鉴权（裸 id 双候选攻击封死）。
+- 前端：`/design` 页 `TrueLayersPage` + `TrueLayerCanvas`（Stage 下 N 个独立 Group + Transformer 写回 x/y/w/h/rotation）+ 左侧四入口（AI/模板/素材/文字）+ 右侧页面列表/图层列表/历史折叠中文；对比滑杆 `tl-compare`、点选 `tl-point-mode` 已接线。
+- judge 五轮：首轮 10 blocker → 二轮 6 → 三轮 1 → 四轮 1（opacity 恒真断言）→ 第五轮 **APPROVED 0 blocker**；修复包括实心黑块图层让 `pure_black==0` 真 bite（mutation 验证 opacity=1.0 时 FAIL）。security 复检 APPROVED 附条件（M6 `owner_strict=False` 为既有约定）。裁决 `docs/specs/true-layers/progress/true-layers.judge.md`。
+- 验证：后端 pytest **284 passed/1 skipped**（真图层 17 条）；前端 vitest **20 files/149 passed**、lint/build 绿；真机上传 `E:\selfMedia\图片\33760392_142951974104_2.jpg` 亲自点击：文字 1→2、促销主图模板生成 3 独立层、素材加入 4 层、合成导出返回 result_id，console 0 error（1 Konva 6-layer 性能 warning）；截图 `docs/evidence/true-layers-design-browser.png`。
+- 未闭环（本轮处理）：换图会重置图层（`upload()` 直接 `fetchLayerDocument(newId)`）；上传一张图无「智能抠图」拆层入口。已登记任务 83–86。
+
 更新时间：2026-12-09（续：编辑器修复与布局重构）
 
 ## 2026-12-09 编辑器修复与布局重构（任务 72–76，模式 A，未 push）

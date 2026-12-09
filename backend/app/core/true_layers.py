@@ -1,0 +1,246 @@
+"""真图层模型：页面 + N 个独立图层元素 + 模板层组 + 合成导出。
+
+与旧 store.layers_json（每次操作结果堆叠）隔离；新数据写 LayerDocument.pages_json。
+"""
+from __future__ import annotations
+
+import copy
+import json
+import time
+import uuid
+from . import db, store
+
+LAYER_TYPES = {"image", "text", "shape"}
+BLENDS = {"normal", "multiply", "screen", "overlay"}
+SYSTEM_OWNER = "__system__"
+
+
+def _models():
+    from app import models
+    return models
+
+
+def new_layer(**kw) -> dict:
+    """构造一个完整图层元素，缺失字段给安全默认。"""
+    typ = kw.get("type", "image")
+    if typ not in LAYER_TYPES:
+        raise ValueError("图层类型非法")
+    blend = kw.get("blend", "normal")
+    if blend not in BLENDS:
+        raise ValueError("混合模式非法")
+    return {
+        "id": str(kw.get("id") or uuid.uuid4().hex),
+        "type": typ,
+        "name": str(kw.get("name") or typ),
+        "src": kw.get("src"),
+        "content": kw.get("content"),
+        "x": float(kw.get("x", 0)),
+        "y": float(kw.get("y", 0)),
+        "width": float(kw.get("width", 200)),
+        "height": float(kw.get("height", 200)),
+        "rotation": float(kw.get("rotation", 0)),
+        "opacity": min(1.0, max(0.0, float(kw.get("opacity", 1.0)))),
+        "visible": bool(kw.get("visible", True)),
+        "locked": bool(kw.get("locked", False)),
+        "z": int(kw.get("z", 0)),
+        "blend": blend,
+    }
+
+
+def default_page(width: int = 1080, height: int = 1080) -> dict:
+    return {
+        "id": uuid.uuid4().hex,
+        "name": "页面 1",
+        "width": int(width),
+        "height": int(height),
+        "background": "#ffffff",
+        "layers": [new_layer(id="base", type="image", name="背景", z=0)],
+    }
+
+
+def _migrate_legacy(rows_layers: str | None) -> list[dict]:
+    """旧四字段 layers_json → 新页面层组；空/坏数据给默认页。"""
+    page = default_page()
+    if not rows_layers:
+        return [page]
+    try:
+        old = json.loads(rows_layers)
+    except (ValueError, TypeError):
+        return [page]
+    if not isinstance(old, list):
+        return [page]
+    # 旧格式首项 id=base，其余为 result_id；转成 image 图层
+    layers: list[dict] = []
+    for i, item in enumerate(old):
+        if not isinstance(item, dict) or not item.get("id"):
+            continue
+        lid = str(item["id"])
+        layers.append(new_layer(
+            id=lid, type="image", name="背景" if lid == "base" else lid,
+            src=None if lid == "base" else lid, z=i,
+            visible=bool(item.get("visible", True)),
+            locked=bool(item.get("locked", False)),
+            opacity=float(item.get("opacity", 1.0)),
+        ))
+    if layers:
+        page["layers"] = layers
+    return [page]
+
+
+def _doc_row(user: str, image_id: str):
+    m = _models()
+    with db.session_scope() as s:
+        return s.query(m.LayerDocument).filter(
+            m.LayerDocument.user == user, m.LayerDocument.image_id == image_id,
+        ).first()
+
+
+def get_document(user: str, image_id: str) -> dict:
+    """读真图层文档；旧数据自动迁移并落库。"""
+    m = _models()
+    with db.session_scope() as s:
+        row = s.query(m.LayerDocument).filter(
+            m.LayerDocument.user == user, m.LayerDocument.image_id == image_id,
+        ).first()
+        if row is None:
+            pages = [default_page()]
+            s.add(m.LayerDocument(
+                user=user, image_id=image_id, revision=0, history_seq=0,
+                layers_json=json.dumps([], ensure_ascii=False),
+                pages_json=json.dumps(pages, ensure_ascii=False),
+            ))
+            s.flush()
+            return {"image_id": image_id, "revision": 0, "history_seq": 0, "pages": pages}
+        raw = getattr(row, "pages_json", None)
+        if raw:
+            try:
+                pages = json.loads(raw)
+                if isinstance(pages, list) and pages:
+                    return {"image_id": image_id, "revision": row.revision,
+                            "history_seq": row.history_seq, "pages": pages}
+            except (ValueError, TypeError):
+                pass
+        pages = _migrate_legacy(row.layers_json)
+        row.pages_json = json.dumps(pages, ensure_ascii=False)
+        s.flush()
+        return {"image_id": image_id, "revision": row.revision,
+                "history_seq": row.history_seq, "pages": pages}
+
+
+def update_document(user: str, image_id: str, pages: list[dict],
+                    expected_revision: int | None = None) -> dict:
+    """写真图层文档；revision 乐观锁。"""
+    if not isinstance(pages, list) or not pages:
+        raise ValueError("至少一个页面")
+    m = _models()
+    with db.session_scope() as s:
+        row = s.query(m.LayerDocument).filter(
+            m.LayerDocument.user == user, m.LayerDocument.image_id == image_id,
+        ).with_for_update().first()
+        if row is None:
+            raise ValueError("图层文档不存在")
+        if expected_revision is not None and expected_revision != row.revision:
+            raise ValueError(f"revision 冲突：expected={expected_revision}, current={row.revision}")
+        row.pages_json = json.dumps(pages, ensure_ascii=False)
+        row.revision += 1
+        row.history_seq += 1
+        s.flush()
+        return {"image_id": image_id, "revision": row.revision,
+                "history_seq": row.history_seq, "pages": pages}
+
+
+def add_layer(user: str, image_id: str, page_id: str | None, layer_kw: dict,
+              expected_revision: int | None = None) -> dict:
+    """向页面新增一个独立图层元素。"""
+    doc = get_document(user, image_id)
+    pages = doc["pages"]
+    page = next((p for p in pages if p["id"] == page_id), None) or pages[0]
+    layer = new_layer(**layer_kw)
+    layer["z"] = max([lx.get("z", 0) for lx in page["layers"]] + [0]) + 1
+    page["layers"].append(layer)
+    return update_document(user, image_id, pages, expected_revision if expected_revision is not None else doc["revision"])
+
+
+def _system_templates() -> list[dict]:
+    """内置模板：每个都是预置的多图层页面（图片 + 文字）。"""
+    def tpl(name: str, layers: list[dict]) -> dict:
+        page = default_page()
+        page["name"] = name
+        page["layers"] = [new_layer(**x) for x in layers]
+        return {"id": "system-" + uuid.uuid5(uuid.NAMESPACE_DNS, name).hex,
+                "name": name, "owner": SYSTEM_OWNER, "pages": [page]}
+    return [
+        tpl("促销主图", [
+            {"id": "base", "type": "image", "name": "背景", "src": None, "z": 0},
+            {"type": "text", "name": "主标题", "content": "限时特惠", "x": 60, "y": 80, "width": 500, "height": 70, "z": 1},
+            {"type": "text", "name": "副标题", "content": "全场满 199 减 50", "x": 60, "y": 170, "width": 420, "height": 40, "z": 2},
+        ]),
+        tpl("白底商品图", [
+            {"id": "base", "type": "image", "name": "白底", "src": None, "z": 0},
+            {"type": "image", "name": "商品位", "src": None, "x": 240, "y": 180, "width": 600, "height": 600, "z": 1},
+            {"type": "text", "name": "商品说明", "content": "商品实拍 · 白底展示", "x": 60, "y": 900, "width": 600, "height": 40, "z": 2},
+        ]),
+    ]
+
+
+def list_templates(user: str) -> list[dict]:
+    m = _models()
+    with db.session_scope() as s:
+        # 兼容旧数据：只迁移内置模板 ID 对应的旧 owner，避免误改真实用户模板。
+        builtins = _system_templates()
+        for t in builtins:
+            row = s.query(m.Template).filter(m.Template.id == t["id"]).first()
+            if row is None:
+                continue
+            # 早期内置模板的层组可能落后于代码定义（如白底商品图缺文字层），一并刷新。
+            row.owner = SYSTEM_OWNER
+            row.pages_json = json.dumps(t["pages"], ensure_ascii=False)
+        sys_count = s.query(m.Template).filter(m.Template.owner == SYSTEM_OWNER).count()
+        if sys_count == 0:
+            for t in _system_templates():
+                s.add(m.Template(id=t["id"], owner=SYSTEM_OWNER, name=t["name"],
+                                 pages_json=json.dumps(t["pages"], ensure_ascii=False), created_at=0))
+            s.flush()
+        rows = s.query(m.Template).filter(
+            (m.Template.owner == SYSTEM_OWNER) | (m.Template.owner == user),
+        ).order_by(m.Template.created_at.desc()).all()
+        return [{"id": r.id, "name": r.name, "owner": r.owner,
+                 "pages": json.loads(r.pages_json)} for r in rows]
+
+
+def create_template(user: str, name: str, pages: list[dict]) -> dict:
+    tid = uuid.uuid4().hex
+    m = _models()
+    with db.session_scope() as s:
+        s.add(m.Template(id=tid, owner=user, name=name,
+                         pages_json=json.dumps(pages, ensure_ascii=False), created_at=time.time()))
+    return {"id": tid, "name": name, "owner": user, "pages": pages}
+
+
+def apply_template(user: str, template_id: str, image_id: str,
+                   page_id: str | None = None, expected_revision: int | None = None) -> dict:
+    """套用模板：深拷贝层组生成全新 id，写入目标页（不覆盖其他页）。"""
+    m = _models()
+    with db.session_scope() as s:
+        tpl = s.query(m.Template).filter(m.Template.id == template_id).first()
+        if tpl is None or (tpl.owner != SYSTEM_OWNER and tpl.owner != user):
+            raise KeyError("模板不存在或无权使用")
+        tpl_pages = json.loads(tpl.pages_json)
+    if not tpl_pages:
+        raise ValueError("模板无页面")
+    doc = get_document(user, image_id)
+    pages = doc["pages"]
+    source = tpl_pages[0]
+    target = next((p for p in pages if p["id"] == page_id), None) or pages[0]
+    cloned = []
+    for i, layer in enumerate(source.get("layers", [])):
+        lw = dict(layer)
+        lw["id"] = uuid.uuid4().hex
+        lw["z"] = i
+        cloned.append(new_layer(**lw))
+    target["layers"] = cloned
+    target["width"] = source.get("width", target.get("width", 1080))
+    target["height"] = source.get("height", target.get("height", 1080))
+    target["background"] = source.get("background", target.get("background", "#ffffff"))
+    return update_document(user, image_id, pages,
+                           expected_revision if expected_revision is not None else doc["revision"])

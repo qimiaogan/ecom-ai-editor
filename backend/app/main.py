@@ -46,8 +46,9 @@ def create_app() -> FastAPI:
     from app.api.routes_agent import router as agent_router
     from app.api.routes_cms import router as cms_router
     from app.api.routes_library import router as library_router
+    from app.api.routes_true_layers import router as true_layers_router
 
-    for r in (auth_router, upload_router, edit_router, tools_router, export_router, assets_router, history_router, billing_router, layers_router, agent_router, cms_router, library_router):
+    for r in (auth_router, upload_router, edit_router, tools_router, export_router, assets_router, history_router, billing_router, layers_router, agent_router, cms_router, library_router, true_layers_router):
         app.include_router(r)
 
     @app.get("/health")

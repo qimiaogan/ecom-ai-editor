@@ -76,7 +76,7 @@ def register_user(username: str, password: str) -> str:
 
     from app.models import User
 
-    reserved = {"demo", *(u.casefold() for u in get_settings().admin_set)}
+    reserved = {"demo", "system", "__system__", *(u.casefold() for u in get_settings().admin_set)}
     if username.casefold() in reserved:
         raise UserExists("用户名已被保留")
     with db.session_scope() as s:
