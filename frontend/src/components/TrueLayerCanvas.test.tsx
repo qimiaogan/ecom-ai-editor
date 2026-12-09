@@ -30,7 +30,10 @@ vi.mock("react-konva", () => {
   });
   Transformer.displayName = "Transformer";
   const mk = (tag: string) => ({ children, ...props }: Record<string, unknown>) => (
-    <div data-konva={tag} data-testid={props["data-testid"] as string}>{children as React.ReactNode}</div>
+    <div data-konva={tag} data-testid={props["data-testid"] as string}
+         onMouseDown={(e) => (props.onMouseDown as ((ev: unknown) => void) | undefined)?.({
+           target: { getStage: () => null }, evt: e,
+         })}>{children as React.ReactNode}</div>
   );
   return { Stage: mk("Stage"), Layer: mk("Layer"),
     Image: mk("Image"), Text: mk("Text"), Rect: mk("Rect"), Circle: mk("Circle"), Group, Transformer };
@@ -78,6 +81,22 @@ describe("TrueLayerCanvas（@t4 真实交互）", () => {
     expect(onChange).toHaveBeenCalledWith("a", expect.objectContaining({
       width: expect.any(Number), height: expect.any(Number), rotation: expect.any(Number),
     }));
+  });
+
+  it("@sc4 笔画模式下点击画布回调 onStroke，并渲染笔画圆点", () => {
+    const onStroke = vi.fn();
+    const onSelect = vi.fn();
+    const { container } = render(
+      <TrueLayerCanvas layers={[layer("a", 1)]} width={200} height={200}
+                       selectedId={null} onSelect={onSelect} onChange={vi.fn()} zoom={1}
+                       mattingMode="fg" strokes={[[10, 20, 8, 1]]} onStroke={onStroke} />,
+    );
+    const stage = container.querySelector('[data-konva="Stage"]') as HTMLElement;
+    stage.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    expect(onStroke).toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+    const circles = container.querySelectorAll('[data-konva="Circle"]');
+    expect(circles.length).toBeGreaterThanOrEqual(1);
   });
 
   it("@t4 隐藏层不渲染、锁定层不可拖动，点位与对比遮罩存在", () => {

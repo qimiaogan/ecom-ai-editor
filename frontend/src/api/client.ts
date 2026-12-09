@@ -43,6 +43,15 @@ export function applyTemplate(templateId: string, imageId: string, pageId: strin
 export function compositePage(imageId: string, pageId: string | null): Promise<{ result_id: string; url: string }> {
   return req("/layers/composite", { method: "POST", headers: JSON_HEADER, body: JSON.stringify({ image_id: imageId, page_id: pageId }) });
 }
+export function matting(
+  imageId: string, pageId: string | null,
+  strokes: [number, number, number, number][], revision?: number,
+): Promise<TrueDocument> {
+  return req("/layers/matting", {
+    method: "POST", headers: JSON_HEADER,
+    body: JSON.stringify({ image_id: imageId, page_id: pageId, strokes, revision }),
+  });
+}
 
 export function setToken(t: string) {
   _token = t;

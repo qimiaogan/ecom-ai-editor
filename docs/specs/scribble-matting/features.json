@@ -1,0 +1,12 @@
+{
+  "feature": "scribble-matting",
+  "status": "done",
+  "scenarios": [
+    { "id": "@sc1", "desc": "笔画种子分割：前景/背景笔画改 GrabCut 种子，输出软边主体 alpha" },
+    { "id": "@sc2", "desc": "POST /api/layers/matting 写回 subject/background 两独立层，原 base 隐藏" },
+    { "id": "@sc3", "desc": "owner 隔离、revision 冲突、配额、输入校验、无笔画兜底" },
+    { "id": "@sc4", "desc": "左栏抠图入口、前景/背景笔刷切换、画布笔画可视化与收集" },
+    { "id": "@sc5", "desc": "换图保留已有图层，仅更新底图 src" },
+    { "id": "@sc6", "desc": "全量测试、真机亲自点击、judge+security 评审、文档提交" }
+  ]
+}

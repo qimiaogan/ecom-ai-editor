@@ -7,12 +7,14 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from PIL import Image, ImageDraw
 
 from app.api.deps import get_current_user
 from app.core import store, true_layers
 from app.core.config import get_settings
+from app.edits import segment
+from app.edits import mask as mask_ops
 
 router = APIRouter(tags=["true-layers"])
 
@@ -72,6 +74,28 @@ class CompositeIn(BaseModel):
     image_id: str
     page_id: str | None = None
     format: str = Field("PNG", pattern="^(PNG|JPEG|WEBP)$")
+
+
+class StrokeIn(BaseModel):
+    x: float = Field(ge=-100000, le=100000)
+    y: float = Field(ge=-100000, le=100000)
+    r: int = Field(1, ge=1, le=256)
+    label: Literal[0, 1]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_tuple(cls, v):
+        if isinstance(v, (list, tuple)) and len(v) == 4:
+            return {"x": v[0], "y": v[1], "r": v[2], "label": v[3]}
+        return v
+
+
+class MattingIn(BaseModel):
+    image_id: str = Field(min_length=1, max_length=64)
+    page_id: str | None = None
+    strokes: list[StrokeIn] = Field(default_factory=list, max_length=200)
+    feather: int = Field(2, ge=0, le=16)
+    revision: int | None = None
 
 
 def _guard(user: str, image_id: str) -> None:
@@ -161,6 +185,78 @@ def _paste_blended(canvas: Image.Image, tile: Image.Image, x: int, y: int,
     canvas.paste(merged, (x, y))
 
 
+@router.post("/api/layers/matting")
+def matting(body: MattingIn, user: str = Depends(get_current_user)):
+    """笔画智能抠图：前景/背景笔画作为 GrabCut 种子，拆出主体层 + 背景层写回当前页。"""
+    _guard(user, body.image_id)
+    doc = true_layers.get_document(user, body.image_id)
+    pages = doc["pages"]
+    page = next((p for p in pages if p["id"] == body.page_id), None) or pages[0]
+    expected = body.revision if body.revision is not None else doc["revision"]
+    # 校验前置：revision 冲突先于配额与任何昂贵计算，失败不留孤儿、不吞配额。
+    if expected != doc["revision"]:
+        raise HTTPException(status.HTTP_409_CONFLICT, "文档已变更，请刷新后重试")
+    # 配额前置：GrabCut/u2net 是重计算，必须先在算力消耗前挡住滥用（A04）。
+    if not store.consume_quota(user, 1):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额不足")
+    try:
+        # 原图来自上传的 image_id（owner 由 _guard 校验），而非 base 层 src（默认 None）。
+        data = store.get_bytes(body.image_id)
+        if data is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "原图不存在")
+        try:
+            src_img = Image.open(io.BytesIO(data)).convert("RGBA")
+        except Exception:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "原图不是有效图片")
+        # 笔画坐标来自画布（页面坐标系），先映射到原图像素，再随 2048 降采样同比缩放。
+        ow, oh = src_img.size
+        pw, ph = int(page.get("width", 1080)), int(page.get("height", 1080))
+        sx, sy = (ow / pw if pw else 1.0), (oh / ph if ph else 1.0)
+        ds = min(1.0, 2048 / max(ow, oh))  # 超大图降采样到 2048 边长，防算力放大
+        k = min(sx, sy) * ds
+        strokes = [(int(s.x * sx * ds), int(s.y * sy * ds),
+                    max(1, int(s.r * k)), s.label) for s in body.strokes]
+        if ds < 1.0:
+            src_img = src_img.resize((max(1, int(ow * ds)), max(1, int(oh * ds))),
+                                     Image.Resampling.LANCZOS)
+        alpha = segment.scribble_mask(src_img.convert("RGB"), strokes)
+        if body.feather:
+            alpha = mask_ops.feather(alpha, body.feather)
+        # 主体层：原图像素 + 抠图 alpha，序列化到内存（尚未落库）。
+        subject = src_img.copy()
+        subject.putalpha(alpha)
+        buf = io.BytesIO()
+        subject.save(buf, format="PNG")
+    except HTTPException:
+        store.refund_quota(user, 1)
+        raise
+    except Exception:
+        store.refund_quota(user, 1)
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "抠图处理失败")
+    subject_key = f"res:{uuid.uuid4().hex}"
+    store.put_bytes(subject_key, buf.getvalue(), owner=user)
+    max_z = max([l.get("z", 0) for l in page["layers"]] + [0])
+    page["layers"] = [
+        {**l, "visible": False} if l.get("id") == "base" else l
+        for l in page["layers"]
+    ]
+    page["layers"].append(true_layers.new_layer(
+        type="image", name="背景 · 原图", src=body.image_id,
+        width=page.get("width", src_img.width), height=page.get("height", src_img.height), z=max_z + 1,
+    ))
+    page["layers"].append(true_layers.new_layer(
+        type="image", name="主体 · 智能抠图", src=subject_key,
+        width=page.get("width", src_img.width), height=page.get("height", src_img.height), z=max_z + 2,
+    ))
+    try:
+        return true_layers.update_document(user, body.image_id, pages, expected)
+    except ValueError as e:
+        # 并发抢锁失败：删孤儿对象 + 退配额，请求未产出不得计费。
+        store.delete_object(subject_key, user)
+        store.refund_quota(user, 1)
+        raise HTTPException(status.HTTP_409_CONFLICT, str(e))
+
+
 @router.post("/api/layers/composite")
 def composite(body: CompositeIn, user: str = Depends(get_current_user)):
     """按 z 顺序合成页面所有可见图层，返回新 result_id。"""
@@ -203,8 +299,8 @@ def composite(body: CompositeIn, user: str = Depends(get_current_user)):
         candidates = []
         if src.startswith(("res:", "bg-asset:")):
             candidates = [src]
-        elif re.fullmatch(r"[0-9a-f]{32}", src):  # 旧文档裸 id 兼容
-            candidates = [f"res:{src}", f"bg-asset:{src}"]
+        elif re.fullmatch(r"[0-9a-f]{32}", src):  # 裸 id：上传原图 / 旧文档兼容
+            candidates = [src, f"res:{src}", f"bg-asset:{src}"]
         if not candidates:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "图层素材标识非法")
         allowed = [k for k in candidates if store.get_bytes(k) is not None

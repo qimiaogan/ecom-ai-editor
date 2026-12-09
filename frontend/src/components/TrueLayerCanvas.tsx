@@ -18,6 +18,10 @@ interface Props {
   pointMode?: boolean;
   points?: number[][];
   onPointAdd?: (x: number, y: number, label: number) => void;
+  mattingMode?: "off" | "fg" | "bg";
+  strokes?: number[][];
+  onStroke?: (x: number, y: number, r: number, label: number) => void;
+  brushRadius?: number;
 }
 
 function useImage(src: string | null) {
@@ -37,6 +41,7 @@ function useImage(src: string | null) {
 export default function TrueLayerCanvas({
   layers, width, height, background = "#ffffff", selectedId, onSelect, onChange,
   zoom, srcMap = {}, comparePos = 100, pointMode, points = [], onPointAdd,
+  mattingMode = "off", strokes = [], onStroke, brushRadius = 12,
 }: Props) {
   const nodes = useRef<Record<string, Konva.Group | null>>({});
   const trRef = useRef<Konva.Transformer | null>(null);
@@ -51,6 +56,11 @@ export default function TrueLayerCanvas({
   }, [selectedId, ordered]);
 
   const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    if (mattingMode !== "off") {
+      const p = e.target.getStage()?.getPointerPosition?.() || { x: 0, y: 0 };
+      onStroke?.(Math.round(p.x / zoom), Math.round(p.y / zoom), brushRadius, mattingMode === "fg" ? 1 : 0);
+      return;
+    }
     if (e.target === e.target.getStage()) { if (!pointMode) onSelect(null); return; }
     if (!pointMode) return;
     const p = e.target.getStage()?.getPointerPosition();
@@ -67,8 +77,9 @@ export default function TrueLayerCanvas({
         {ordered.map((layer) => {
           const node = (
             <LayerNode key={layer.id} layer={layer} src={layer.src ? srcMap[layer.src] : undefined}
-                       nodes={nodes} onSelect={() => onSelect(layer.id)}
-                       onChange={(p) => onChange(layer.id, p)} />
+                       nodes={nodes} onSelect={() => { if (mattingMode === "off") onSelect(layer.id); }}
+                       onChange={(p) => onChange(layer.id, p)}
+                       interactive={mattingMode === "off"} />
           );
           return node;
         })}
@@ -93,6 +104,13 @@ export default function TrueLayerCanvas({
               fill={p[2] === 0 ? "#e5484d" : "#30a46c"} stroke="#fff" strokeWidth={2} />)}
           </Layer>
         )}
+        {mattingMode !== "off" && strokes.length > 0 && (
+          <Layer listening={false}>
+            {strokes.map((s, i) => <Circle key={`s${i}`} x={s[0]} y={s[1]} radius={Math.max(4, s[2] / 2)}
+              fill={s[3] === 0 ? "rgba(229,72,77,0.35)" : "rgba(48,164,108,0.35)"}
+              stroke={s[3] === 0 ? "#e5484d" : "#30a46c"} strokeWidth={1.5} />)}
+          </Layer>
+        )}
       </Stage>
       <div className="true-canvas-compare" style={{ width: `${Math.min(100, Math.max(0, comparePos))}%` }}
            data-testid="true-canvas-compare" aria-hidden="true" />
@@ -100,10 +118,11 @@ export default function TrueLayerCanvas({
   );
 }
 
-function LayerNode({ layer, src, nodes, onSelect, onChange }: {
+function LayerNode({ layer, src, nodes, onSelect, onChange, interactive = true }: {
   layer: TrueLayer; src?: string;
   nodes: React.MutableRefObject<Record<string, Konva.Group | null>>;
   onSelect: () => void; onChange: (p: Partial<TrueLayer>) => void;
+  interactive?: boolean;
 }) {
   const image = useImage(layer.type === "image" ? src || null : null);
   if (!layer.visible) return null;
@@ -112,7 +131,7 @@ function LayerNode({ layer, src, nodes, onSelect, onChange }: {
       <Group
         ref={(n) => { nodes.current[layer.id] = n; }}
         x={layer.x} y={layer.y} rotation={layer.rotation} opacity={layer.opacity}
-        draggable={!layer.locked}
+        draggable={interactive && !layer.locked}
         onClick={onSelect} onTap={onSelect}
         onDragEnd={(e) => onChange({ x: e.target.x(), y: e.target.y() })}
         locked={layer.locked}

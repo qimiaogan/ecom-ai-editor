@@ -472,6 +472,28 @@ def consume_quota(user: str, n: int = 1, limit: int | None = None) -> bool:
         return ok
 
 
+def refund_quota(user: str, n: int = 1) -> None:
+    """对称退还配额：仅用于「已扣费但请求失败未产出」的补偿，不许用于绕过限额。"""
+    with _QUOTA_LOCK:
+        today = date.today().isoformat()
+        q = _QUOTA.get(user)
+        if q is None or q["date"] != today:
+            return
+        m = _models()
+        try:
+            with _db.session_scope() as s:
+                row = s.query(m.QuotaUsage).filter(
+                    m.QuotaUsage.user == user, m.QuotaUsage.day == today,
+                ).with_for_update().one_or_none()
+                if row is not None:
+                    row.count = max(0, row.count - n)
+                    q["count"] = row.count
+                    return
+        except Exception as e:
+            logger.warning("配额退还持久化失败，仅调整内存镜像：%s", e)
+        q["count"] = max(0, q["count"] - n)
+
+
 # ---------- 编辑历史 / 审计（session-history-audit） ----------
 _HISTORY: dict[str, list[dict]] = {}  # user -> [{ts, tool, image_id, result_id, meta}]
 _HISTORY_LIMIT = 200  # 每人内存镜像硬上限（DB 活跃表另按配置上限裁剪）

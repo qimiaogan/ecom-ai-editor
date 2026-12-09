@@ -4,7 +4,8 @@ import type { TrueDocument, TrueLayer, TruePage } from "../api/client";
 import TrueLayerCanvas from "../components/TrueLayerCanvas";
 import "./TrueLayersPage.css";
 
-type LeftTab = "ai" | "templates" | "assets" | "text";
+type LeftTab = "ai" | "templates" | "assets" | "text" | "matting";
+type BrushMode = "off" | "fg" | "bg";
 
 export default function TrueLayersPage() {
   const [imageId, setImageId] = useState<string | null>(null);
@@ -16,6 +17,9 @@ export default function TrueLayersPage() {
   const [comparePos, setComparePos] = useState(100);
   const [pointMode, setPointMode] = useState(false);
   const [points, setPoints] = useState<number[][]>([]);
+  const [brushMode, setBrushMode] = useState<BrushMode>("off");
+  const [strokes, setStrokes] = useState<number[][]>([]);
+  const [brushRadius, setBrushRadius] = useState(12);
   const [prompt, setPrompt] = useState("");
   const [templates, setTemplates] = useState<{ id: string; name: string }[]>([]);
   const [assets, setAssets] = useState<api.BgAsset[]>([]);
@@ -51,9 +55,20 @@ export default function TrueLayersPage() {
     setBusy(true);
     try {
       const id = await api.uploadImage(file);
-      setImageId(id);
-      applyDoc(await api.fetchLayerDocument(id));
-      notify("图片已上传，可在右侧看到基础图层");
+      if (!doc || !imageId) {
+        setImageId(id);
+        applyDoc(await api.fetchLayerDocument(id));
+        notify("图片已上传，可在右侧看到基础图层");
+        return;
+      }
+      // 已有设计稿：换图只更新底图层的 src，保留其它所有图层。
+      const pages = doc.pages.map((p) => ({
+        ...p,
+        layers: p.layers.map((l, i) => i === 0 ? { ...l, type: "image" as const, src: id } : l),
+      }));
+      const updated = await api.updateLayerDocument(imageId, pages, doc.revision);
+      setDoc(updated);
+      notify("底图已替换，原有图层已保留");
     } catch (e) { notify(`上传失败：${String(e)}`); }
     finally { setBusy(false); }
   };
@@ -122,6 +137,19 @@ export default function TrueLayersPage() {
       .then((d) => { setDoc(d); setSelectedLayerId(id); }).catch((e) => notify(`排序失败：${String(e)}`));
   };
 
+  const runMatting = async () => {
+    if (!imageId || !page || busy) return;
+    setBusy(true);
+    try {
+      const d = await api.matting(imageId, page.id, strokes as [number, number, number, number][], doc?.revision);
+      applyDoc(d);
+      setStrokes([]);
+      setBrushMode("off");
+      notify(`智能抠图完成，新增 ${d.pages[0].layers.length - page.layers.length} 个独立图层`);
+    } catch (e) { notify(`抠图失败：${String(e)}`); }
+    finally { setBusy(false); }
+  };
+
   const composite = async () => {
     if (!imageId || !page) return;
     setBusy(true);
@@ -159,7 +187,7 @@ export default function TrueLayersPage() {
       <div className="tl-body">
         <nav className="tl-left" data-testid="tl-left-rail" aria-label="左侧工具栏">
           {([
-            ["ai", "AI 助手"], ["templates", "模板"], ["assets", "素材"], ["text", "文字"],
+            ["ai", "AI 助手"], ["templates", "模板"], ["assets", "素材"], ["text", "文字"], ["matting", "抠图"],
           ] as [LeftTab, string][]).map(([k, label]) => (
             <button key={k} data-testid={`tl-left-${k}`} aria-current={leftTab === k}
                     className={leftTab === k ? "active" : ""} onClick={() => setLeftTab(k)}>
@@ -218,6 +246,27 @@ export default function TrueLayersPage() {
               <button className="btn btn-primary" data-testid="tl-add-text" onClick={addTextLayer}>添加文字图层</button>
             </div>
           )}
+          {leftTab === "matting" && (
+            <div className="tl-ai" data-testid="tl-matting-panel">
+              <h2>智能抠图</h2>
+              <p className="tl-hint">自动分割打底，用前景/背景笔刷修正，结果作为两个独立图层写入</p>
+              <div className="tl-brush-controls">
+                <button data-testid="tl-brush-fg" aria-pressed={brushMode === "fg"}
+                        className={brushMode === "fg" ? "active" : ""}
+                        onClick={() => setBrushMode((m) => m === "fg" ? "off" : "fg")}>前景笔刷（保留）</button>
+                <button data-testid="tl-brush-bg" aria-pressed={brushMode === "bg"}
+                        className={brushMode === "bg" ? "active" : ""}
+                        onClick={() => setBrushMode((m) => m === "bg" ? "off" : "bg")}>背景笔刷（擦除）</button>
+              </div>
+              <label>笔刷半径 <input type="number" min="4" max="64" data-testid="tl-brush-radius"
+                                   value={brushRadius} onChange={(e) => setBrushRadius(Number(e.target.value))} /></label>
+              <p className="tl-hint">{strokes.length ? `已标记 ${strokes.length} 笔；无笔画时自动分割` : "在画布上涂抹标记，或直接开始自动抠图"}</p>
+              <button className="btn btn-primary" data-testid="tl-matting-run" disabled={!imageId || busy}
+                      onClick={() => void runMatting()}>开始抠图</button>
+              <button data-testid="tl-matting-clear" disabled={strokes.length === 0}
+                      onClick={() => setStrokes([])}>清空笔画</button>
+            </div>
+          )}
         </section>
 
         <main className="tl-canvas" data-testid="tl-canvas-area">
@@ -234,8 +283,10 @@ export default function TrueLayersPage() {
                                background={page.background} selectedId={selectedLayerId}
                                onSelect={setSelectedLayerId} onChange={changeLayer} zoom={0.7}
                                srcMap={layerThumbs} comparePos={comparePos}
-                               pointMode={pointMode} points={points}
-                               onPointAdd={(x, y, label) => setPoints((p) => [...p, [x, y, label]])} />
+                               pointMode={pointMode && brushMode === "off"} points={points}
+                               onPointAdd={(x, y, label) => setPoints((p) => [...p, [x, y, label]])}
+                               mattingMode={brushMode} strokes={strokes} brushRadius={brushRadius}
+                               onStroke={(x, y, r, label) => setStrokes((p) => [...p, [x, y, r, label]])} />
             </>
           ) : (
             <div className="tl-empty">上传一张图片开始；页面由多个独立图层组成</div>

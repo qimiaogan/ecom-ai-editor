@@ -68,6 +68,45 @@ def _corner_background(img: Image.Image) -> Image.Image:
     return Image.fromarray(m, "L")
 
 
+def scribble_mask(
+    img: Image.Image,
+    strokes: list[tuple[int, int, int, int]],
+    base: Image.Image | None = None,
+) -> Image.Image:
+    """笔画种子分割：返回主体 alpha（0=背景，255=主体）。
+
+    strokes = [(x, y, radius, label)]，label=1 前景保留 / 0 背景擦除。
+    用 GrabCut 的 GC_INIT_WITH_MASK：笔画圆区作为硬种子 GC_FGD/GC_BGD，
+    其余像素按其是否属于 base 初始化为 GC_PR_FGD/GC_PR_BGD，让算法自动推断。
+    无笔画时直接用 base（或自动分割）兜底，保证向后兼容。
+    """
+    if not strokes:
+        bg = base if base is not None else auto_background_mask(img)
+        return Image.eval(bg.convert("L"), lambda v: 255 - v)
+    import cv2
+
+    w, h = img.size
+    if base is None:
+        base = auto_background_mask(img).convert("L")
+    base = base.convert("L").resize((w, h))
+    base_arr = np.asarray(base)
+    gc = np.where(base_arr >= 128, cv2.GC_PR_BGD, cv2.GC_PR_FGD).astype(np.uint8)
+    for x, y, r, label in strokes:
+        cx, cy, rr = int(x), int(y), max(1, int(r))
+        x0, x1 = max(0, cx - rr), min(w, cx + rr + 1)
+        y0, y1 = max(0, cy - rr), min(h, cy + rr + 1)
+        if x0 >= x1 or y0 >= y1:
+            continue
+        seed = cv2.GC_FGD if int(label) == 1 else cv2.GC_BGD
+        gc[y0:y1, x0:x1] = seed
+    arr = np.asarray(img.convert("RGB"))
+    bg_model = np.zeros((1, 65), np.float64)
+    fg_model = np.zeros((1, 65), np.float64)
+    cv2.grabCut(arr, gc, None, bg_model, fg_model, 4, cv2.GC_INIT_WITH_MASK)
+    subject = np.where((gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    return Image.fromarray(subject, "L")
+
+
 def _apply_point_polarity(
     subject: np.ndarray, points: list[tuple[int, int, int]],
 ) -> Image.Image:

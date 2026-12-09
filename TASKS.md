@@ -1,12 +1,12 @@
 # TASKS
 
-## 待做（2026-12-09 笔画智能抠图接入真图层，模式 A）
+## 已完成（2026-12-09 笔画智能抠图接入真图层，模式 A，未 push）
 > 用户连续反馈：图层语义（换图图层是否保留）、上传一张图怎么拆层、能否用笔画像 Photoshop 那样抠图；确认「进行处理」。采纳方案：GrabCut 原生 `GC_INIT_WITH_MASK` 支持笔画种子（`GC_FGD/GC_BGD`），无需新模型；自动分割打底 + 前景/背景笔画修正 → 软边 mask → 主体 RGBA + 背景层写回当前页面；同时修掉换图重置图层的问题（换图只替换 base 层 src）。场景 @sc1..@sc5。
 
-- [ ] **83 设计工件**：`docs/specs/scribble-matting/{spec,contract,features}.md|json`；定义笔画种子语义、软边/边缘精修、图层写回、换图保留策略；本任务不动代码。
-- [ ] **84 后端笔画分割 + 拆层端点**：`segment.py` 增 strokes→GrabCut 种子（前景/背景笔刷）；真图层加 `POST /api/layers/matting`（image_id + page_id + strokes → 写回 subject/background 两独立层）；换图保留：PUT document 支持只替换指定层 src；owner 隔离 + revision 锁 + 配额；pytest 覆盖 @sc1..@sc3 + 安全边界。
-- [ ] **85 前端画笔交互 + 图层接线**：`TrueLayerCanvas` 加前景/背景笔刷模式（画笔涂点收集为 strokes，画布可视化标记）；左栏加「智能抠图」入口与笔刷切换；调用后端拆层端点，结果作为两层渲染；上传新图保留既有图层；vitest 覆盖 @sc4..@sc5。
-- [ ] **86 验证与评审闭环**：全量 pytest/vitest/lint/build 绿；真机用 `E:\selfMedia\图片\33760392_142951974104_2.jpg` 亲自点击「智能抠图」→ 前景/背景笔刷 → 确认生成两层 + 换图后图层仍在；judge + security-reviewer 评审；HANDOFF 更新 + 本地提交（不 push）。
+- [x] **83 设计工件**：`docs/specs/scribble-matting/{spec,contract,features}.md|json`；定义笔画种子语义、软边/边缘精修、图层写回、换图保留策略；本任务不动代码。
+- [x] **84 后端笔画分割 + 拆层端点**：`segment.py:scribble_mask` 用 GrabCut `GC_INIT_WITH_MASK` 把笔画展开为 FGD/BGD 硬种子；`POST /api/layers/matting` 写回 subject/background 两独立层、base 隐藏；配额/revision 前置于重计算，失败退款+删孤儿；页面系→原图系→2048 降采样坐标映射；composite 裸 id 候选兼容；14 条 pytest 覆盖 @sc1..@sc3 + A01/A04 边界。
+- [x] **85 前端画笔交互 + 图层接线**：`TrueLayerCanvas` 前景/背景笔刷（Stage 点击收集 strokes、圆点可视化、笔画模式禁选中/拖动）；左栏第五入口「抠图」+ 笔刷切换/半径/清空/开始；`api.matting` 接线；换图保留既有图层只改底图 src；vitest 覆盖 @sc4..@sc5。
+- [x] **86 验证与评审闭环**：后端 **298 passed/1 skipped**、前端 **20 files/152 passed** + lint/build 绿；真机用户图前景 4 笔+背景 2 笔→三层「主体·智能抠图/背景·原图/背景」，console 0 error，换图后三层保留，截图 `docs/evidence/scribble-matting-browser.png`；judge 三轮（首轮 2 blocker→二轮 1→第三轮 **APPROVED 0 blocker**）+ security 两轮（Serious 修复后 APPROVED 安全维度）；报告 `docs/specs/scribble-matting/progress/`；HANDOFF 更新 + 本地提交（不 push）。
 
 ## 已完成（2026-12-09 真图层架构重做，模式 A，全量重做，未 push）
 > 用户真机验证后指出：当前「图层」是把每次操作的结果图堆叠（实测点 5 次按钮累积 25 个 `flip_horizontal` 层），不是真正图层；上轮「模板跑三个工具=三图层」也是错的。用户确认：全量重做（后端扩 LayerDocument + Konva 多独立元素 + 模板预置层组 + 多图层合成导出）；AI 助手移到左侧栏、右侧图层+页面、历史收进页面面板折叠区、尽量中文。用户明确要求「你亲自测试点击按钮，而不是截图」。

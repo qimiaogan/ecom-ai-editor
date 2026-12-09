@@ -1,5 +1,16 @@
 # HANDOFF
 
+更新时间：2026-12-09（笔画智能抠图接入真图层完成）
+
+## 2026-12-09 笔画智能抠图（任务 83–86，模式 A，未 push）
+- 用户三连问：图层语义（换图图层是否保留）、上传一张图怎么拆层、能否笔画像 Photoshop 抠图；确认「进行处理」。方案：无需新模型，GrabCut 原生 `GC_INIT_WITH_MASK` 支持笔画硬种子。
+- 后端：`segment.scribble_mask(img, strokes, base)` 把 `(x,y,r,label)` 笔画展开为 `GC_FGD/GC_BGD` 硬种子，无笔画回退自动分割；`POST /api/layers/matting` 写回主体层（透明 RGBA `res:`）+ 背景层（原图），base 隐藏；`store.refund_quota` 对称退款；composite 裸 id 候选 `[src, res:src, bg-asset:src]` 兼容 matting 背景层；笔画坐标从页面系映射到原图系并随 2048 降采样同比缩放（含半径）。
+- 前端：`/design` 左栏第五入口「抠图」+ 前景/背景笔刷切换/半径/清空/开始；`TrueLayerCanvas` 笔画模式（Stage 点击收集 strokes、绿/红圆点可视化、禁选中/拖动）；`api.matting` 接线；换图改为只更新底图 src、保留所有图层。
+- 安全：配额/revision 前置防算力滥用（429 前 `scribble_mask` 零调用）；A01 逐候选 owner 鉴权；失败路径退款+删孤儿；2048 降采样防 4096² 放大。security 两轮：首轮 1 Serious + F1，修复后 APPROVED（安全维度），报告 `docs/specs/scribble-matting/progress/scribble-matting.security.md`。
+- judge 三轮：首轮 2 blocker（合成 404 / 失败孤儿）→ 二轮 1 blocker（补偿路径零覆盖）→ 第三轮 **APPROVED 0 blocker**，三处 mutation（删 refund/删 delete/去半径缩放）均 FAIL 真 bite。报告 `docs/specs/scribble-matting/progress/scribble-matting.judge.md`。
+- 验证：后端 **298 passed/1 skipped**（scribble 14 条）；前端 **20 files/152 passed** + lint/build 绿；真机用户图 `E:\selfMedia\图片\33760392_142951974104_2.jpg`：前景 4 笔+背景 2 笔→开始抠图→DOM 三层「主体·智能抠图/背景·原图/背景」，console 0 error；换图后三层保留。截图 `docs/evidence/scribble-matting-browser.png`。
+- 基线提交 `5653aeb`（上一轮真图层）；本轮待提交。
+
 更新时间：2026-12-09（续：真图层架构重做 + 笔画抠图启动）
 
 ## 2026-12-09 真图层架构重做（任务 77–82，模式 A，未 push）

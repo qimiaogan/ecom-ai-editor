@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import TrueLayersPage from "./TrueLayersPage";
+import * as api from "../api/client";
 
 vi.mock("react-konva", () => {
   const mk = (tag: string) => ({ children }: { children?: React.ReactNode }) => (
@@ -35,7 +36,12 @@ vi.mock("../api/client", () => ({
   fetchAssetUrl: vi.fn(async () => "blob:asset"),
   fetchResultUrl: vi.fn(async () => "blob:res"),
   compositePage: vi.fn(async () => ({ result_id: "rid", url: "/api/results/rid" })),
-  updateLayerDocument: vi.fn(async () => doc),
+  updateLayerDocument: vi.fn(async (imageId, pages) => ({ ...doc, image_id: imageId, pages, revision: doc.revision + 1 })),
+  matting: vi.fn(async () => ({ ...doc, pages: [{ ...page, layers: [
+    { ...page.layers[0], id: "base", visible: false },
+    { ...page.layers[0], id: "bg-mat", name: "背景 · 原图", src: "img-1", z: 1 },
+    { ...page.layers[0], id: "subject", name: "主体 · 智能抠图", src: "res:mat", z: 2 },
+  ] }] })),
 }));
 
 const renderPage = () => render(<MemoryRouter><TrueLayersPage /></MemoryRouter>);
@@ -104,5 +110,38 @@ describe("TrueLayersPage @t1..@t6", () => {
     fireEvent.click(screen.getByTestId("tl-history-toggle"));
     expect(screen.getByTestId("tl-history")).toBeTruthy();
     expect(screen.getByTestId("tl-history").textContent).toContain("撤销");
+  });
+
+  it("@sc4 抠图入口可切换前景/背景笔画并执行智能抠图", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-matting"));
+    expect(screen.getByTestId("tl-matting-panel")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("tl-brush-fg"));
+    expect(screen.getByTestId("tl-brush-fg").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("tl-brush-bg"));
+    expect(screen.getByTestId("tl-brush-bg").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("tl-matting-run"));
+    await waitFor(() => expect(screen.getByTestId("tl-layer-subject")).toBeTruthy());
+    expect(screen.getByTestId("tl-layers").querySelectorAll(".tl-layer").length).toBe(3);
+  });
+
+  it("@sc5 二次上传保留已有图层，只更新底图 src", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-assets"));
+    await waitFor(() => expect(screen.getByTestId("tl-asset-bg-1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("tl-asset-bg-1"));
+    await waitFor(() => expect(screen.getByTestId("tl-layer-asset-1")).toBeTruthy());
+    const before = screen.getByTestId("tl-layers").querySelectorAll(".tl-layer").length;
+    const input = screen.getByTestId("tl-upload") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["y"], "q.png", { type: "image/png" })] } });
+    await waitFor(() => expect(api.updateLayerDocument).toHaveBeenCalled());
+    const call = (api.updateLayerDocument as ReturnType<typeof vi.fn>).mock.calls.at(-1);
+    const pages = call?.[1] as { layers: { id: string; src: string | null; name: string }[] }[];
+    expect(pages[0].layers).toHaveLength(before);
+    expect(pages[0].layers[0].src).toBe("img-1");
+    expect(pages[0].layers[1].name).toBe("素材");
+    expect(screen.getByTestId("tl-layers").querySelectorAll(".tl-layer").length).toBe(before);
   });
 });
