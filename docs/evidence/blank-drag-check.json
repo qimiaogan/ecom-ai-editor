@@ -1,0 +1,107 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "width": 1440,
+      "pass": true,
+      "blank": {
+        "blank": true,
+        "prompt": false,
+        "centerUpload": 0,
+        "checker": true
+      },
+      "dropped": {
+        "mime": "{\"content\":\"爆款简洁纸品\",\"name\":\"爆款简洁纸品\",\"style\":{\"font_size\":76,\"font_weight\":\"bold\",\"color\":\"#f53f3f\",\"text_decoration\":\"underline\",\"align\":\"center\"}}",
+        "x": 220,
+        "y": 170
+      },
+      "created": {
+        "text": "爆款简洁纸品",
+        "left": "220px",
+        "top": "170px",
+        "box": {
+          "x": 524,
+          "y": 313,
+          "w": 464,
+          "h": 91.390625
+        }
+      },
+      "moved": {
+        "left": 280,
+        "top": 210,
+        "saved": null
+      },
+      "expectedLeft": 280,
+      "expectedTop": 210,
+      "errors": []
+    },
+    {
+      "width": 768,
+      "pass": true,
+      "blank": {
+        "blank": true,
+        "prompt": false,
+        "centerUpload": 0,
+        "checker": true
+      },
+      "dropped": {
+        "mime": "{\"content\":\"爆款简洁纸品\",\"name\":\"爆款简洁纸品\",\"style\":{\"font_size\":76,\"font_weight\":\"bold\",\"color\":\"#f53f3f\",\"text_decoration\":\"underline\",\"align\":\"center\"}}",
+        "x": 220,
+        "y": 170
+      },
+      "created": {
+        "text": "爆款简洁纸品",
+        "left": "220px",
+        "top": "170px",
+        "box": {
+          "x": 220,
+          "y": 749,
+          "w": 464,
+          "h": 91.390625
+        }
+      },
+      "moved": {
+        "left": 280,
+        "top": 210,
+        "saved": null
+      },
+      "expectedLeft": 280,
+      "expectedTop": 210,
+      "errors": []
+    },
+    {
+      "width": 375,
+      "pass": true,
+      "blank": {
+        "blank": true,
+        "prompt": false,
+        "centerUpload": 0,
+        "checker": true
+      },
+      "dropped": {
+        "mime": "{\"content\":\"爆款简洁纸品\",\"name\":\"爆款简洁纸品\",\"style\":{\"font_size\":76,\"font_weight\":\"bold\",\"color\":\"#f53f3f\",\"text_decoration\":\"underline\",\"align\":\"center\"}}",
+        "x": 220,
+        "y": 170
+      },
+      "created": {
+        "text": "爆款简洁纸品",
+        "left": "220px",
+        "top": "170px",
+        "box": {
+          "x": 228,
+          "y": 866,
+          "w": 260,
+          "h": 178.78125
+        }
+      },
+      "moved": {
+        "left": 280,
+        "top": 210,
+        "saved": null
+      },
+      "expectedLeft": 280,
+      "expectedTop": 210,
+      "errors": []
+    }
+  ]
+}
