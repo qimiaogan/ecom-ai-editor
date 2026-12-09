@@ -239,9 +239,13 @@ def owner_of(key: str) -> Optional[str]:
 
 
 def owner_allowed(owner: Optional[str], user: str) -> bool:
-    """严格模式下无归属记录一律拒绝（防 DB 写穿失败后 IDOR），dev 默认宽松兼容。"""
+    """严格模式下无归属记录一律拒绝（防 DB 写穿失败后 IDOR），dev 默认宽松兼容。
+
+    构造期 validator 强制 prod 的 owner_strict；此处再按 app_env 判定，防运行时热改配置绕过。
+    """
     if owner is None:
-        return not get_settings().owner_strict
+        settings = get_settings()
+        return not (settings.owner_strict or settings.app_env != "dev")
     return owner == user
 
 
@@ -249,6 +253,76 @@ def backfill_owner(key: str, user: str) -> None:
     """回填旧资源的归属记录（一次性迁移入口）。"""
     _OWNERS[key] = user
     _persist_owner(key, user)
+
+
+_OWNER_BACKFILL_KEY = "__owner_backfill_v1__"
+
+
+def _reload_owners_from_db() -> None:
+    """只重灌 owner 镜像：回填跳过的 worker 补上其他 worker 刚提交的归属。"""
+    try:
+        m = _models()
+        with _db.session_scope() as s:
+            for key, owner in s.query(m.ResourceOwner.key, m.ResourceOwner.owner):
+                _OWNERS[key] = owner
+    except Exception as e:
+        logger.warning("owner 镜像重灌失败：%s", e)
+
+
+def backfill_legacy_owners() -> int:
+    """从权威表一次性回填历史资源归属（供生产开启 owner_strict 前迁移）。
+
+    权威来源：edit_history(_archive) 的 image_id / res:<result_id>、layer_document /
+    layer_snapshot 的 image_id、asset_meta 的 bg-asset:<asset_id>。完成标记落
+    resource_owner 哨兵行，之后启动直接跳过；单事务批量写入，避免逐 key 提交。
+    """
+    from sqlalchemy.exc import IntegrityError
+
+    m = _models()
+    try:
+        with _db.session_scope() as s:
+            if s.get(m.ResourceOwner, _OWNER_BACKFILL_KEY) is not None:
+                # 另一 worker 已完成迁移：本进程可能在其 commit 前加载过镜像，需补灌归属。
+                _reload_owners_from_db()
+                return 0
+            candidates: dict[str, str] = {}
+            for q in (
+                s.query(m.EditHistory.user, m.EditHistory.image_id, m.EditHistory.result_id),
+                s.query(m.EditHistoryArchive.user, m.EditHistoryArchive.image_id,
+                        m.EditHistoryArchive.result_id),
+            ):
+                for row in q.yield_per(500):
+                    candidates.setdefault(row[1], row[0])
+                    if row[2]:
+                        candidates.setdefault(f"res:{row[2]}", row[0])
+            for q in (
+                s.query(m.LayerDocument.user, m.LayerDocument.image_id),
+                s.query(m.LayerSnapshot.user, m.LayerSnapshot.image_id),
+            ):
+                for user, image_id in q.yield_per(500):
+                    candidates.setdefault(image_id, user)
+            for aid, owner in s.query(m.AssetMeta.asset_id, m.AssetMeta.owner).yield_per(500):
+                candidates.setdefault(f"{_BG_PREFIX}{aid}", owner)
+            existing = {r[0] for r in s.query(m.ResourceOwner.key)}
+            new_rows = [
+                m.ResourceOwner(key=key, owner=_OWNERS.get(key, owner))
+                for key, owner in candidates.items()
+                if key not in existing and owner and _OWNERS.get(key, owner)
+            ]
+            s.add_all(new_rows)
+            s.add(m.ResourceOwner(key=_OWNER_BACKFILL_KEY, owner="system"))
+    except IntegrityError:
+        # 并发下另一 worker 已写标记/部分 key：整批回滚，补灌其已提交的归属。
+        logger.info("归属回填并发冲突，本轮跳过")
+        _reload_owners_from_db()
+        return 0
+    except Exception as e:
+        logger.warning("历史归属回填失败（下次启动幂等重试）：%s", e)
+        _reload_owners_from_db()
+        return 0
+    for row in new_rows:
+        _OWNERS[row.key] = row.owner
+    return len(new_rows)
 
 
 def get_bytes(key: str) -> Optional[bytes]:

@@ -1,11 +1,24 @@
 # HANDOFF
 
-更新时间：2026-12-09（状态核对：已做/未做已统一登记）
+更新时间：2026-12-09（任务 87/88 完成，待做队列清空）
 
 ## 当前状态速览（2026-12-09）
-- **已做**：TASKS.md 任务 01–86 全部 `[x]`；最新批次 83–86 笔画智能抠图，judge 三轮 APPROVED（0 blocker）、真机通过、本地提交 `c765d76`（未 push）。
-- **未做**：TASKS.md 顶部「待做队列」87 连续拖拽笔刷、88 生产 owner 严格模式 + 历史归属回填——此前散落在各轮 HANDOFF 的「未闭环/遗留」段，现统一登记为待办项。
-- **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12；owner_strict 默认 false 属任务 88；真机笔刷为点状落点属任务 87。
+- **已做**：TASKS.md 任务 01–88 全部 `[x]`；最新批次 87–88 连续拖拽笔刷 + 生产 owner 严格/历史回填，judge 终审 APPROVED（0 blocker）、security 两轮 APPROVED、真机拖拽 pass；后端 **306 passed/1 skipped**、前端 **20 files/155 passed** + lint/build 绿。
+- **未做**：无（待做队列已清空）。
+- **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12。
+
+## 2026-12-09 任务 87 连续拖拽笔刷
+- `TrueLayerCanvas` Stage 由单击落点升级为 `mousedown` 落首点 + `mousemove` 轨迹采样：按 brushRadius 间距节流（`< brushRadius` 跳过）、坐标除 zoom、200 笔封顶（对齐后端 `MattingIn.strokes max_length=200`）、`mouseup/mouseleave` 停采、清空笔画/退出笔刷模式后重置计数（否则封顶后无法再画）。`TrueLayersPage.tsx` 接线本就完整，未改。
+- TDD：Canvas 2 条（按 zoom=2 断言 `[[10,15],[16,17],[20,17]]`、背景 label=0 + 松开停采）+ 页面 1 条（230 步拖拽 → matting 请求 >20 笔且 ≤200）。
+- 真机 CDP（`docs/evidence/brush-drag-check.{json,png}`）：1440×900 上传用户图 → 前景笔刷 → 30 步鼠标拖拽 → 19 个绿色圆点沿轨迹渲染 → 开始抠图 HTTP 200 → 图层面板「主体·智能抠图 / 背景·原图 / 背景」，console 0 error。
+
+## 2026-12-09 任务 88 生产 owner 严格模式 + 历史归属回填
+- 配置：`Settings._prod_guard` 在 `app_env != "dev"` 时强制 `owner_strict=True`（即便 `.env` 显式 false）；`store.owner_allowed` 再按 `app_env` 判定，防运行时热改绕过；`.env.example` 注释同步。
+- 绕过点：`routes_tools._check_bg_asset` 由 `asset_owner(aid) not in (None, user)` 改为 `owner_allowed(...)`，堵死 prod 下无归属素材放行。
+- 回填：`backfill_legacy_owners()` 从 5 类权威表（edit_history / edit_history_archive / layer_document / layer_snapshot / asset_meta）收集 `(key, owner)`，`resource_owner` 哨兵 `__owner_backfill_v1__` 做一次性完成标记，`yield_per(500)` 分批 + 单事务 `add_all` + 标记；并发 IntegrityError 整批回滚；marker 命中/失败分支 `_reload_owners_from_db()` 补灌，消除多 worker 内存分歧。`init_db()` 启动调用（局部 import 无循环依赖）。
+- TDD 8 条：prod 强制（构造+运行时）、bg-asset 404、5 类权威源回填、归档/快照落库、幂等不覆盖、4 线程并发、完成标记真 bite（后插历史行不被回填 + 旧 key 重灌）。
+- 评审：judge 四轮（首轮 B1 归档/快照测试缺 + B2 启动性能 → 次轮 B3 多 worker 内存 + B4 守卫测试不 bite → 终审 **APPROVED 0 blocker**，裁决 `docs/specs/security-followup/progress/tasks-87-88*.judge.md`）；security 两轮 APPROVED（0 critical/serious，2 moderate 已修）。
+- 验证：后端 **306 passed/1 skipped**（专项 8）、前端 **20 files/155 passed** + tsc/lint/build 绿；真机拖拽 pass。未 push（本地提交走审批门）。
 
 ## 2026-12-09 笔画智能抠图（任务 83–86，模式 A，已提交 c765d76，未 push）
 - 用户三连问：图层语义（换图图层是否保留）、上传一张图怎么拆层、能否笔画像 Photoshop 抠图；确认「进行处理」。方案：无需新模型，GrabCut 原生 `GC_INIT_WITH_MASK` 支持笔画硬种子。

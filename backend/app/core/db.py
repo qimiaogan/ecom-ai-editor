@@ -60,6 +60,9 @@ def init_db() -> None:
     import app.models  # noqa: F401 触发表注册
     Base.metadata.create_all(_get_engine())
     _ensure_column("layer_document", "pages_json", "TEXT")
+    # 任务 88：历史归属回填（幂等）；局部 import 避免 store ↔ db 循环依赖。
+    from app.core.store import backfill_legacy_owners
+    backfill_legacy_owners()
 
 
 def _ensure_column(table: str, column: str, ddl: str) -> None:

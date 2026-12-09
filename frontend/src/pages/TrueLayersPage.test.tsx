@@ -5,9 +5,20 @@ import TrueLayersPage from "./TrueLayersPage";
 import * as api from "../api/client";
 
 vi.mock("react-konva", () => {
-  const mk = (tag: string) => ({ children }: { children?: React.ReactNode }) => (
-    <div data-konva={tag}>{children}</div>
-  );
+  const mk = (tag: string) => ({ children, ...props }: Record<string, unknown>) => {
+    const fire = (name: string) => (e: React.MouseEvent) => {
+      const fn = props[name] as ((ev: unknown) => void) | undefined;
+      fn?.({
+        target: { getStage: () => ({ getPointerPosition: () => ({ x: e.clientX, y: e.clientY }) }) },
+        evt: e,
+      });
+    };
+    return <div data-konva={tag}
+                onMouseDown={fire("onMouseDown")} onMouseMove={fire("onMouseMove")}
+                onMouseUp={fire("onMouseUp")} onMouseLeave={fire("onMouseLeave")}>
+      {children as React.ReactNode}
+    </div>;
+  };
   return { Stage: mk("Stage"), Layer: mk("Layer"), Group: mk("Group"),
     Image: mk("Image"), Text: mk("Text"), Rect: mk("Rect"),
     Circle: mk("Circle"), Transformer: mk("Transformer") };
@@ -124,6 +135,25 @@ describe("TrueLayersPage @t1..@t6", () => {
     fireEvent.click(screen.getByTestId("tl-matting-run"));
     await waitFor(() => expect(screen.getByTestId("tl-layer-subject")).toBeTruthy());
     expect(screen.getByTestId("tl-layers").querySelectorAll(".tl-layer").length).toBe(3);
+  });
+
+  it("@s1 连续拖拽的笔刷写入 matting 请求且不超过后端 200 笔上限", async () => {
+    (api.matting as ReturnType<typeof vi.fn>).mockClear();
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-matting"));
+    fireEvent.click(screen.getByTestId("tl-brush-fg"));
+    const stage = document.querySelector('[data-konva="Stage"]') as HTMLElement;
+    fireEvent.mouseDown(stage, { clientX: 10, clientY: 10 });
+    for (let i = 1; i <= 230; i++) {
+      fireEvent.mouseMove(stage, { clientX: 10 + i * 10, clientY: 10 + (i % 3) * 10 });
+    }
+    fireEvent.mouseUp(stage, { clientX: 2310, clientY: 10 });
+    fireEvent.click(screen.getByTestId("tl-matting-run"));
+    await waitFor(() => expect(api.matting).toHaveBeenCalled());
+    const strokes = (api.matting as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[2] as number[][];
+    expect(strokes.length).toBeGreaterThan(20);   // 真连续采样，不是单击一个点
+    expect(strokes.length).toBeLessThanOrEqual(200); // 后端 MattingIn.strokes max_length=200
   });
 
   it("@sc5 二次上传保留已有图层，只更新底图 src", async () => {

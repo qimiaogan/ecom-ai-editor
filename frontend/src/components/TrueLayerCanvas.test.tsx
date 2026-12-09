@@ -29,12 +29,22 @@ vi.mock("react-konva", () => {
     return <button data-konva="Transformer" onClick={() => (onTransformEnd as () => void)?.()}>变换</button>;
   });
   Transformer.displayName = "Transformer";
-  const mk = (tag: string) => ({ children, ...props }: Record<string, unknown>) => (
-    <div data-konva={tag} data-testid={props["data-testid"] as string}
-         onMouseDown={(e) => (props.onMouseDown as ((ev: unknown) => void) | undefined)?.({
-           target: { getStage: () => null }, evt: e,
-         })}>{children as React.ReactNode}</div>
-  );
+  const mk = (tag: string) => ({ children, ...props }: Record<string, unknown>) => {
+    const fire = (name: string) => (e: React.MouseEvent) => {
+      const fn = props[name] as ((ev: unknown) => void) | undefined;
+      fn?.({
+        target: { getStage: () => ({ getPointerPosition: () => ({ x: e.clientX, y: e.clientY }) }) },
+        evt: e,
+      });
+    };
+    return <div data-konva={tag} data-testid={props["data-testid"] as string}
+                onMouseDown={fire("onMouseDown")} onMouseMove={fire("onMouseMove")}
+                onMouseUp={fire("onMouseUp")} onMouseLeave={fire("onMouseLeave")}
+                onTouchStart={fire("onTouchStart") as never} onTouchMove={fire("onTouchMove") as never}
+                onTouchEnd={fire("onTouchEnd") as never}>
+      {children as React.ReactNode}
+    </div>;
+  };
   return { Stage: mk("Stage"), Layer: mk("Layer"),
     Image: mk("Image"), Text: mk("Text"), Rect: mk("Rect"), Circle: mk("Circle"), Group, Transformer };
 });
@@ -97,6 +107,40 @@ describe("TrueLayerCanvas（@t4 真实交互）", () => {
     expect(onSelect).not.toHaveBeenCalled();
     const circles = container.querySelectorAll('[data-konva="Circle"]');
     expect(circles.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("@s1 笔画模式连续拖拽按指针轨迹采样（非点状），坐标除以 zoom", () => {
+    const onStroke = vi.fn();
+    const { container } = render(
+      <TrueLayerCanvas layers={[]} width={200} height={200}
+                       selectedId={null} onSelect={vi.fn()} onChange={vi.fn()} zoom={2}
+                       mattingMode="fg" brushRadius={4} onStroke={onStroke} />,
+    );
+    const stage = container.querySelector('[data-konva="Stage"]') as HTMLElement;
+    const evt = (type: string, x: number, y: number) => new MouseEvent(type, {
+      bubbles: true, clientX: x, clientY: y,
+    });
+    stage.dispatchEvent(evt("mousedown", 20, 30));
+    stage.dispatchEvent(evt("mousemove", 24, 30));  // 逻辑位移 2px < 半径 4 → 不采样
+    stage.dispatchEvent(evt("mousemove", 32, 34));  // 逻辑 (16,17) → 采样
+    stage.dispatchEvent(evt("mousemove", 40, 34));  // 逻辑 (20,17) → 采样
+    stage.dispatchEvent(evt("mouseup", 40, 34));
+    stage.dispatchEvent(evt("mousemove", 60, 60));  // 松开后不再采样
+    expect(onStroke.mock.calls.map((c) => c.slice(0, 2))).toEqual([[10, 15], [16, 17], [20, 17]]);
+    expect(onStroke.mock.calls.every((c) => c[2] === 4 && c[3] === 1)).toBe(true);
+  });
+
+  it("@s1 背景笔刷连续拖拽的 label 为 0", () => {
+    const onStroke = vi.fn();
+    const { container } = render(
+      <TrueLayerCanvas layers={[]} width={200} height={200}
+                       selectedId={null} onSelect={vi.fn()} onChange={vi.fn()} zoom={1}
+                       mattingMode="bg" brushRadius={6} onStroke={onStroke} />,
+    );
+    const stage = container.querySelector('[data-konva="Stage"]') as HTMLElement;
+    stage.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, clientX: 10, clientY: 10 }));
+    stage.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 18, clientY: 10 }));
+    expect(onStroke).toHaveBeenCalledWith(18, 10, 6, 0);
   });
 
   it("@t4 隐藏层不渲染、锁定层不可拖动，点位与对比遮罩存在", () => {

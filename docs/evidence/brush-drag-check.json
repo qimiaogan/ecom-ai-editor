@@ -1,0 +1,20 @@
+{
+  "stage": {
+    "x": 445,
+    "y": 92.5,
+    "w": 756,
+    "h": 756
+  },
+  "dragSamples": 19,
+  "circles": 4,
+  "mattingRequests": 1,
+  "mattingResponses": [
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:5173/api/layers/matting"
+    }
+  ],
+  "errors": [],
+  "hasSubject": true,
+  "text": "RetouchBench · 真图层编辑器\n合成导出\nAI 助手\n模板\n素材\n文字\n抠图\n智能抠图\n\n自动分割打底，用前景/背景笔刷修正，结果作为两个独立图层写入\n\n前景笔刷（保留）\n背景笔刷（擦除）\n笔刷半径 \n\n在画布上涂抹标记，或直接开始自动抠图\n\n开始抠图清空笔画\n对比 \n点选补图\n页面\n第 1 页 · 页面 1\n+ 新增页\n页面 1\n1080 × 1080\n宽 \n高 \n背景 \n▸ 高级 · 操作记录\n图层\n主体 · 智能抠图\n图片\n↑\n↓\n背景 · 原图\n图片\n↑\n↓\n背景\n图片\n↑\n↓"
+}

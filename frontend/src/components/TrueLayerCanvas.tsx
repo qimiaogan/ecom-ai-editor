@@ -45,6 +45,9 @@ export default function TrueLayerCanvas({
 }: Props) {
   const nodes = useRef<Record<string, Konva.Group | null>>({});
   const trRef = useRef<Konva.Transformer | null>(null);
+  const drawingRef = useRef(false);
+  const lastStrokeRef = useRef<[number, number] | null>(null);
+  const strokeCountRef = useRef(0);
   const ordered = useMemo(() => [...layers].sort((a, b) => a.z - b.z), [layers]);
 
   useEffect(() => {
@@ -55,10 +58,26 @@ export default function TrueLayerCanvas({
     tr.getLayer()?.batchDraw();
   }, [selectedId, ordered]);
 
-  const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  // 父组件清空笔画 / 关闭笔刷后允许重新计数，否则封顶后无法再画。
+  useEffect(() => {
+    if (strokes.length === 0 || mattingMode === "off") strokeCountRef.current = 0;
+  }, [strokes.length, mattingMode]);
+
+  // 后端 MattingIn.strokes max_length=200；一次拖拽最多采样 200 笔，避免 422。
+  const MAX_STROKES = 200;
+  const emitStroke = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    const p = e.target.getStage()?.getPointerPosition?.() || { x: 0, y: 0 };
+    const x = Math.round(p.x / zoom), y = Math.round(p.y / zoom);
+    onStroke?.(x, y, brushRadius, mattingMode === "fg" ? 1 : 0);
+    lastStrokeRef.current = [x, y];
+    strokeCountRef.current += 1;
+  };
+
+  const handleStageMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
     if (mattingMode !== "off") {
-      const p = e.target.getStage()?.getPointerPosition?.() || { x: 0, y: 0 };
-      onStroke?.(Math.round(p.x / zoom), Math.round(p.y / zoom), brushRadius, mattingMode === "fg" ? 1 : 0);
+      if (strokeCountRef.current >= MAX_STROKES) return;
+      drawingRef.current = true;
+      emitStroke(e);
       return;
     }
     if (e.target === e.target.getStage()) { if (!pointMode) onSelect(null); return; }
@@ -67,10 +86,24 @@ export default function TrueLayerCanvas({
     if (p) onPointAdd?.(Math.round(p.x / zoom), Math.round(p.y / zoom), e.evt.button === 2 ? 0 : 1);
   };
 
+  const handleStageMouseMove = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    if (!drawingRef.current || mattingMode === "off") return;
+    if (strokeCountRef.current >= MAX_STROKES) return;
+    const p = e.target.getStage()?.getPointerPosition?.();
+    if (!p) return;
+    const x = p.x / zoom, y = p.y / zoom;
+    const last = lastStrokeRef.current;
+    if (last && Math.hypot(x - last[0], y - last[1]) < brushRadius) return;
+    emitStroke(e);
+  };
+
+  const stopDrawing = () => { drawingRef.current = false; lastStrokeRef.current = null; };
+
   return (
     <div className="true-canvas-host" data-testid="true-canvas" data-layer-count={layers.length}>
       <Stage width={width * zoom} height={height * zoom} scaleX={zoom} scaleY={zoom}
-             onMouseDown={handleStageClick}>
+             onMouseDown={handleStageMouseDown} onMouseMove={handleStageMouseMove}
+             onMouseUp={stopDrawing} onMouseLeave={stopDrawing}>
         <Layer listening={false}>
           <Rect width={width} height={height} fill={background} />
         </Layer>

@@ -94,7 +94,7 @@ def _check_bg_asset(params: dict, user: str):
     aid = params.get("bg_asset_id")
     if not aid:
         return
-    if asset_owner(aid) not in (None, user) or get_asset_image(aid) is None:
+    if not owner_allowed(asset_owner(aid), user) or get_asset_image(aid) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "资源不存在或无权访问")
     params["_bg_asset_image"] = get_asset_image(aid)
 

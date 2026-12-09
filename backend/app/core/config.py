@@ -139,6 +139,8 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _prod_guard(self):
         if self.app_env != "dev":
+            # 任务 88：生产强制严格 owner 校验；显式 OWNER_STRICT=false 也不得放宽。
+            self.owner_strict = True
             if self.secret_key == "change-me-in-prod":
                 raise ValueError("生产环境必须配置 SECRET_KEY（不得使用默认值）")
             if self.minio_access_key == "minioadmin" or self.minio_secret_key == "minioadmin":
