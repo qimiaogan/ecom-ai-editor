@@ -1,0 +1,89 @@
+{
+  "pass": true,
+  "seed": {
+    "spaceInitial": {
+      "cards": 33
+    },
+    "created": {
+      "url": "/editor?image=d1ada65a06df4d12bc8f2baeda1035e9",
+      "image": ""
+    },
+    "seededText": "爆款简洁纸品",
+    "afterCreate": 34,
+    "imported": "/editor?image=ca24f9357ac047cf8f557f0d424d841d"
+  },
+  "results": [
+    {
+      "width": 1440,
+      "pass": true,
+      "space": {
+        "cards": 35,
+        "tabs": 4,
+        "search": true,
+        "title": "我的空间",
+        "innerWidth": 1440,
+        "scrollWidth": 1425
+      },
+      "editor": {
+        "url": "/editor?image=d1ada65a06df4d12bc8f2baeda1035e9",
+        "image": "blob:http://127.0.0.1:5173/9f35f6eb-0a8a-47bb-9ec5-4d5bd8cda2f6",
+        "text": "爆款简洁纸品",
+        "textVisible": true,
+        "toolbar": true,
+        "back": true,
+        "fetchProbe": {},
+        "innerWidth": 1440,
+        "scrollWidth": 1440
+      },
+      "errors": []
+    },
+    {
+      "width": 768,
+      "pass": true,
+      "space": {
+        "cards": 35,
+        "tabs": 4,
+        "search": true,
+        "title": "我的空间",
+        "innerWidth": 768,
+        "scrollWidth": 753
+      },
+      "editor": {
+        "url": "/editor?image=d1ada65a06df4d12bc8f2baeda1035e9",
+        "image": "blob:http://127.0.0.1:5173/19c6ef5e-5fc4-4420-b2ea-a4ad1341daa1",
+        "text": "爆款简洁纸品",
+        "textVisible": true,
+        "toolbar": true,
+        "back": true,
+        "fetchProbe": {},
+        "innerWidth": 768,
+        "scrollWidth": 753
+      },
+      "errors": []
+    },
+    {
+      "width": 375,
+      "pass": true,
+      "space": {
+        "cards": 35,
+        "tabs": 4,
+        "search": true,
+        "title": "我的空间",
+        "innerWidth": 375,
+        "scrollWidth": 360
+      },
+      "editor": {
+        "url": "/editor?image=d1ada65a06df4d12bc8f2baeda1035e9",
+        "image": "blob:http://127.0.0.1:5173/3c05e189-5ed0-45e1-986b-bcba2fb7eafe",
+        "text": "爆款简洁纸品",
+        "textVisible": true,
+        "toolbar": true,
+        "back": true,
+        "fetchProbe": {},
+        "innerWidth": 375,
+        "scrollWidth": 360
+      },
+      "errors": []
+    }
+  ]
+}
