@@ -1,5 +1,14 @@
 # TASKS
 
+## 已完成（2026-12-09 编辑器修复与布局重构，模式 A，未 push）
+> 来源：用户实机反馈 `/editor` 中「裁剪 / 水平翻转 / 垂直翻转 / 旋转 90° / 放大 2x」全部失败；要求操作浏览器看本地布局是否符合「非 AI 工具在画布上方、右侧 AI 直接操作画布 + 素材/模板面板」的企业级范式，并调研羚珑 `https://ling.jd.com/v4/design?template=...&type=edit` 的图层/页面概念（模板=多图层叠加，素材=最小图层）。
+
+- [x] **72 浏览器调研**：用 agent-browser 打开本地 `/editor` 截图 + DOM 审查；打开羚珑编辑页，记录工具位置、右侧 AI 面板、素材/模板面板、图层与页面概念；产出 `docs/specs/editor-layout-redesign/research.md`。
+- [x] **73 修复失败工具**：定位裁剪/水平翻转/垂直翻转/旋转 90°/放大 2x 的失败根因，先加回归测试再修，永久保留。
+- [x] **74 非 AI 工具上移**：把裁剪/翻转/旋转/缩放/对齐等非 AI 操作从左侧工具 rail 移到画布上方工具条，保持现有 `data-testid` 与后端契约。
+- [x] **75 右侧 AI 面板 + 素材/模板**：右侧增加 AI 直接操作画布的对话面板（类似羚珑「新对话」），以及可选素材/模板的面板（类似羚珑「模板/素材」抽屉），按图层概念组织：模板=多图层、素材=最小图层。
+- [x] **76 验证与评审**：前端 vitest **18 files/139 passed**、lint/build 绿、后端 pytest **267 passed/1 skipped**、脚本单测 6/6；真机三断点带 token + 上传全 PASS errors=0；judge 三轮复审（首轮 4 blocker → 次轮 3 blocker → 最终 **APPROVED 0 blocker**）；裁决 `docs/specs/editor-layout-redesign/progress/editor-layout.judge.md`；`HANDOFF.md` 更新 + 本地提交（不 push）。：TDD、全量测试/lint/build、真机三断点截图与参照并排目视、judge 模式 A 评审、`HANDOFF.md`/`TASKS.md` 更新、本地提交（不 push）。
+
 ## 已完成（2026-12-09 首页视觉升级：符合企业级审美，模式 A，未 push）
 > 来源：用户要求操作浏览器审查首页后裁决——信息架构符合企业级标准，视觉只算及格（工具卡单薄、Hero 空旷、素材尾行空 3 格、侧栏无图标、字号层级弱、品牌标识弱/文案偏 C 端）。用户确认「都做，先写 tasks 文档」。参照物：羚珑工具卡与侧栏的视觉语言 + RetouchBench 自有蓝白灰品牌（不照搬其图片/数据）。场景 @v1..@v7。
 

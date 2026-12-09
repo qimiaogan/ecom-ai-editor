@@ -1,5 +1,16 @@
 # HANDOFF
 
+更新时间：2026-12-09（续：编辑器修复与布局重构）
+
+## 2026-12-09 编辑器修复与布局重构（任务 72–76，模式 A，未 push）
+- 用户实机反馈 `/editor` 裁剪/翻转/旋转/放大 2x「全是失败的」，并要求浏览器看布局、对标羚珑。调研 `docs/specs/editor-layout-redesign/research.md`：工具后端执行其实成功（图层栈新增），但左侧工具栈重复列非 AI 工具（点了只选中、需再点「执行」）+ 对比滑杆默认 50% 遮住结果 → 用户感知失败。羚珑编辑页需登录，依据用户三张截图理解「非 AI 工具在画布上方、右侧 AI 对话 + 素材/模板面板、页面=模板=多图层、素材=最小图层」。
+- 修复：画布工具加中文 toast；`BeforeAfterSlider` 滑杆 50→0（before 遮罩宽度 0 = 结果完整可见，真机镜像图确认）；左侧工具栈过滤 5 个非 AI 工具（模块级 `CANVAS_ONLY`，含 URL 直达 `initialTool` 过滤），标题「AI 工具」。
+- 右侧 inspector 新增「AI 助手」tab：`AiInspectorPanel` 含 AI 对话（选工具 + prompt → `runTool` 写回画布）、素材（拉 `listBgAssets` 真实素材，点击以 `bg_asset_id` 作为单图层加入）、模板（点一套用 `background_replace`+`recolor`+`erase` 三次产出多图层）；素材缩略图走 `fetchAssetUrl` blob（JWT）。图层面板标题改「页面图层」。
+- judge 三轮：首轮 BLOCKED 4（素材/模板空壳、图层心智未落地、测试映射缺、选中态残留）→ 修（真实素材/模板行为 + 3 条面板测试 + 工具过滤测试 + 标题与 current 过滤）；次轮 BLOCKED 3（工具条常驻断言、AI onResult 集成测试、素材缩略图破图）→ 修（App 测试 @e2/@e3、fetchAssetUrl blob）→ 最终 **APPROVED 0 blocker**。
+- 验证：前端 vitest **18 files/139 passed**、lint/build exit 0；后端 pytest 267 passed/1 skipped；脚本单测 6/6；真机 1440/768/375 带 token + 上传全 PASS errors=0；agent-browser 确认左侧 `.tc .tc-tool` 12 个且无翻转、画布工具有翻转、素材 4/4 缩略图 blob 加载、点工具后镜像结果完整显示；截图 `docs/evidence/editor-{tool-fixed2,ai-assets-fixed,redesign-1440/768/375}.png`。
+- 裁决与工件：`docs/specs/editor-layout-redesign/{research,spec,contract,features}.md|json`、`progress/editor-layout.judge.md`（三轮原文保留）。
+- 未 push（本地提交，push 走审批门）。
+
 更新时间：2026-12-09（续：首页视觉升级）
 
 ## 2026-12-09 首页视觉升级（任务 65–71，模式 A，未 push）
