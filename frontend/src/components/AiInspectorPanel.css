@@ -1,0 +1,29 @@
+.ai-panel { display: flex; flex-direction: column; height: 100%; min-height: 320px; }
+.ai-tabs { display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #e5e6eb; }
+.ai-tabs button {
+  flex: 1; height: 28px; border: 1px solid #e5e6eb; border-radius: 6px;
+  background: #fff; color: #4e5969; font-size: 12px; cursor: pointer;
+}
+.ai-tabs button[aria-selected="true"] { border-color: #1664ff; background: #e8f3ff; color: #1664ff; font-weight: 600; }
+.ai-chat { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 10px; }
+.ai-empty { color: #6b7280; font-size: 12px; padding: 16px 8px; }
+.ai-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.5; }
+.ai-line { padding: 7px 9px; border-radius: 8px; background: #f2f5fa; color: #1d2129; }
+.ai-compose { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.ai-compose select, .ai-compose textarea {
+  width: 100%; border: 1px solid #e5e6eb; border-radius: 6px; padding: 7px 8px;
+  font-size: 12px; outline: none; background: #fff; color: #1d2129;
+}
+.ai-compose textarea { min-height: 64px; resize: vertical; }
+.ai-compose select:focus, .ai-compose textarea:focus { border-color: #1664ff; }
+.ai-compose button { align-self: flex-end; }
+.ai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; overflow-y: auto; }
+.ai-hint { grid-column: 1 / -1; margin: 0; color: #6b7280; font-size: 11px; }
+.ai-error { grid-column: 1 / -1; margin: 0; color: #d92d20; font-size: 11px; }
+.ai-item {
+  display: flex; flex-direction: column; gap: 4px; padding: 0; border: 1px solid #e5e6eb;
+  border-radius: 8px; background: #fff; overflow: hidden; cursor: pointer; text-align: left;
+}
+.ai-item:hover { border-color: #1664ff; }
+.ai-item img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.ai-item span { padding: 4px 6px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
