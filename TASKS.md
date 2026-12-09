@@ -1,9 +1,16 @@
 # TASKS
 
 ## 当前状态（2026-12-09）
-- **已做**：任务 01–103 全部 `[x]`；最新批次 101–103「/editor 左侧 6 项竖向按钮切换」真机三断点 3/3 pass（含逐项切换），前端 21 files/177 passed + lint/build 绿；97–100 批次 judge **APPROVED 0 blocker**、security APPROVED（0 serious）、后端 308 passed/1 skipped。
+- **已做**：任务 01–106 全部 `[x]`；最新批次 104–106「模板=拆好图层的真实数据 + 真机验证」三断点 3/3 pass（8 层/4 图全加载/拖入 8→9/console 0），前端 21 files/178 passed、后端 310 passed/1 skipped + lint/build 绿；97–100 judge **APPROVED 0 blocker**、security APPROVED。
 - **未做**：无（待做队列已清空）。
 - **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12 上限；通用 visual_check 对空态 /editor 仍因无画布/缩放条判 false。
+
+## 待做队列（2026-12-09，用户澄清：模板=拆好图层的图，补真实数据并真机验证）
+> 用户提供羚珑成品海报截图（多层文字/产品/装饰），明确“模板是指拆好图层的图”。上一轮内置模板只是 3 层占位，本轮补一组 8 层真实模板并在浏览器验证拖入组合。
+
+- [x] **104 TDD 补分层模板数据**：`backend/tests/test_true_layers.py` 先加「灭菌促销主图 ≥6 层、≥3 张真实图片层 + 3 个文字层」与「新增内置模板被逐条补插」红灯；`true_layers.py` 增 `灭菌促销主图`（4 图片层 + 4 文字层，同源静态路径）并把内置模板初始化改为按 id upsert。
+- [x] **105 前端资源与展示**：生成 `frontend/public/template-layers/{blue-badge,red-badge,product-bottle}.png`（带文字徽章、透明产品瓶）；`TrueLayersPage.tsx` 的 `loadThumb` 对同源 `/...` 静态层直接引用、不走素材 API；文字层行显示文案预览；前端新增红灯测试确认不请求素材接口且缩略图 src 正确。
+- [x] **106 真机视觉验证与收尾**：CDP 1440/768/375 打开 `/design` 上传图片→选「灭菌促销主图」→确认 8 层行、4 张图片 naturalWidth>0、文案预览，拖入一层后 8→9，console 0，3/3 pass；截图与参照目视核对（蓝色 99.9% 徽章、红色 SALE 角标、透明产品瓶、文字层）；证据 `docs/evidence/layered-template-*`；全量前端 178 passed、后端 310 passed/1 skipped、lint/build 绿；临时脚本已清理。
 
 ## 待做队列（2026-12-09，用户截图反馈：/editor 仍是横排标签，要做竖向侧边按钮切换）
 > 用户截图证明当前 `/editor` 左侧是「工具控制台 + 横排 工具/模板」，与羚珑参照的竖向 6 项不一致；上一轮只改了 `/design`。本轮目标：`/editor` 增加 56–64px 竖向导航（模板/文字/素材/工具[AI]/团队/我的），点击切换左侧面板；工具面板保持原工具控制台，模板套用后仍切回工具。模式 B 小功能 TDD，真机三断点必验。

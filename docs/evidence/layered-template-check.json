@@ -1,0 +1,125 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "width": 1440,
+      "pass": true,
+      "templateTestId": "tl-tpl-system-f592368af61353aca23d79e421f89a69",
+      "layerInfo": {
+        "count": 8,
+        "names": [
+          "拖拽或点击添加图层：冰蓝场景",
+          "拖拽或点击添加图层：产品瓶",
+          "拖拽或点击添加图层：蓝色徽章",
+          "拖拽或点击添加图层：红色角标",
+          "拖拽或点击添加图层：主标题",
+          "拖拽或点击添加图层：卖点",
+          "拖拽或点击添加图层：规格",
+          "拖拽或点击添加图层：品牌"
+        ],
+        "images": 4,
+        "loaded": 4,
+        "texts": [
+          "冰蓝场景图片",
+          "产品瓶图片",
+          "蓝色徽章图片",
+          "红色角标图片",
+          "T主标题灭菌率高达 99.9%文字",
+          "T卖点抗菌 24h文字",
+          "T规格420ml 家庭装文字",
+          "T品牌YOUR LOGO文字"
+        ],
+        "canvasLayers": 8,
+        "konvaImages": 0
+      },
+      "before": 8,
+      "after": 9,
+      "drag": "{\"kind\":\"template-layer\",\"templateId\":\"system-f592368af61353aca23d79e421f89a69\",\"layerIndex\":3}",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "templateRows": 8,
+      "canvasLayers": 9,
+      "errors": []
+    },
+    {
+      "width": 768,
+      "pass": true,
+      "templateTestId": "tl-tpl-system-f592368af61353aca23d79e421f89a69",
+      "layerInfo": {
+        "count": 8,
+        "names": [
+          "拖拽或点击添加图层：冰蓝场景",
+          "拖拽或点击添加图层：产品瓶",
+          "拖拽或点击添加图层：蓝色徽章",
+          "拖拽或点击添加图层：红色角标",
+          "拖拽或点击添加图层：主标题",
+          "拖拽或点击添加图层：卖点",
+          "拖拽或点击添加图层：规格",
+          "拖拽或点击添加图层：品牌"
+        ],
+        "images": 4,
+        "loaded": 4,
+        "texts": [
+          "冰蓝场景图片",
+          "产品瓶图片",
+          "蓝色徽章图片",
+          "红色角标图片",
+          "T主标题灭菌率高达 99.9%文字",
+          "T卖点抗菌 24h文字",
+          "T规格420ml 家庭装文字",
+          "T品牌YOUR LOGO文字"
+        ],
+        "canvasLayers": 8,
+        "konvaImages": 0
+      },
+      "before": 8,
+      "after": 9,
+      "drag": "{\"kind\":\"template-layer\",\"templateId\":\"system-f592368af61353aca23d79e421f89a69\",\"layerIndex\":3}",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "templateRows": 8,
+      "canvasLayers": 9,
+      "errors": []
+    },
+    {
+      "width": 375,
+      "pass": true,
+      "templateTestId": "tl-tpl-system-f592368af61353aca23d79e421f89a69",
+      "layerInfo": {
+        "count": 8,
+        "names": [
+          "拖拽或点击添加图层：冰蓝场景",
+          "拖拽或点击添加图层：产品瓶",
+          "拖拽或点击添加图层：蓝色徽章",
+          "拖拽或点击添加图层：红色角标",
+          "拖拽或点击添加图层：主标题",
+          "拖拽或点击添加图层：卖点",
+          "拖拽或点击添加图层：规格",
+          "拖拽或点击添加图层：品牌"
+        ],
+        "images": 4,
+        "loaded": 4,
+        "texts": [
+          "冰蓝场景图片",
+          "产品瓶图片",
+          "蓝色徽章图片",
+          "红色角标图片",
+          "T主标题灭菌率高达 99.9%文字",
+          "T卖点抗菌 24h文字",
+          "T规格420ml 家庭装文字",
+          "T品牌YOUR LOGO文字"
+        ],
+        "canvasLayers": 8,
+        "konvaImages": 0
+      },
+      "before": 8,
+      "after": 9,
+      "drag": "{\"kind\":\"template-layer\",\"templateId\":\"system-f592368af61353aca23d79e421f89a69\",\"layerIndex\":3}",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "templateRows": 8,
+      "canvasLayers": 9,
+      "errors": []
+    }
+  ]
+}
