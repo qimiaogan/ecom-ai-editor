@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../api/client";
 import type { TrueDocument, TrueLayer, TruePage } from "../api/client";
 import TrueLayerCanvas, { TEMPLATE_LAYER_MIME } from "../components/TrueLayerCanvas";
 import type { DroppedTemplateLayer } from "../components/TrueLayerCanvas";
+import { TEXT_GROUPS, TEXT_MATERIALS, TEXT_QUICK_STYLES } from "../data/textMaterials";
+import type { TextStylePreset } from "../data/textMaterials";
 import "./TrueLayersPage.css";
 
 type LeftTab = "templates" | "text" | "assets" | "tools" | "team" | "mine" | "matting";
@@ -32,13 +34,30 @@ export default function TrueLayersPage() {
   const [layerThumbs, setLayerThumbs] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [textSearch, setTextSearch] = useState("");
 
   const page: TruePage | null = doc?.pages?.find((p) => p.id === activePageId) || doc?.pages?.[0] || null;
   const selected: TrueLayer | null = page?.layers.find((l) => l.id === selectedLayerId) || null;
 
   const notify = (m: string) => { setNotice(m); setTimeout(() => setNotice(""), 3000); };
 
-  const applyDoc = (d: TrueDocument) => { setDoc(d); setSelectedLayerId(null); };
+  // 样式栏连续修改会在同一 revision 上并发写，必须串行化并本地递增 revision。
+  const docRef = useRef<TrueDocument | null>(null);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const commitDoc = useCallback((d: TrueDocument) => { docRef.current = d; setDoc(d); }, []);
+  const persistPages = useCallback((pages: TruePage[]) => {
+    const current = docRef.current;
+    if (!current) return;
+    const revision = current.revision;
+    commitDoc({ ...current, pages, revision: revision + 1 });
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      try {
+        commitDoc(await api.updateLayerDocument(current.image_id, pages, revision));
+      } catch (e) { notify(`保存失败：${String(e)}`); }
+    });
+  }, [commitDoc]);
+
+  const applyDoc = (d: TrueDocument) => { commitDoc(d); setSelectedLayerId(null); };
 
   const refreshTemplates = useCallback(async () => {
     const r = await api.listTemplates();
@@ -81,7 +100,7 @@ export default function TrueLayersPage() {
         layers: p.layers.map((l, i) => i === 0 ? { ...l, type: "image" as const, src: id } : l),
       }));
       const updated = await api.updateLayerDocument(imageId, pages, doc.revision);
-      setDoc(updated);
+      commitDoc(updated);
       notify("底图已替换，原有图层已保留");
     } catch (e) { notify(`上传失败：${String(e)}`); }
     finally { setBusy(false); }
@@ -154,35 +173,48 @@ export default function TrueLayersPage() {
     }, doc?.revision).then((d) => { applyDoc(d); notify("已添加文字图层"); });
   };
 
+  const addTextMaterial = (content: string, name: string, style: TextStylePreset) => {
+    if (!imageId || !page || busy) return;
+    const before = new Set(page.layers.map((l) => l.id));
+    void api.addLayer(imageId, page.id, {
+      type: "text", name, content, x: 120, y: 120, width: 520, height: 110,
+      z: page.layers.length, ...style,
+    }, doc?.revision).then((d) => {
+      commitDoc(d);
+      const created = d.pages.find((p) => p.id === page.id)?.layers.find((l) => !before.has(l.id));
+      setSelectedLayerId(created?.id ?? null);
+      notify(`已添加文字：${name}`);
+    }).catch((e) => notify(`添加失败：${String(e)}`));
+  };
+
   const changeLayer = (id: string, patch: Partial<TrueLayer>) => {
-    if (!page || !doc) return;
-    const pages = doc.pages.map((p) => p.id !== page.id ? p : {
+    const current = docRef.current;
+    if (!page || !current) return;
+    const pages = current.pages.map((p) => p.id !== page.id ? p : {
       ...p, layers: p.layers.map((l) => l.id === id ? { ...l, ...patch } : l),
     });
-    setDoc({ ...doc, pages });
-    void api.updateLayerDocument(doc.image_id, pages, doc.revision)
-      .then((d) => setDoc(d)).catch((e) => notify(`保存失败：${String(e)}`));
+    persistPages(pages);
   };
 
   const changePage = (patch: Partial<TruePage>) => {
-    if (!page || !doc) return;
-    const pages = doc.pages.map((p) => p.id === page.id ? { ...p, ...patch } : p);
-    setDoc({ ...doc, pages });
-    void api.updateLayerDocument(doc.image_id, pages, doc.revision)
-      .then((d) => setDoc(d)).catch((e) => notify(`保存失败：${String(e)}`));
+    const current = docRef.current;
+    if (!page || !current) return;
+    const pages = current.pages.map((p) => p.id === page.id ? { ...p, ...patch } : p);
+    persistPages(pages);
   };
 
   const moveLayer = (id: string, delta: number) => {
-    if (!page || !doc) return;
+    const current = docRef.current;
+    if (!page || !current) return;
     const sorted = [...page.layers].sort((a, b) => a.z - b.z);
     const idx = sorted.findIndex((l) => l.id === id);
     const target = idx + delta;
     if (idx < 0 || target < 0 || target >= sorted.length) return;
-    const pages = doc.pages.map((p) => p.id !== page.id ? p : {
+    const pages = current.pages.map((p) => p.id !== page.id ? p : {
       ...p, layers: sorted.map((l, i) => ({ ...l, z: i === idx ? target : i === target ? idx : i })),
     });
-    void api.updateLayerDocument(doc.image_id, pages, doc.revision)
-      .then((d) => { setDoc(d); setSelectedLayerId(id); }).catch((e) => notify(`排序失败：${String(e)}`));
+    setSelectedLayerId(id);
+    persistPages(pages);
   };
 
   const runMatting = async () => {
@@ -317,10 +349,43 @@ export default function TrueLayersPage() {
             </div>
           )}
           {leftTab === "text" && (
-            <div className="tl-ai">
-              <h2>文字</h2>
-              <p className="tl-hint">文字是独立图层，可拖动和改尺寸</p>
-              <button className="btn btn-primary" data-testid="tl-add-text" onClick={addTextLayer}>添加文字图层</button>
+            <div className="tl-text-libs">
+              <h2>文字素材</h2>
+              <input className="tl-text-search" data-testid="tl-text-search" placeholder="搜索文字"
+                     value={textSearch} onChange={(e) => setTextSearch(e.target.value)} />
+              <div className="tl-text-quick">
+                {TEXT_QUICK_STYLES.map((s) => (
+                  <button key={s.id} className="tl-text-quick" data-testid={`tl-text-quick-${s.id}`}
+                          title={s.label} onClick={() => addTextMaterial(s.label, s.label, s.style)}>
+                    <span className={`tl-text-quick-sample quick-${s.id}`}>{s.id === "warp" ? "T" : s.label}</span>
+                    <span>{s.label}</span>
+                  </button>
+                ))}
+              </div>
+              {TEXT_GROUPS.map((group) => {
+                const items = TEXT_MATERIALS.filter((m) => m.group === group
+                  && (!textSearch || `${m.name}${m.content}${m.group}`.includes(textSearch)));
+                if (!items.length) return null;
+                return (
+                  <section key={group} className="tl-text-group" data-testid={`tl-text-group-${group}`}>
+                    <h3>{group}</h3>
+                    <div className="tl-text-grid">
+                      {items.map((m) => (
+                        <button key={m.id} className="tl-text-material" data-testid={`tl-text-material-${m.id}`}
+                                title={m.name} onClick={() => addTextMaterial(m.content, m.name, m.style)}>
+                          <span className="tl-text-sample" style={{
+                            color: m.style.color,
+                            fontSize: Math.min(22, Math.max(11, Math.round((m.style.font_size || 40) / 4))),
+                            fontWeight: m.style.font_weight === "bold" ? 700 : 400,
+                            fontStyle: m.style.font_style === "italic" ? "italic" : "normal",
+                          }}>{m.content}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+              <button className="btn" data-testid="tl-add-text" onClick={addTextLayer}>添加自定义文字</button>
             </div>
           )}
           <div className="tl-ai" data-testid="tl-tools-panel" hidden={leftTab !== "tools"}>
@@ -385,6 +450,36 @@ export default function TrueLayersPage() {
                 <button data-testid="tl-point-mode" aria-pressed={pointMode}
                         onClick={() => setPointMode((v) => !v)}>{pointMode ? "退出点选" : "点选补图"}</button>
                 {points.length > 0 && <button data-testid="tl-clear-points" onClick={() => setPoints([])}>清除点位</button>}
+                {selected?.type === "text" && (
+                  <div className="tl-text-toolbar" data-testid="tl-text-toolbar">
+                    <input className="tl-text-content-input" data-testid="tl-text-content" aria-label="文字内容"
+                           value={selected.content || ""}
+                           onChange={(e) => changeLayer(selected.id, { content: e.target.value })} />
+                    <select data-testid="tl-text-font" aria-label="字体"
+                            value={selected.font_family || "Arial"}
+                            onChange={(e) => changeLayer(selected.id, { font_family: e.target.value })}>
+                      {["Arial", "微软雅黑", "思源黑体", "HarmonyOS Sans SC"].map((f) => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                    <input type="number" min="8" max="400" data-testid="tl-text-size" aria-label="字号"
+                           value={Math.round(selected.font_size || 48)}
+                           onChange={(e) => changeLayer(selected.id, { font_size: Number(e.target.value) })} />
+                    <button data-testid="tl-text-bold" aria-pressed={selected.font_weight === "bold"}
+                            onClick={() => changeLayer(selected.id, { font_weight: selected.font_weight === "bold" ? "normal" : "bold" })}>B</button>
+                    <button data-testid="tl-text-italic" aria-pressed={selected.font_style === "italic"}
+                            onClick={() => changeLayer(selected.id, { font_style: selected.font_style === "italic" ? "normal" : "italic" })}><i>I</i></button>
+                    <button data-testid="tl-text-underline" aria-pressed={selected.text_decoration === "underline"}
+                            onClick={() => changeLayer(selected.id, { text_decoration: selected.text_decoration === "underline" ? "none" : "underline" })}><u>U</u></button>
+                    <input type="color" data-testid="tl-text-color" aria-label="文字颜色"
+                           value={selected.color || "#1d2129"}
+                           onChange={(e) => changeLayer(selected.id, { color: e.target.value })} />
+                    {(["left", "center", "right"] as const).map((a) => (
+                      <button key={a} data-testid={`tl-text-align-${a}`} aria-pressed={(selected.align || "left") === a}
+                              onClick={() => changeLayer(selected.id, { align: a })}>
+                        {a === "left" ? "左对齐" : a === "center" ? "居中" : "右对齐"}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <TrueLayerCanvas layers={page.layers} width={page.width} height={page.height}
                                background={page.background} selectedId={selectedLayerId}
@@ -436,7 +531,7 @@ export default function TrueLayersPage() {
                 if (!doc) return;
                 const np = { ...doc.pages[0], id: crypto.randomUUID(), name: `页面 ${doc.pages.length + 1}`, layers: [...doc.pages[0].layers] };
                 void api.updateLayerDocument(doc.image_id, [...doc.pages, np], doc.revision)
-                  .then((d) => setDoc(d)).catch((e) => notify(`新增页面失败：${String(e)}`));
+                  .then((d) => commitDoc(d)).catch((e) => notify(`新增页面失败：${String(e)}`));
               }}>+ 新增页</button>
             </div>
             {page && <div className="tl-page-info" data-testid="tl-page-info">

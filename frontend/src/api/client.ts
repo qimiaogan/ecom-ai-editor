@@ -12,6 +12,9 @@ export interface TrueLayer {
   src: string | null; content: string | null;
   x: number; y: number; width: number; height: number; rotation: number;
   opacity: number; visible: boolean; locked: boolean; z: number; blend: string;
+  font_family?: string; font_size?: number; font_weight?: "normal" | "bold";
+  font_style?: "normal" | "italic"; text_decoration?: "none" | "underline";
+  color?: string; align?: "left" | "center" | "right";
 }
 export interface TruePage {
   id: string; name: string; width: number; height: number; background: string;

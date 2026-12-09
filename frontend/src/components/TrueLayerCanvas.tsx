@@ -204,8 +204,12 @@ function LayerNode({ layer, src, nodes, onSelect, onChange, interactive = true }
         locked={layer.locked}
       >
         {layer.type === "text" ? (
-          <Text text={layer.content || layer.name} width={layer.width} fontSize={Math.max(12, layer.height * 0.6)}
-                fill="#1d2129" />
+          <Text text={layer.content || layer.name} width={layer.width}
+                fontFamily={layer.font_family || "Arial"}
+                fontSize={layer.font_size || Math.max(12, layer.height * 0.6)}
+                fontStyle={`${layer.font_weight === "bold" ? "bold" : "normal"} ${layer.font_style === "italic" ? "italic" : "normal"}`}
+                textDecoration={layer.text_decoration === "underline" ? "underline" : ""}
+                fill={layer.color || "#1d2129"} align={layer.align || "left"} />
         ) : image ? (
           <KonvaImage image={image} width={layer.width} height={layer.height} />
         ) : (

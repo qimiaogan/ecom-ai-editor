@@ -35,6 +35,13 @@ class LayerIn(BaseModel):
     locked: bool = False
     z: int = Field(0, ge=0, le=1000)
     blend: Literal["normal", "multiply", "screen", "overlay"] = "normal"
+    font_family: str = Field("Arial", max_length=64, pattern=r"^[\w\u4e00-\u9fa5 \-]+$")
+    font_size: float = Field(48, ge=8, le=400)
+    font_weight: Literal["normal", "bold"] = "normal"
+    font_style: Literal["normal", "italic"] = "normal"
+    text_decoration: Literal["none", "underline"] = "none"
+    color: str = Field("#1d2129", pattern="^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
+    align: Literal["left", "center", "right"] = "left"
 
 
 class PageIn(BaseModel):

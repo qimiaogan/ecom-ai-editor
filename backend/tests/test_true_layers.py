@@ -62,6 +62,32 @@ def test_t1_add_layer_is_independent_element(client: TestClient) -> None:
     assert added["id"] != "base"
 
 
+def test_t1_text_style_persists(client: TestClient) -> None:
+    """文字素材的字体样式必须随图层一起存取。"""
+    iid = _upload_image(client)
+    r = client.post("/api/layers/add", json={
+        "image_id": iid,
+        "layer": {"type": "text", "name": "标题文案", "content": "爆款清仓",
+                  "font_family": "微软雅黑", "font_size": 64, "font_weight": "bold",
+                  "font_style": "italic", "text_decoration": "underline",
+                  "color": "#1664ff", "align": "center"},
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    layer = r.json()["pages"][0]["layers"][-1]
+    assert layer["font_family"] == "微软雅黑" and layer["font_size"] == 64
+    assert layer["font_weight"] == "bold" and layer["font_style"] == "italic"
+    assert layer["text_decoration"] == "underline" and layer["color"] == "#1664ff"
+    assert layer["align"] == "center"
+
+
+def test_t1_text_style_rejects_bad_color(client: TestClient) -> None:
+    iid = _upload_image(client)
+    r = client.post("/api/layers/add", json={
+        "image_id": iid, "layer": {"type": "text", "content": "x", "color": "red"},
+    }, headers=_hdr())
+    assert r.status_code == 422
+
+
 def test_t1_revision_conflict(client: TestClient) -> None:
     iid = _upload_image(client)
     r = client.post("/api/layers/add", json={

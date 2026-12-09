@@ -383,4 +383,73 @@ describe("TrueLayersPage @t1..@t6", () => {
       .toBe("/templates-real/winter-skincare.png");
     expect(screen.getByTestId("tl-tpl-layer-static-tpl-2").textContent).toContain("灭菌率高达 99.9%");
   });
+
+  it("@text 文字素材库按分组展示，点击素材添加带样式的文字层并选中", async () => {
+    (api.addLayer as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      async (_imageId: string, _pageId: string, layer: Record<string, unknown>) => ({
+        ...doc,
+        pages: [{ ...page, layers: [...page.layers, { ...page.layers[0], ...layer,
+          id: "text-1", type: "text", name: "标题文案", z: 1 }] }],
+      }),
+    );
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-text"));
+    expect(screen.getByTestId("tl-text-search")).toBeTruthy();
+    expect(screen.getByTestId("tl-text-group-基础文字")).toBeTruthy();
+    expect(screen.getByTestId("tl-text-group-促销标语")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("tl-text-material-hero-sale"));
+    await waitFor(() => expect(api.addLayer).toHaveBeenCalled());
+    const passed = (api.addLayer as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[2];
+    expect(passed).toMatchObject({ type: "text", content: "爆款简洁纸品", font_weight: "bold" });
+    await waitFor(() => expect(screen.getByTestId("tl-text-toolbar")).toBeTruthy());
+  });
+
+  it("@text 顶部样式栏修改字号后持久化到文字图层", async () => {
+    (api.addLayer as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      async (_imageId: string, _pageId: string, layer: Record<string, unknown>) => ({
+        ...doc,
+        pages: [{ ...page, layers: [...page.layers, { ...page.layers[0], ...layer,
+          id: "text-1", type: "text", name: "标题文案", z: 1 }] }],
+      }),
+    );
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-text"));
+    fireEvent.click(screen.getByTestId("tl-text-material-hero-sale"));
+    await waitFor(() => expect(screen.getByTestId("tl-text-toolbar")).toBeTruthy());
+    (api.updateLayerDocument as ReturnType<typeof vi.fn>).mockClear();
+    fireEvent.change(screen.getByTestId("tl-text-size"), { target: { value: "72" } });
+    await waitFor(() => expect(api.updateLayerDocument).toHaveBeenCalled());
+    const pages = (api.updateLayerDocument as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[1];
+    expect(pages[0].layers.find((l: { id: string }) => l.id === "text-1").font_size).toBe(72);
+  });
+
+  it("@text 连续修改样式串行写回，不产生 revision 冲突", async () => {
+    let revision = doc.revision;
+    (api.updateLayerDocument as ReturnType<typeof vi.fn>).mockImplementation(
+      async (_imageId: string, pages: typeof doc.pages, expected?: number) => {
+        if (expected !== revision) throw new Error(`revision 冲突：${expected} != ${revision}`);
+        revision += 1;
+        return { ...doc, pages, revision };
+      },
+    );
+    (api.addLayer as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      async (_imageId: string, _pageId: string, layer: Record<string, unknown>) => ({
+        ...doc,
+        pages: [{ ...page, layers: [...page.layers, { ...page.layers[0], ...layer,
+          id: "text-1", type: "text", name: "标题文案", z: 1 }] }],
+      }),
+    );
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-text"));
+    fireEvent.click(screen.getByTestId("tl-text-material-hero-sale"));
+    await waitFor(() => expect(screen.getByTestId("tl-text-toolbar")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("tl-text-size"), { target: { value: "72" } });
+    fireEvent.change(screen.getByTestId("tl-text-color"), { target: { value: "#f53f3f" } });
+    await waitFor(() => expect(api.updateLayerDocument).toHaveBeenCalledTimes(2), { timeout: 3000 });
+    expect(revision).toBeGreaterThan(doc.revision);
+    expect(screen.queryByText(/revision 冲突/)).toBeNull();
+  });
 });

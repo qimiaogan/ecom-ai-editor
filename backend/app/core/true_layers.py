@@ -45,6 +45,13 @@ def new_layer(**kw) -> dict:
         "locked": bool(kw.get("locked", False)),
         "z": int(kw.get("z", 0)),
         "blend": blend,
+        "font_family": str(kw.get("font_family") or "Arial"),
+        "font_size": float(kw.get("font_size", 48)),
+        "font_weight": kw.get("font_weight") if kw.get("font_weight") in ("normal", "bold") else "normal",
+        "font_style": kw.get("font_style") if kw.get("font_style") in ("normal", "italic") else "normal",
+        "text_decoration": kw.get("text_decoration") if kw.get("text_decoration") in ("none", "underline") else "none",
+        "color": str(kw.get("color") or "#1d2129"),
+        "align": kw.get("align") if kw.get("align") in ("left", "center", "right") else "left",
     }
 
 
