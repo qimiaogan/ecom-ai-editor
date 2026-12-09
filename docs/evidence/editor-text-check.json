@@ -1,0 +1,92 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "width": 1440,
+      "pass": true,
+      "library": {
+        "search": true,
+        "groups": 5,
+        "materials": 11,
+        "quick": 4
+      },
+      "filtered": 2,
+      "added": {
+        "text": "爆款简洁纸品",
+        "toolbar": true,
+        "canvasActions": false,
+        "navSelected": "true"
+      },
+      "styled": {
+        "fontSize": "72px",
+        "color": "rgb(245, 63, 63)",
+        "align": "center",
+        "toolbarSize": "72",
+        "bold": "true"
+      },
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "toolbarVisible": true,
+      "overlay": true,
+      "errors": []
+    },
+    {
+      "width": 768,
+      "pass": true,
+      "library": {
+        "search": true,
+        "groups": 5,
+        "materials": 11,
+        "quick": 4
+      },
+      "filtered": 2,
+      "added": {
+        "text": "爆款简洁纸品",
+        "toolbar": true,
+        "canvasActions": false,
+        "navSelected": "true"
+      },
+      "styled": {
+        "fontSize": "72px",
+        "color": "rgb(245, 63, 63)",
+        "align": "center",
+        "toolbarSize": "72",
+        "bold": "true"
+      },
+      "innerWidth": 768,
+      "scrollWidth": 753,
+      "toolbarVisible": true,
+      "overlay": true,
+      "errors": []
+    },
+    {
+      "width": 375,
+      "pass": true,
+      "library": {
+        "search": true,
+        "groups": 5,
+        "materials": 11,
+        "quick": 4
+      },
+      "filtered": 2,
+      "added": {
+        "text": "爆款简洁纸品",
+        "toolbar": true,
+        "canvasActions": false,
+        "navSelected": "true"
+      },
+      "styled": {
+        "fontSize": "72px",
+        "color": "rgb(245, 63, 63)",
+        "align": "center",
+        "toolbarSize": "72",
+        "bold": "true"
+      },
+      "innerWidth": 375,
+      "scrollWidth": 360,
+      "toolbarVisible": true,
+      "overlay": true,
+      "errors": []
+    }
+  ]
+}
