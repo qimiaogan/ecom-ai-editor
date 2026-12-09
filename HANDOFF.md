@@ -18,7 +18,7 @@
 - 回填：`backfill_legacy_owners()` 从 5 类权威表（edit_history / edit_history_archive / layer_document / layer_snapshot / asset_meta）收集 `(key, owner)`，`resource_owner` 哨兵 `__owner_backfill_v1__` 做一次性完成标记，`yield_per(500)` 分批 + 单事务 `add_all` + 标记；并发 IntegrityError 整批回滚；marker 命中/失败分支 `_reload_owners_from_db()` 补灌，消除多 worker 内存分歧。`init_db()` 启动调用（局部 import 无循环依赖）。
 - TDD 8 条：prod 强制（构造+运行时）、bg-asset 404、5 类权威源回填、归档/快照落库、幂等不覆盖、4 线程并发、完成标记真 bite（后插历史行不被回填 + 旧 key 重灌）。
 - 评审：judge 四轮（首轮 B1 归档/快照测试缺 + B2 启动性能 → 次轮 B3 多 worker 内存 + B4 守卫测试不 bite → 终审 **APPROVED 0 blocker**，裁决 `docs/specs/security-followup/progress/tasks-87-88*.judge.md`）；security 两轮 APPROVED（0 critical/serious，2 moderate 已修）。
-- 验证：后端 **306 passed/1 skipped**（专项 8）、前端 **20 files/155 passed** + tsc/lint/build 绿；真机拖拽 pass。未 push（本地提交走审批门）。
+- 验证：后端 **306 passed/1 skipped**（专项 8）、前端 **20 files/155 passed** + tsc/lint/build 绿；真机拖拽 pass。本地提交 `460ac3a`，未 push（本地提交走审批门）。
 
 ## 2026-12-09 笔画智能抠图（任务 83–86，模式 A，已提交 c765d76，未 push）
 - 用户三连问：图层语义（换图图层是否保留）、上传一张图怎么拆层、能否笔画像 Photoshop 抠图；确认「进行处理」。方案：无需新模型，GrabCut 原生 `GC_INIT_WITH_MASK` 支持笔画硬种子。
