@@ -22,6 +22,9 @@ const CATEGORY_LABEL: Record<string, string> = {
   generate: "生成 GENERATE",
 };
 
+// @e1/@e2 非 AI 本地像素工具由画布上方工具条承接，左侧工具栈永不展示。
+const CANVAS_ONLY = new Set(["crop", "flip_horizontal", "flip_vertical", "rotate_90", "upscale"]);
+
 /** @s7 默认值来自后端：按 param.default 初始化每个控件。 */
 function initialParams(tool: Tool): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -93,7 +96,10 @@ export default function ToolConsole({
   const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
   const [assetBusy, setAssetBusy] = useState(false);
 
-  const current = useMemo(() => tools.find((t) => t.name === selected) || null, [tools, selected]);
+  const current = useMemo(() => {
+    if (selected && CANVAS_ONLY.has(selected)) return null;
+    return tools.find((t) => t.name === selected) || null;
+  }, [tools, selected]);
   const noImageRequired = current?.category === "generate";
 
   // @s1 工具清单来自后端
@@ -159,7 +165,8 @@ export default function ToolConsole({
 
   // @s2 工具清单到达后按 URL 参数预选；无参数时保持默认换背景。
   useEffect(() => {
-    if (!initialTool || !tools.some((t) => t.name === initialTool)) return;
+    if (!initialTool || CANVAS_ONLY.has(initialTool)) return;
+    if (!tools.some((t) => t.name === initialTool)) return;
     setSelected(initialTool);
   }, [initialTool, tools]);
 
@@ -177,10 +184,11 @@ export default function ToolConsole({
     setParams((p) => ({ ...p, bg_asset_id: selectedAssetId || "" }));
   }, [selectedAssetId]);
 
-  // @s1 按 category 分栏展示
+  // @e1/@e2 非 AI 本地像素工具统一由画布上方工具条承接，左侧只列 AI 工具。
   const grouped = useMemo(() => {
     const m = new Map<string, Tool[]>();
     for (const t of tools) {
+      if (CANVAS_ONLY.has(t.name)) continue;
       const arr = m.get(t.category) || [];
       arr.push(t);
       m.set(t.category, arr);

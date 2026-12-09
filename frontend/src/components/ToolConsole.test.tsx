@@ -24,6 +24,11 @@ const GENERATE: Tool = {
   ],
 };
 
+const FLIP: Tool = {
+  name: "flip_horizontal", label: "水平翻转", description: "本地像素变换",
+  category: "retouch", queued: false, params: [],
+};
+
 const BACKGROUND: Tool = {
   name: "background_replace",
   label: "换背景",
@@ -66,6 +71,13 @@ beforeEach(() => {
   fetchAssetUrl.mockResolvedValue("blob:asset");
   runTool.mockResolvedValue({ result_id: "r1", tool: "erase", meta: {} });
   streamBackgroundReplace.mockResolvedValue("r-sse");
+});
+
+it("@e2 左侧工具栈不显示非 AI 工具，URL 直达也不渲染其表单", async () => {
+  listTools.mockResolvedValue([FLIP, BACKGROUND]);
+  render(<ToolConsole imageId="img-1" imageUrl="blob:x" onResult={() => {}} initialTool="flip_horizontal" />);
+  await waitFor(() => expect(screen.queryByText("水平翻转")).toBeNull());
+  expect(screen.queryByText("本地像素变换")).toBeNull();
 });
 
 describe("ToolConsole 首屏渲染（白屏回归）", () => {

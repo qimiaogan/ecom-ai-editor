@@ -34,7 +34,7 @@ export default function BeforeAfterSlider({
   transform = IDENTITY_TRANSFORM, onTransformChange,
   pointMode = false, points = [], onPointsChange, onPointModeToggle,
 }: Props) {
-  const [pos, setPos] = useState(50);
+  const [pos, setPos] = useState(0);
   const [zoom, setZoom] = useState(1);
   const naturalRef = useRef({ w: 1, h: 1 });
   const active = layers.find((l) => l.id === activeId);

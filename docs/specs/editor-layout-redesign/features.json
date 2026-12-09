@@ -1,0 +1,12 @@
+{
+  "feature": "editor-layout-redesign",
+  "status": "building",
+  "scenarios": [
+    { "id": "@e1", "desc": "5 个非 AI 工具点击即执行并显示结果，左侧栈去重" },
+    { "id": "@e2", "desc": "非 AI 工具只在画布上方工具条" },
+    { "id": "@e3", "desc": "右侧 AI 对话面板直接操作画布" },
+    { "id": "@e4", "desc": "素材/模板面板，素材=最小图层，模板=多图层叠加" },
+    { "id": "@e5", "desc": "页面图层心智：模板套用后多图层可独立操作" },
+    { "id": "@e6", "desc": "TDD + 全量验证 + 真机 + judge 评审" }
+  ]
+}

@@ -174,6 +174,51 @@ describe("App 工作台修图直达", () => {
       source: "result", ref_asset_id: "r1",
     })));
   });
+
+  it("@e2 画布工具条常驻 5 个非 AI 工具", async () => {
+    (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-tools");
+    render(<App />);
+    const input = screen.getByTestId("upload-input") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
+    await waitFor(() => {
+      for (const name of ["裁剪", "水平翻转", "垂直翻转", "旋转 90 度", "放大两倍"]) {
+        expect(document.querySelector(`.canvas-actions button[aria-label="${name}"]`)).toBeTruthy();
+      }
+    });
+  });
+
+  it("@e3 AI tab 执行后写回画布结果", async () => {
+    (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-ai");
+    (api.runTool as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ result_id: "ai-r1" });
+    (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:ai-result");
+    render(<App />);
+    const input = screen.getByTestId("upload-input") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
+    await waitFor(() => expect((api.uploadImage as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalled());
+    fireEvent.click(await screen.findByTestId("inspector-ai-tab"));
+    fireEvent.change(await screen.findByTestId("ai-prompt"), { target: { value: "换白底" } });
+    const aiRun = screen.getByTestId("ai-run") as HTMLButtonElement;
+    await waitFor(() => expect(aiRun.disabled).toBe(false));
+    fireEvent.click(aiRun);
+    await waitFor(() => expect(api.runTool).toHaveBeenCalledWith("background_replace", "img-ai", expect.objectContaining({ prompt: "换白底" })));
+    await waitFor(() => expect(screen.getByTestId("canvas-after")).toBeTruthy());
+  });
+
+  it("@e1 画布工具条点击非 AI 工具后立即显示结果", async () => {
+    (api.runTool as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ result_id: "canvas-r1" });
+    (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:canvas-result");
+    (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-canvas");
+    render(<App />);
+    const input = screen.getByTestId("upload-input") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
+    const flipBtn = await screen.findByRole("button", { name: "水平翻转" });
+    await waitFor(() => expect((flipBtn as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(flipBtn);
+    await waitFor(() => expect(api.runTool).toHaveBeenCalledWith("flip_horizontal", "img-canvas", {}));
+    await waitFor(() => expect(screen.getByTestId("canvas-after")).toBeTruthy());
+    // 滑杆是 before 遮罩宽度：0 表示结果图完整可见
+    expect(document.querySelector('[aria-label="修前修后对比"]')).toBeTruthy();
+  });
 });
 
 describe("App 首屏鉴权顺序（401 回归）", () => {

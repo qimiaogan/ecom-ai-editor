@@ -224,7 +224,7 @@ export default function LayerPanel({ history, activeId, onPick, onLayersChange, 
 
   return (
     <div className="lp">
-      <div className="bc-title">图层</div>
+      <div className="bc-title">页面图层</div>
       <div className="lp-actions">
         <button data-testid="layer-undo" disabled={undoDisabled}
                 onClick={() => void jump(-1)}>撤销</button>

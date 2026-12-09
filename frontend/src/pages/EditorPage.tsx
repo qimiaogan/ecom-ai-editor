@@ -6,6 +6,7 @@ import TemplateLibrary from "../components/TemplateLibrary";
 import BatchConsole from "../components/BatchConsole";
 import AssetLibrary from "../components/AssetLibrary";
 import HistoryPanel from "../components/HistoryPanel";
+import AiInspectorPanel from "../components/AiInspectorPanel";
 import LayerPanel, { type LayerView } from "../components/LayerPanel";
 import ProviderSettings from "../components/ProviderSettings";
 import SponsorBanner from "../components/SponsorBanner";
@@ -47,7 +48,7 @@ export default function EditorPage() {
   const [layerDocVersion, setLayerDocVersion] = useState(0);
   const [layers, setLayers] = useState<LayerView[]>([]);
   const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
-  const [rightTab, setRightTab] = useState<"layers" | "history">("layers");
+  const [rightTab, setRightTab] = useState<"layers" | "history" | "ai">("layers");
   const [leftTab, setLeftTab] = useState<"tools" | "templates">("tools");
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
@@ -220,16 +221,23 @@ export default function EditorPage() {
     }
   }, [activeId]);
 
+  const CANVAS_TOOL_LABELS: Record<string, string> = {
+    crop: "裁剪", flip_horizontal: "水平翻转", flip_vertical: "垂直翻转",
+    rotate_90: "旋转 90°", upscale: "放大",
+  };
+
   const onBatchDone = useCallback(() => undefined, []);
 
   const runCanvasTool = useCallback(async (name: string, params: Record<string, unknown>) => {
     if (!activeId) return;
+    const label = CANVAS_TOOL_LABELS[name] || name;
     try {
       const r = await api.runTool(name, activeId, params);
       onToolResult(r.result_id);
       setCenterTab("canvas");
+      notify(`${label} 完成，已在画布显示结果`);
     } catch (e) {
-      notify(`画布操作失败：${e instanceof Error ? e.message : String(e)}`);
+      notify(`${label} 失败：${e instanceof Error ? e.message : String(e)}`);
     }
   }, [activeId, onToolResult, notify]);
 
@@ -316,7 +324,7 @@ export default function EditorPage() {
         <aside className="tool-rail">
           <div className="rail-head">
             <strong>工具控制台</strong>
-            <span>工具箱</span>
+            <span>AI 工具</span>
           </div>
           <div className="rail-tabs" role="tablist" aria-label="左侧面板">
             <button role="tab" aria-selected={leftTab === "tools"}
@@ -438,6 +446,8 @@ export default function EditorPage() {
                     onClick={() => setRightTab("layers")}>图层</button>
             <button role="tab" aria-selected={rightTab === "history"}
                     onClick={() => setRightTab("history")}>历史</button>
+            <button role="tab" aria-selected={rightTab === "ai"} data-testid="inspector-ai-tab"
+                    onClick={() => setRightTab("ai")}>AI 助手</button>
           </div>
           <div id="layer-panel" hidden={rightTab !== "layers"}>
             <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
@@ -446,6 +456,9 @@ export default function EditorPage() {
           </div>
           <div id="history-panel" hidden={rightTab !== "history"}>
             {authReady && <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />}
+          </div>
+          <div id="ai-panel" hidden={rightTab !== "ai"} data-testid="ai-panel-wrapper">
+            <AiInspectorPanel imageId={activeId} onRun={runCanvasTool} onExample={applyExample} />
           </div>
         </aside>
       </div>
