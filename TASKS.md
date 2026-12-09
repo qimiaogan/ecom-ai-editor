@@ -1,5 +1,16 @@
 # TASKS
 
+## 已完成（2026-12-09 首页视觉升级：符合企业级审美，模式 A，未 push）
+> 来源：用户要求操作浏览器审查首页后裁决——信息架构符合企业级标准，视觉只算及格（工具卡单薄、Hero 空旷、素材尾行空 3 格、侧栏无图标、字号层级弱、品牌标识弱/文案偏 C 端）。用户确认「都做，先写 tasks 文档」。参照物：羚珑工具卡与侧栏的视觉语言 + RetouchBench 自有蓝白灰品牌（不照搬其图片/数据）。场景 @v1..@v7。
+
+- [x] **65 设计工件与参照对齐**：`docs/specs/home-visual-upgrade/{spec.md,contract.md,features.json}` 落盘；明确每项改进的验收标准、断点要求、回归锁位置；本任务不动代码。
+- [x] **66 工具卡升级（@v1）**：6 张卡图标放大 + 每项一个低饱和主题色底 + 中文副标题 + hover 抬升/阴影；href 与 6 个真实 tool id 不变；SVG 仍本地无脚本。`HomePage.test.tsx` 断言图标/副标题/主题色 class 存在。
+- [x] **67 Hero 视觉锚点（@v2）**：首屏加入示例图/拖拽提示区，消除 1440 下左标题右按钮的大片留白；上传入口可用；375/768 保持紧凑不溢出。
+- [x] **68 素材网格 4 列（@v3）**：桌面 5→4 列（12 张 = 4+4+4 尾行填满），响应式 4/3/2/1；沿用 516px webp 缩略图；`visual_check.mjs` 加首行 4 张断言防回退。
+- [x] **69 侧栏图标与字号层级（@v4/@v5）**：侧栏 5 项加本地 SVG 图标（16–18px、选中蓝）；h1 28–32px / h2 20px / 正文 14px / 辅助 12px，对比度达标；搜索占位符与文案去 C 端词（「灵感」→「模板」）。
+- [x] **70 品牌标识（@v6）**：顶栏 logo 从 RB 方块升级为自有 SVG 标识（呼应 AI 修图），与文字锁定；顶栏高度与布局不变。
+- [x] **71 验证与评审闭环（@v7）**：TDD 全程；前端 vitest **17 files/132 passed** + lint/build 绿 + 后端 pytest **267 passed/1 skipped** + 脚本单测 6/6；真机 1440/768/375 全 PASS（firstRow 4/2/1、选中图标 `rgb(22,100,255)`、errors=0）+ 三断点截图目视核对；judge 首轮 BLOCKED 2 项（`<img>+currentColor` 选中图标不变蓝、断点与契约不符）→ 修（mask-image 着色、1439/1023/767 断点）→ 复审 APPROVED（0 blocker）；`HANDOFF.md` 更新 + 本地提交（不 push）。
+
 ## 已完成（2026-12-08 素材中心与工具入口 library-and-tools，模式 A，未 push）
 - [x] **60 spec 工件**：`docs/specs/library-and-tools/{spec,contract,features}.md|json` 落盘并批准；C1~C6 + @s1..@s8；用户确认 5 点（收藏独立/使用过素材进我的空间/恢复原位/真删/SVG 图标）。
 - [x] **61 后端**：3 表（user_asset/favorite/recycle_bin）、9 端点（我的空间/收藏夹/回收站）全 owner 隔离；软删+恢复原位+永久删除；`store.delete_object` 统一入口（owner 校验 + key 映射 + 状态清理）；12 条契约测试。

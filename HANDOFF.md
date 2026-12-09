@@ -1,5 +1,16 @@
 # HANDOFF
 
+更新时间：2026-12-09（续：首页视觉升级）
+
+## 2026-12-09 首页视觉升级（任务 65–71，模式 A，未 push）
+- 用户操作浏览器审查首页后裁决：信息架构符合企业级标准，视觉只算及格；确认「都做，先写 tasks 文档」。先登记 TASKS 65–71，再产出 `docs/specs/home-visual-upgrade/{spec,contract,features}.md|json`（C1~C7 + @v1..@v7），全程 TDD。
+- 实现（纯前端，后端零改动）：工具卡 6 张改主题色托底 + 32px 图标 + 副标题 + hover 抬升；Hero 加示例图 + 拖拽提示视觉锚点；素材网格桌面 5→4 列（4+4+4 尾行填满）、断点 1439/1023/767 → 4/3/2/1；侧栏 5 项加本地 SVG 图标；h1 30px / h2 20px / 正文 14px；文案去「灵感」改「素材」；顶栏 logo 改自有渐变 SVG 标识（`/icons/brand.svg`）。新增 6 个本地 SVG（1 brand + 5 nav），无脚本/外链。6 个 tool id 与 href 完全未变。
+- judge 首轮 BLOCKED 2 项：① `<img>` 加载 `currentColor` SVG 导致选中项图标仍黑（截图证实）→ 改 `mask-image` + `background-color`，选中态 `#1664ff`，`visual_check.mjs` 加 `activeNavIconColor` 真机取色断言；② 网格断点 1180/900 与契约 1440/1024/768 不符 → 改 1439/1023/767 并移除 900px 块内覆盖规则，脚本门槛同步 1440。复审 APPROVED（0 blocker）。
+- 验证：前端 vitest **17 files/132 passed**（Node 22.22.2）、lint/build exit 0；脚本单测 6/6；后端 pytest **267 passed/1 skipped**；真机 1440/768/375 三断点全 PASS（firstRow 4/2/1、activeNavIconColor=rgb(22,100,255)、errors=0）；截图 `docs/evidence/visual-upgrade-{1440,768,375}.png` + 审查前 `audit-home-{1440,full,375,768}.png`，已目视对比确认视觉实质改善。
+- 复审裁决：`docs/specs/home-visual-upgrade/progress/home-visual.judge.md`（首轮+复审，原文保留）。
+- 残留 nit（不阻断）：旧 WebKit 需 `-webkit-mask-image` 前缀；局部辅助文字仍 9/11px；工具卡本体仍白底（主题色仅在图标托底）；judge 环境 Node 绑定异常致其本地 vitest 无法复跑（与本轮无关）。
+- 未 push（本地提交，push 走审批门）。
+
 更新时间：2026-12-08（续：素材中心与工具入口）
 
 ## 2026-12-08 素材中心与工具入口（任务 60–64，模式 A，未 push）
