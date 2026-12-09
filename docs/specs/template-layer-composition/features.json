@@ -1,0 +1,24 @@
+{
+  "feature": "template-layer-composition",
+  "mode": "A",
+  "target": "/design",
+  "scenarios": [
+    { "id": "@n1", "contract": "C1,C5", "criteria": "左栏 6 项含 AI badge，legacy testid 与图标兼容不破" },
+    { "id": "@n2", "contract": "C2", "criteria": "模板选中后展示独立图层行且保留整页套用" },
+    { "id": "@n3", "contract": "C3", "criteria": "拖入/点击模板层追加独立图层，坐标按 zoom 与真实 rect 换算" },
+    { "id": "@n4", "contract": "C4", "criteria": "我的保存当前页为模板并刷新列表；团队为诚实占位" },
+    { "id": "@n5", "contract": "C6", "criteria": "1440/768/375 真机三断点视觉与 console 门" },
+    { "id": "@n6", "contract": "C7", "criteria": "TDD + 全量测试/lint/build + judge 0 blocker + 文档闭环" },
+    { "id": "@b1", "contract": "边界", "criteria": "无图拖入不添加" },
+    { "id": "@b2", "contract": "边界", "criteria": "非法 MIME/kind 的 drop 被忽略" },
+    { "id": "@b3", "contract": "边界", "criteria": "模板无 pages/索引越界被忽略" },
+    { "id": "@b4", "contract": "边界", "criteria": "模板层缩略图失败静默" },
+    { "id": "@b5", "contract": "边界", "criteria": "落点钳制在页面范围内" }
+  ],
+  "mini_features": [
+    { "id": 97, "title": "设计工件与视觉上下文", "files": [".impeccable.md", "docs/specs/template-layer-composition/*"] },
+    { "id": 98, "title": "左侧 6 项导航与面板", "files": ["TrueLayersPage.tsx", "TrueLayersPage.css", "api/client.ts"] },
+    { "id": 99, "title": "模板分层展示与拖入组合", "files": ["TrueLayersPage.tsx", "TrueLayerCanvas.tsx", "api/client.ts"] },
+    { "id": 100, "title": "验证与评审闭环", "files": ["tests", "evidence", "TASKS.md", "HANDOFF.md"] }
+  ]
+}

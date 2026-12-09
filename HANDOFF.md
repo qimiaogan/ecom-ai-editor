@@ -1,5 +1,16 @@
 # HANDOFF
 
+更新时间：2026-12-09（任务 97–100 完成，待做队列再清空）
+
+## 2026-12-09 /design 模板分层图片与拖拽组合（任务 97–100，模式 A）
+- 用户截图要求左栏按「模板 / 文字 / 素材 / 工具（AI badge）/ 团队 / 我的」排列，并明确「模板 = 分好图层的图片，在这个画图上可以拖拽不同的图层进行组合」。目标页 `/design`，`/editor` 未改。
+- 实现：`TrueLayersPage` 左栏 6 项（图标用 mask-image 真着色、工具项紫色 AI 徽标；`tl-left-matting` 作为工具面板内入口保留 legacy testid）；模板 `pages` 不再丢弃，模板卡选中后展开独立图层行（图片/文字/占位），每行 HTML5 draggable 且可点击加入；`TrueLayerCanvas` 宿主新增精确 MIME `application/x-rb-template-layer` 的 `onDragOver/onDrop`，按 zoom + `getBoundingClientRect` 换算页面坐标并居中钳制，经 `api.addLayer` 追加独立图层，不替换整页；「我的」显示当前稿并可「保存当前页为模板」（复用既有 `POST /api/templates`），「团队」为诚实占位；新增 `api.TrueTemplate/createTemplate`。
+- 图标 `<img>`→`<span>+mask-image` 的依据：L-20261204-1 实测 `<img>+currentColor` 无法真着色；在 spec/contract/.impeccable 三处书面 justification，真机指标改 `maskImage !== none` + 选中色 `rgb(22, 100, 255)`，不采用 naturalWidth。
+- 安全闸门：security 首轮 1 serious（A04 无限加层，拖放放大）——在 `backend/app/core/true_layers.py:update_document` 持锁写入前加 100 层硬上限（覆盖 add/PUT/apply/matting 全路径），`add_layer` 的 z 钳制 ≤1000；2 条后端回归（100 层后 add→409、101 层 update→ValueError）。复审 APPROVED（0 critical/0 serious，1 既有非阻塞 moderate：matting 的 z=max+1/+2 未钳制，自伤型，本轮未改）。后端 2 文件属白名单外最小补丁，已补记 spec 白名单。
+- 验证：TDD 红灯 8 条失败→全绿，新增 4 条边界锁（@b1/@b3/@b4/@b5）；前端 **21 files/175 passed**、后端 **308 passed/1 skipped**、lint(tsc)/build 绿（Node 22.22.2）；真机 1440/768/375 三断点真实 drop 事件全 pass（nav 宽 64/56/56px、选中图标蓝色、6 项导航、拖后图层 3→4、console 0），证据 `docs/evidence/template-composition-{1440,768,375}.png` + `template-composition-check.json`。
+- 评审：judge 两轮（首轮 B1 窄屏 nav 52px、B2 四条边界无测试、B3 图标指标、B4 judge 环境 Node 20 → 逐修并用 Node 22 复跑 → 复审 **APPROVED 0 blocker**），裁决 `docs/specs/template-layer-composition/progress/template-layer-composition.judge.md`；security 裁决同目录 `.security.md`。无删测试/放宽断言。
+- 残留 nit（不阻断）：@b1 drop 目标为空态宿主；@b4 未显式断言「静默」；matting z 钳制待后续；通用 `visual_check.mjs` 不覆盖 `/design`（本轮用一次性 CDP 脚本验证，已清理）。
+
 更新时间：2026-12-09（任务 93–96 完成，待做队列再清空）
 
 ## 2026-12-09 /editor 图层真叠加（任务 93–96，模式 A）

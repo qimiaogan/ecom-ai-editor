@@ -1,0 +1,113 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "width": 1440,
+      "pass": true,
+      "before": 3,
+      "drag": {
+        "mime": "{\"kind\":\"template-layer\",\"templateId\":\"system-ca10813cca4359b79379d92dc42ec9cd\",\"layerIndex\":1}",
+        "x": 378,
+        "y": 378
+      },
+      "navCount": 6,
+      "navLabels": [
+        "模板",
+        "文字",
+        "素材",
+        "工具AI",
+        "团队",
+        "我的"
+      ],
+      "aiBadge": "AI",
+      "maskedIcons": 8,
+      "activeIconColor": "rgb(22, 100, 255)",
+      "legacyMatting": true,
+      "uploaded": true,
+      "tplButtons": 2,
+      "tplLayerRows": 3,
+      "after": 4,
+      "layerRows": 4,
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "navBox": {
+        "w": 64,
+        "h": 844
+      },
+      "text": "RetouchBench · 真图层编辑器\n合成导出\n模板\n文字\n素材\n工具\nAI\n团队\n我的\n模板\n\n模板 = 预分好图层的图片；拖动单个图层到画布自由组合\n\n促销主图\n3 层\n图\n背景\n图片\nT\n主标题\n文字\nT\n副标题\n文字\n白底商品图\n3 层\n对比 \n点选补图\nAI 助手\n页面\n图层\nAI 助手\n\n先选中一个图",
+      "errors": []
+    },
+    {
+      "width": 768,
+      "pass": true,
+      "before": 3,
+      "drag": {
+        "mime": "{\"kind\":\"template-layer\",\"templateId\":\"system-ca10813cca4359b79379d92dc42ec9cd\",\"layerIndex\":1}",
+        "x": 378,
+        "y": 378
+      },
+      "navCount": 6,
+      "navLabels": [
+        "模板",
+        "文字",
+        "素材",
+        "工具AI",
+        "团队",
+        "我的"
+      ],
+      "aiBadge": "AI",
+      "maskedIcons": 8,
+      "activeIconColor": "rgb(22, 100, 255)",
+      "legacyMatting": true,
+      "uploaded": true,
+      "tplButtons": 2,
+      "tplLayerRows": 3,
+      "after": 4,
+      "layerRows": 4,
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "navBox": {
+        "w": 56,
+        "h": 844
+      },
+      "text": "RetouchBench · 真图层编辑器\n合成导出\n面板\n模板\n文字\n素材\n工具\nAI\n团队\n我的\n模板\n\n模板 = 预分好图层的图片；拖动单个图层到画布自由组合\n\n促销主图\n3 层\n图\n背景\n图片\nT\n主标题\n文字\nT\n副标题\n文字\n白底商品图\n3 层\n对比 \n点选补图\nAI 助手\n页面\n图层\nAI 助手\n\n先选中",
+      "errors": []
+    },
+    {
+      "width": 375,
+      "pass": true,
+      "before": 3,
+      "drag": {
+        "mime": "{\"kind\":\"template-layer\",\"templateId\":\"system-6babd5c7058a562892ebd7c9ef193032\",\"layerIndex\":1}",
+        "x": 378,
+        "y": 378
+      },
+      "navCount": 6,
+      "navLabels": [
+        "模板",
+        "文字",
+        "素材",
+        "工具AI",
+        "团队",
+        "我的"
+      ],
+      "aiBadge": "AI",
+      "maskedIcons": 8,
+      "activeIconColor": "rgb(22, 100, 255)",
+      "legacyMatting": true,
+      "uploaded": true,
+      "tplButtons": 2,
+      "tplLayerRows": 3,
+      "after": 4,
+      "layerRows": 4,
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "navBox": {
+        "w": 56,
+        "h": 837
+      },
+      "text": "RetouchBench · 真图层编辑器\n合成导出\n面板\n模板\n文字\n素材\n工具\nAI\n团队\n我的\n模板\n\n模板 = 预分好图层的图片；拖动单个图层到画布自由组合\n\n白底商品图\n3 层\n图\n白底\n图片\n图\n商品位\n图片\nT\n商品说明\n文字\n促销主图\n3 层\n对比 \n点选补图\nAI 助手\n页面\n图层\nAI 助手\n\n先选",
+      "errors": []
+    }
+  ]
+}

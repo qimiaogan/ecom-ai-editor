@@ -1,9 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-09）
-- **已做**：任务 01–96 全部 `[x]`；最新批次 93–96「/editor 图层真叠加 + 点击只选中」judge 三轮终审 **APPROVED 0 blocker**、真机三断点 3/3 pass；前端 21 files/163 passed + lint/build 绿。
+- **已做**：任务 01–100 全部 `[x]`；最新批次 97–100「/design 6 项导航 + 模板分层拖入组合」judge 复审 **APPROVED 0 blocker**、security APPROVED（0 serious）、真机三断点 3/3 pass；前端 21 files/175 passed、后端 308 passed/1 skipped + lint/build 绿。
 - **未做**：无（待做队列已清空）。
 - **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12 上限；通用 visual_check 对空态 /editor 仍因无画布/缩放条判 false。
+
+## 待做队列（2026-12-09，用户截图反馈：模板/文字/素材 + 模板图层拖拽组合）
+> 用户截图为竖向 6 项导航：模板 / 文字 / 素材 / 工具（AI badge）/ 团队 / 我的，并明确「模板的概念是分好图层的图片，在这个画图上可以拖拽不同的图层进行组合」。目标页 `/design`（真图层编辑器，已有模板/素材/文字/抠图四入口与 Konva 多元素画布）；`/editor` 是工具结果编辑器，不在本轮范围。模式 A，白名单见 `docs/specs/template-layer-composition/spec.md`。
+
+- [x] **97 设计工件**：`.impeccable.md` 视觉上下文 + `docs/specs/template-layer-composition/{spec,contract,features}.md|json` 落盘；C1–C7 / @n1..@n6 + @b1..@b5；白名单 12→14 文件（安全补丁补记）。本任务不动代码。
+- [x] **98 左侧 6 项导航与面板**：`LeftTab` 扩为 templates/text/assets/tools/team/mine/matting（matting 保留为工具面板内入口，legacy `tl-left-matting` 与 `.tl-left-icon` 不破）；工具项带 AI badge；团队为诚实占位、我的显示当前稿信息并可「保存当前页为模板」（复用既有 `POST /api/templates`）；client 补 `createTemplate`、模板类型带上 `pages`；图标改 mask-image 着色并书面 justification。
+- [x] **99 模板分层展示与拖入组合**：模板卡选中后展开其独立图层行（图片/文字），每行 HTML5 draggable 且可点击添加；`TrueLayerCanvas` 宿主新增 `onDragOver/onDrop`，按 zoom 与 `getBoundingClientRect` 换算页面坐标，回调 `api.addLayer` 生成新独立图层（不替换整页），落点钳制在页面内；保留「套用整个模板」原行为与 `tl-tpl-${id}` testid。
+- [x] **100 验证与评审闭环**：TDD 红灯先行（8 条失败→全绿）+ 4 条边界回归；前端 21 files/175 passed、后端 308 passed/1 skipped、lint/build 绿；真机 1440/768/375 三断点真实 drop 事件 3/3 pass（nav 64/56/56px、选中色 rgb(22,100,255)、console 0），证据 `docs/evidence/template-composition*`；judge 两轮（首轮 4 blocker→复审 **APPROVED 0 blocker**）、security 两轮（A04 无限加层 serious→后端 100 层硬上限+z 钳制→APPROVED 0 serious）；白名单外后端补丁 2 文件已补记。
 
 ## 待做队列（2026-12-09，用户截图反馈：图层叠加）
 > 用户引用羚珑编辑页：图层应真实在同一页面层层叠加（多张图同时可见），而不是点击一个图层就把画布切成那一张结果图。当前 `/editor` 的 `onLayerPick` → `onHistoryPick` 只替换 `afterUrl`，画布永远单图；`/design` 已是真叠加无需改。
