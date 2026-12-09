@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as api from "../api/client";
 import type { TrueDocument, TrueLayer, TruePage } from "../api/client";
-import TrueLayerCanvas from "../components/TrueLayerCanvas";
+import TrueLayerCanvas, { TEMPLATE_LAYER_MIME } from "../components/TrueLayerCanvas";
+import type { DroppedTemplateLayer } from "../components/TrueLayerCanvas";
 import "./TrueLayersPage.css";
 
-type LeftTab = "templates" | "assets" | "text" | "matting";
+type LeftTab = "templates" | "text" | "assets" | "tools" | "team" | "mine" | "matting";
 type RightTab = "ai" | "pages" | "layers";
 type BrushMode = "off" | "fg" | "bg";
 
@@ -24,7 +25,8 @@ export default function TrueLayersPage() {
   const [strokes, setStrokes] = useState<number[][]>([]);
   const [brushRadius, setBrushRadius] = useState(12);
   const [prompt, setPrompt] = useState("");
-  const [templates, setTemplates] = useState<{ id: string; name: string }[]>([]);
+  const [templates, setTemplates] = useState<api.TrueTemplate[]>([]);
+  const [activeTemplateId, setActiveTemplateId] = useState<string | null>(null);
   const [assets, setAssets] = useState<api.BgAsset[]>([]);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [layerThumbs, setLayerThumbs] = useState<Record<string, string>>({});
@@ -38,9 +40,11 @@ export default function TrueLayersPage() {
 
   const applyDoc = (d: TrueDocument) => { setDoc(d); setSelectedLayerId(null); };
 
-  useEffect(() => {
-    api.listTemplates().then((r) => setTemplates(r.items.map((t) => ({ id: t.id, name: t.name })))).catch(() => {});
+  const refreshTemplates = useCallback(async () => {
+    const r = await api.listTemplates();
+    setTemplates(r.items);
   }, []);
+  useEffect(() => { void refreshTemplates().catch(() => {}); }, [refreshTemplates]);
 
   const loadThumb = useCallback(async (src: string) => {
     if (!src || layerThumbs[src]) return;
@@ -53,6 +57,10 @@ export default function TrueLayersPage() {
   }, [layerThumbs]);
 
   useEffect(() => { page?.layers.forEach((l) => { if (l.src) void loadThumb(l.src); }); }, [page, loadThumb]);
+
+  const activeTemplate = templates.find((t) => t.id === activeTemplateId) || null;
+  const templateLayers = useMemo(() => activeTemplate?.pages?.[0]?.layers ?? [], [activeTemplate]);
+  useEffect(() => { templateLayers.forEach((l) => { if (l.src) void loadThumb(l.src); }); }, [templateLayers, loadThumb]);
 
   const upload = async (file: File) => {
     setBusy(true);
@@ -91,6 +99,7 @@ export default function TrueLayersPage() {
   };
 
   const applyTpl = async (id: string) => {
+    setActiveTemplateId(id);
     if (!imageId || !page || busy) return;
     setBusy(true);
     try {
@@ -98,6 +107,39 @@ export default function TrueLayersPage() {
       applyDoc(d);
       notify(`模板已套用，生成 ${d.pages[0].layers.length} 个独立图层`);
     } catch (e) { notify(`套用失败：${String(e)}`); }
+    finally { setBusy(false); }
+  };
+
+  const addTemplateLayer = (layer: TrueLayer, x?: number, y?: number) => {
+    if (!imageId || !page || busy) return;
+    const clamp = (v: number, size: number, total: number) =>
+      Math.round(Math.max(0, Math.min(v, Math.max(0, total - size))));
+    void api.addLayer(imageId, page.id, {
+      type: layer.type, name: layer.name, src: layer.src, content: layer.content,
+      x: clamp(x ?? layer.x, layer.width, page.width),
+      y: clamp(y ?? layer.y, layer.height, page.height),
+      width: layer.width, height: layer.height, rotation: layer.rotation,
+      opacity: layer.opacity, visible: layer.visible, locked: false, blend: layer.blend,
+      z: page.layers.length,
+    }, doc?.revision).then((d) => { applyDoc(d); notify(`已加入图层：${layer.name}`); })
+      .catch((e) => notify(`加层失败：${String(e)}`));
+  };
+
+  const handleDropLayer = (spec: DroppedTemplateLayer, x: number, y: number) => {
+    if (!imageId || !page) return;
+    const layer = templates.find((t) => t.id === spec.templateId)?.pages?.[0]?.layers?.[spec.layerIndex];
+    if (!layer) return;
+    addTemplateLayer(layer, x - layer.width / 2, y - layer.height / 2);
+  };
+
+  const saveTemplate = async () => {
+    if (!page || busy) return;
+    setBusy(true);
+    try {
+      await api.createTemplate(`我的模板 ${templates.length + 1}`, [page]);
+      await refreshTemplates();
+      notify("已保存为模板，可在「模板」中拆层使用");
+    } catch (e) { notify(`保存失败：${String(e)}`); }
     finally { setBusy(false); }
   };
 
@@ -193,14 +235,17 @@ export default function TrueLayersPage() {
         <nav className="tl-left" data-testid="tl-left-rail" aria-label="左侧工具栏">
           {([
             ["templates", "模板", "/icons/nav/templates.svg"],
-            ["assets", "素材", "/icons/nav/space.svg"],
             ["text", "文字", "/icons/tools/text-to-image.svg"],
-            ["matting", "抠图", "/icons/tools/matting.svg"],
+            ["assets", "素材", "/icons/nav/space.svg"],
+            ["tools", "工具", "/icons/tools/adjust.svg"],
+            ["team", "团队", "/icons/nav/favorite.svg"],
+            ["mine", "我的", "/icons/nav/space.svg"],
           ] as [LeftTab, string, string][]).map(([k, label, icon]) => (
             <button key={k} data-testid={`tl-left-${k}`} aria-current={leftTab === k}
                     title={label} className={leftTab === k ? "active" : ""} onClick={() => setLeftTab(k)}>
-              <img className="tl-left-icon" src={icon} alt="" aria-hidden="true" />
-              <span>{label}</span>
+              <span className="tl-left-icon" role="img" aria-label={label}
+                    style={{ maskImage: `url(${icon})`, WebkitMaskImage: `url(${icon})` }} />
+              <span className="tl-nav-label">{label}{k === "tools" && <em className="tl-ai-badge">AI</em>}</span>
             </button>
           ))}
         </nav>
@@ -209,9 +254,39 @@ export default function TrueLayersPage() {
           {leftTab === "templates" && (
             <div className="tl-grid" data-testid="tl-templates">
               <h2>模板</h2>
-              <p className="tl-hint">模板 = 多个预置图层叠加</p>
-              {templates.map((t) => <button key={t.id} data-testid={`tl-tpl-${t.id}`}
-                                            onClick={() => void applyTpl(t.id)}>{t.name}</button>)}
+              <p className="tl-hint">模板 = 预分好图层的图片；拖动单个图层到画布自由组合</p>
+              {templates.length === 0 && <p className="tl-hint" data-testid="tl-templates-empty">暂无模板</p>}
+              {templates.map((t) => (
+                <div key={t.id} className="tl-tpl-card">
+                  <button data-testid={`tl-tpl-${t.id}`} className={activeTemplateId === t.id ? "active" : ""}
+                          onClick={() => void applyTpl(t.id)}>
+                    {t.name}<span className="tl-tpl-count">{t.pages?.[0]?.layers?.length ?? 0} 层</span>
+                  </button>
+                  {activeTemplateId === t.id && (
+                    <div className="tl-tpl-layers" data-testid={`tl-tpl-layers-${t.id}`}>
+                      {(t.pages?.[0]?.layers ?? []).map((l, i) => (
+                        <div key={l.id || i} className="tl-tpl-layer"
+                             data-testid={`tl-tpl-layer-${t.id}-${i}`} draggable
+                             aria-label={`拖拽或点击添加图层：${l.name}`}
+                             title={`拖拽或点击添加：${l.name}`}
+                             onDragStart={(e) => {
+                               e.dataTransfer.setData(TEMPLATE_LAYER_MIME, JSON.stringify({
+                                 kind: "template-layer", templateId: t.id, layerIndex: i,
+                               }));
+                               e.dataTransfer.effectAllowed = "copy";
+                             }}
+                             onClick={() => addTemplateLayer(l)}>
+                          {l.type === "text" ? <span className="tl-tpl-layer-text">T</span>
+                            : l.src && layerThumbs[l.src] ? <img src={layerThumbs[l.src]} alt="" />
+                            : <span className="tl-tpl-layer-ph">图</span>}
+                          <span className="tl-tpl-layer-name">{l.name}</span>
+                          <span className="tl-tpl-layer-type">{l.type === "text" ? "文字" : "图片"}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           )}
           {leftTab === "assets" && (
@@ -242,6 +317,36 @@ export default function TrueLayersPage() {
               <button className="btn btn-primary" data-testid="tl-add-text" onClick={addTextLayer}>添加文字图层</button>
             </div>
           )}
+          <div className="tl-ai" data-testid="tl-tools-panel" hidden={leftTab !== "tools"}>
+            <h2>工具</h2>
+            <p className="tl-hint">AI 助手在右侧面板，笔刷抠图从这里进入。</p>
+            <button className="tl-tool-entry" data-testid="tl-left-matting"
+                    onClick={() => setLeftTab("matting")}>
+              <span className="tl-left-icon" role="img" aria-label="抠图"
+                    style={{ maskImage: "url(/icons/tools/matting.svg)", WebkitMaskImage: "url(/icons/tools/matting.svg)" }} />
+              <span>抠图</span>
+            </button>
+            <button className="tl-tool-entry" data-testid="tl-open-ai"
+                    onClick={() => { setRightTab("ai"); setRightOpen(true); }}>
+              <span className="tl-left-icon" role="img" aria-label="AI 助手"
+                    style={{ maskImage: "url(/icons/tools/adjust.svg)", WebkitMaskImage: "url(/icons/tools/adjust.svg)" }} />
+              <span>AI 助手（右侧）</span>
+            </button>
+          </div>
+          <div className="tl-ai" data-testid="tl-team-panel" hidden={leftTab !== "team"}>
+            <h2>团队</h2>
+            <p className="tl-hint">团队共享暂未开放。当前版本仅支持个人图层稿与本地模板。</p>
+          </div>
+          <div className="tl-ai" data-testid="tl-mine-panel" hidden={leftTab !== "mine"}>
+            <h2>我的</h2>
+            <div className="tl-my-doc" data-testid="tl-my-doc">
+              {imageId ? <><span>当前稿 {imageId}</span><span>{doc?.pages?.length ?? 0} 页 · {page?.layers.length ?? 0} 层</span></>
+                : <span>尚未上传图片</span>}
+            </div>
+            <button className="btn btn-primary" data-testid="tl-save-template"
+                    disabled={!imageId || !page || busy} onClick={() => void saveTemplate()}>保存当前页为模板</button>
+            <p className="tl-hint">保存后可在「模板」中把每个图层单独拖到画布。</p>
+          </div>
           {leftTab === "matting" && (
             <div className="tl-ai" data-testid="tl-matting-panel">
               <h2>智能抠图</h2>
@@ -282,7 +387,8 @@ export default function TrueLayersPage() {
                                pointMode={pointMode && brushMode === "off"} points={points}
                                onPointAdd={(x, y, label) => setPoints((p) => [...p, [x, y, label]])}
                                mattingMode={brushMode} strokes={strokes} brushRadius={brushRadius}
-                               onStroke={(x, y, r, label) => setStrokes((p) => [...p, [x, y, r, label]])} />
+                               onStroke={(x, y, r, label) => setStrokes((p) => [...p, [x, y, r, label]])}
+                               onDropLayer={handleDropLayer} />
             </>
           ) : (
             <div className="tl-empty">上传一张图片开始；页面由多个独立图层组成</div>

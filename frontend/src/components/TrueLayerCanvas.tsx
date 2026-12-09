@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { DragEvent } from "react";
 import { Circle, Group, Image as KonvaImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
 import type Konva from "konva";
 import type { TrueLayer } from "../api/client";
 import "./TrueLayerCanvas.css";
+
+export const TEMPLATE_LAYER_MIME = "application/x-rb-template-layer";
+export interface DroppedTemplateLayer {
+  kind: "template-layer";
+  templateId: string;
+  layerIndex: number;
+}
 
 interface Props {
   layers: TrueLayer[];
@@ -22,6 +30,7 @@ interface Props {
   strokes?: number[][];
   onStroke?: (x: number, y: number, r: number, label: number) => void;
   brushRadius?: number;
+  onDropLayer?: (spec: DroppedTemplateLayer, x: number, y: number) => void;
 }
 
 function useImage(src: string | null) {
@@ -41,7 +50,7 @@ function useImage(src: string | null) {
 export default function TrueLayerCanvas({
   layers, width, height, background = "#ffffff", selectedId, onSelect, onChange,
   zoom, srcMap = {}, comparePos = 100, pointMode, points = [], onPointAdd,
-  mattingMode = "off", strokes = [], onStroke, brushRadius = 12,
+  mattingMode = "off", strokes = [], onStroke, brushRadius = 12, onDropLayer,
 }: Props) {
   const nodes = useRef<Record<string, Konva.Group | null>>({});
   const trRef = useRef<Konva.Transformer | null>(null);
@@ -99,8 +108,33 @@ export default function TrueLayerCanvas({
 
   const stopDrawing = () => { drawingRef.current = false; lastStrokeRef.current = null; };
 
+  const acceptsDrop = (e: DragEvent<HTMLDivElement>) =>
+    Boolean(onDropLayer) && Array.from(e.dataTransfer?.types ?? []).includes(TEMPLATE_LAYER_MIME);
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!acceptsDrop(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  };
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    if (!acceptsDrop(e)) return;
+    e.preventDefault();
+    const raw = e.dataTransfer.getData(TEMPLATE_LAYER_MIME);
+    if (!raw) return;
+    let spec: DroppedTemplateLayer;
+    try { spec = JSON.parse(raw) as DroppedTemplateLayer; } catch { return; }
+    if (!spec || spec.kind !== "template-layer" || typeof spec.templateId !== "string"
+      || !Number.isInteger(spec.layerIndex)) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    onDropLayer?.(
+      spec,
+      Math.round((e.clientX - rect.left) / zoom),
+      Math.round((e.clientY - rect.top) / zoom),
+    );
+  };
+
   return (
-    <div className="true-canvas-host" data-testid="true-canvas" data-layer-count={layers.length}>
+    <div className="true-canvas-host" data-testid="true-canvas" data-layer-count={layers.length}
+         data-drop-ready={Boolean(onDropLayer)} onDragOver={handleDragOver} onDrop={handleDrop}>
       <Stage width={width * zoom} height={height * zoom} scaleX={zoom} scaleY={zoom}
              onMouseDown={handleStageMouseDown} onMouseMove={handleStageMouseMove}
              onMouseUp={stopDrawing} onMouseLeave={stopDrawing}>

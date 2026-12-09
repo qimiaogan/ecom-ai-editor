@@ -70,6 +70,29 @@ def test_t1_revision_conflict(client: TestClient) -> None:
     assert r.status_code == 409
 
 
+def test_t1_add_layer_hard_cap_409(client: TestClient) -> None:
+    """A04：拖放/加层不能无限撑大文档。"""
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    page = dict(doc["pages"][0])
+    page["layers"] = [dict(page["layers"][0], id=f"l{i}", z=i) for i in range(100)]
+    true_layers.update_document("alice", iid, [page])
+    r = client.post("/api/layers/add", json={
+        "image_id": iid, "page_id": page["id"],
+        "layer": {"type": "text", "content": "overflow"},
+    }, headers=_hdr())
+    assert r.status_code == 409, r.text
+
+
+def test_t1_update_document_rejects_101_layers(client: TestClient) -> None:
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    page = dict(doc["pages"][0])
+    page["layers"] = [dict(page["layers"][0], id=f"l{i}", z=i) for i in range(101)]
+    with pytest.raises(ValueError, match="100"):
+        true_layers.update_document("alice", iid, [page])
+
+
 def test_t1_owner_isolated(client: TestClient) -> None:
     iid = _upload_image(client, "alice")
     assert client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr("bob")).status_code == 404

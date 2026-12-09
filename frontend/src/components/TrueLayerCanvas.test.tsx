@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef, forwardRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import TrueLayerCanvas from "./TrueLayerCanvas";
@@ -153,5 +153,42 @@ describe("TrueLayerCanvas（@t4 真实交互）", () => {
     expect(container.querySelector('[data-konva="Group"]')?.getAttribute("data-draggable")).toBe("false");
     expect(container.querySelector('[data-konva="Circle"]')).not.toBeNull();
     expect(screen.getByTestId("true-canvas-compare").style.width).toBe("60%");
+  });
+
+  it("@n3 drop 按 zoom 与宿主 rect 把视口坐标换算为页面坐标", () => {
+    const onDropLayer = vi.fn();
+    const { container } = render(
+      <TrueLayerCanvas layers={[]} width={200} height={200} selectedId={null}
+                       onSelect={vi.fn()} onChange={vi.fn()} zoom={2} onDropLayer={onDropLayer} />,
+    );
+    const host = container.querySelector('[data-testid="true-canvas"]') as HTMLElement;
+    host.getBoundingClientRect = () => ({
+      left: 20, top: 10, width: 400, height: 400, right: 420, bottom: 410, x: 20, y: 10,
+      toJSON: () => ({}),
+    }) as DOMRect;
+    const payload = JSON.stringify({ kind: "template-layer", templateId: "t1", layerIndex: 0 });
+    const dt = { types: ["application/x-rb-template-layer"], dropEffect: "none", getData: () => payload };
+    fireEvent.dragOver(host, { dataTransfer: dt });
+    expect(dt.dropEffect).toBe("copy");
+    const drop = new MouseEvent("drop", { bubbles: true, cancelable: true, clientX: 220, clientY: 130 });
+    Object.defineProperty(drop, "dataTransfer", { value: dt });
+    host.dispatchEvent(drop);
+    expect(onDropLayer).toHaveBeenCalledWith(
+      { kind: "template-layer", templateId: "t1", layerIndex: 0 }, 100, 60,
+    );
+  });
+
+  it("@b2 未知 MIME / 非法 kind 的 drop 被忽略", () => {
+    const onDropLayer = vi.fn();
+    const { container } = render(
+      <TrueLayerCanvas layers={[]} width={200} height={200} selectedId={null}
+                       onSelect={vi.fn()} onChange={vi.fn()} zoom={1} onDropLayer={onDropLayer} />,
+    );
+    const host = container.querySelector('[data-testid="true-canvas"]') as HTMLElement;
+    fireEvent.drop(host, { dataTransfer: { types: ["text/plain"], getData: () => "{}" } });
+    fireEvent.drop(host, { dataTransfer: {
+      types: ["application/x-rb-template-layer"], getData: () => JSON.stringify({ kind: "evil" }),
+    } });
+    expect(onDropLayer).not.toHaveBeenCalled();
   });
 });

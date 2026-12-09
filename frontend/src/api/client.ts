@@ -20,6 +20,9 @@ export interface TruePage {
 export interface TrueDocument {
   image_id: string; revision: number; history_seq: number; pages: TruePage[];
 }
+export interface TrueTemplate {
+  id: string; name: string; owner: string; pages: TruePage[];
+}
 
 export function fetchLayerDocument(imageId: string): Promise<TrueDocument> {
   return req(`/layers/document?image_id=${encodeURIComponent(imageId)}`);
@@ -32,8 +35,13 @@ export function addLayer(imageId: string, pageId: string | null, layer: Partial<
 export function updateLayerDocument(imageId: string, pages: TruePage[], revision?: number): Promise<TrueDocument> {
   return req("/layers/document", { method: "PUT", headers: JSON_HEADER, body: JSON.stringify({ image_id: imageId, pages, revision }) });
 }
-export function listTemplates(): Promise<{ items: { id: string; name: string; owner: string; pages: TruePage[] }[] }> {
+export function listTemplates(): Promise<{ items: TrueTemplate[] }> {
   return req("/templates");
+}
+export function createTemplate(name: string, pages: TruePage[]): Promise<TrueTemplate> {
+  return req("/templates", {
+    method: "POST", headers: JSON_HEADER, body: JSON.stringify({ name, pages }),
+  });
 }
 export function applyTemplate(templateId: string, imageId: string, pageId: string | null, revision?: number): Promise<TrueDocument> {
   return req(`/templates/${encodeURIComponent(templateId)}/apply`, {

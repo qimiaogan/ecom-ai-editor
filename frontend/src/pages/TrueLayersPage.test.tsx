@@ -41,7 +41,15 @@ vi.mock("../api/client", () => ({
     { ...page.layers[0], id: "l2", type: "text", name: "标题", content: "SALE" },
     { ...page.layers[0], id: "l3", type: "text", name: "副标题" },
   ] }] })),
-  listTemplates: vi.fn(async () => ({ items: [{ id: "t1", name: "促销主图" }] })),
+  listTemplates: vi.fn(async () => ({ items: [{
+    id: "t1", name: "促销主图", owner: "__system__",
+    pages: [{ ...page, layers: [
+      { ...page.layers[0], id: "tl-bg", name: "背景", src: "bg-1", z: 0 },
+      { ...page.layers[0], id: "tl-title", type: "text", name: "主标题", content: "SALE",
+        x: 60, y: 80, width: 300, height: 60, z: 1 },
+    ] }],
+  }] })),
+  createTemplate: vi.fn(async () => ({ id: "t-new", name: "我的模板", owner: "demo", pages: [page] })),
   listBgAssets: vi.fn(async () => [{ asset_id: "bg-1", url: "u", width: 1, height: 1, filename: "素材1" }]),
   uploadBgAsset: vi.fn(async () => ({ asset_id: "bg-1", url: "u", width: 1, height: 1 })),
   fetchAssetUrl: vi.fn(async () => "blob:asset"),
@@ -192,5 +200,167 @@ describe("TrueLayersPage @t1..@t6", () => {
     expect(pages[0].layers[0].src).toBe("img-1");
     expect(pages[0].layers[1].name).toBe("素材");
     expect(screen.getByTestId("tl-layers").querySelectorAll(".tl-layer").length).toBe(before);
+  });
+
+  it("@n1 左栏为 6 项导航，工具带 AI 徽标，抠图 legacy 入口保留", async () => {
+    renderPage();
+    for (const k of ["templates", "text", "assets", "tools", "team", "mine"]) {
+      const btn = screen.getByTestId(`tl-left-${k}`);
+      expect(btn.querySelector(".tl-left-icon")).toBeTruthy();
+      expect(btn.textContent?.trim().length).toBeGreaterThan(0);
+    }
+    expect(screen.getByTestId("tl-left-tools").textContent).toContain("AI");
+    const legacy = screen.getByTestId("tl-left-matting");
+    expect(legacy.querySelector(".tl-left-icon")).toBeTruthy();
+    expect(legacy.textContent).toContain("抠图");
+    fireEvent.click(legacy);
+    expect(screen.getByTestId("tl-matting-panel")).toBeTruthy();
+  });
+
+  it("@n2 模板展开独立图层行，且整页套用行为保留", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-templates"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-t1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("tl-tpl-t1"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-layer-t1-0")).toBeTruthy());
+    expect(screen.getByTestId("tl-tpl-layer-t1-1").textContent).toContain("文字");
+    expect(screen.getByTestId("tl-tpl-layer-t1-0").getAttribute("draggable")).toBe("true");
+    expect(api.applyTemplate).toHaveBeenCalled();
+  });
+
+  it("@n3 点击模板图层行追加独立图层而非替换整页", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-templates"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-t1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("tl-tpl-t1"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-layer-t1-1")).toBeTruthy());
+    (api.addLayer as ReturnType<typeof vi.fn>).mockClear();
+    fireEvent.click(screen.getByTestId("tl-tpl-layer-t1-1"));
+    await waitFor(() => expect(api.addLayer).toHaveBeenCalled());
+    const passed = (api.addLayer as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[2];
+    expect(passed).toMatchObject({ type: "text", name: "主标题", content: "SALE" });
+  });
+
+  it("@n3 模板图层拖到画布按 zoom 与真实 rect 换算落点", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-templates"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-t1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("tl-tpl-t1"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-layer-t1-1")).toBeTruthy());
+    let payload = "";
+    const dt = {
+      types: ["application/x-rb-template-layer"], dropEffect: "none", effectAllowed: "none",
+      setData: (mime: string, v: string) => { if (mime === "application/x-rb-template-layer") payload = v; },
+      getData: (mime: string) => mime === "application/x-rb-template-layer" ? payload : "",
+    };
+    fireEvent.dragStart(screen.getByTestId("tl-tpl-layer-t1-1"), { dataTransfer: dt });
+    expect(payload).toContain("template-layer");
+    const host = screen.getByTestId("true-canvas");
+    host.getBoundingClientRect = () => ({
+      left: 100, top: 50, width: 756, height: 756, right: 856, bottom: 806, x: 100, y: 50,
+      toJSON: () => ({}),
+    }) as DOMRect;
+    fireEvent.dragOver(host, { dataTransfer: dt });
+    (api.addLayer as ReturnType<typeof vi.fn>).mockClear();
+    const drop = new MouseEvent("drop", { bubbles: true, cancelable: true, clientX: 450, clientY: 260 });
+    Object.defineProperty(drop, "dataTransfer", { value: dt });
+    host.dispatchEvent(drop);
+    await waitFor(() => expect(api.addLayer).toHaveBeenCalled());
+    const passed = (api.addLayer as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[2];
+    // zoom=0.7：视口 (350,210) → 页面 (500,300)；文字层 300×60 居中 → (350,270)。
+    expect(passed).toMatchObject({ type: "text", name: "主标题", x: 350, y: 270 });
+  });
+
+  it("@b2 非本功能 MIME 的 drop 被忽略，不写图层", async () => {
+    renderPage();
+    await upload();
+    (api.addLayer as ReturnType<typeof vi.fn>).mockClear();
+    const dt = { types: ["text/plain"], dropEffect: "none", getData: () => "{}" };
+    fireEvent.drop(screen.getByTestId("true-canvas"), { dataTransfer: dt });
+    expect(api.addLayer).not.toHaveBeenCalled();
+  });
+
+  it("@n4 我的显示当前稿并可保存为模板，团队为诚实占位", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-mine"));
+    expect(screen.getByTestId("tl-my-doc").textContent).toContain("img-1");
+    (api.listTemplates as ReturnType<typeof vi.fn>).mockClear();
+    (api.createTemplate as ReturnType<typeof vi.fn>).mockClear();
+    fireEvent.click(screen.getByTestId("tl-save-template"));
+    await waitFor(() => expect(api.createTemplate).toHaveBeenCalled());
+    const saved = (api.createTemplate as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[1];
+    expect(Array.isArray(saved)).toBe(true);
+    expect(saved[0].layers.length).toBeGreaterThan(0);
+    await waitFor(() => expect(api.listTemplates).toHaveBeenCalled());
+    fireEvent.click(screen.getByTestId("tl-left-team"));
+    expect(screen.getByTestId("tl-team-panel").textContent).toContain("暂未开放");
+  });
+
+  it("@b1 未上传图片时拖入模板图层不写图层", async () => {
+    renderPage();
+    fireEvent.click(screen.getByTestId("tl-left-templates"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-t1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("tl-tpl-t1"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-layer-t1-0")).toBeTruthy());
+    (api.addLayer as ReturnType<typeof vi.fn>).mockClear();
+    const dt = { types: ["application/x-rb-template-layer"], dropEffect: "none",
+      getData: () => JSON.stringify({ kind: "template-layer", templateId: "t1", layerIndex: 0 }) };
+    fireEvent.drop(screen.getByTestId("tl-canvas-area"), { dataTransfer: dt });
+    expect(api.addLayer).not.toHaveBeenCalled();
+  });
+
+  it("@b3 模板层索引越界时 drop 被忽略", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-templates"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-t1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("tl-tpl-t1"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-layer-t1-0")).toBeTruthy());
+    const host = screen.getByTestId("true-canvas");
+    host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 756, height: 756,
+      right: 756, bottom: 756, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    const dt = { types: ["application/x-rb-template-layer"], dropEffect: "none",
+      getData: () => JSON.stringify({ kind: "template-layer", templateId: "t1", layerIndex: 99 }) };
+    const drop = new MouseEvent("drop", { bubbles: true, cancelable: true, clientX: 100, clientY: 100 });
+    Object.defineProperty(drop, "dataTransfer", { value: dt });
+    (api.addLayer as ReturnType<typeof vi.fn>).mockClear();
+    host.dispatchEvent(drop);
+    expect(api.addLayer).not.toHaveBeenCalled();
+  });
+
+  it("@b4 模板层缩略图加载失败静默，图层行仍渲染", async () => {
+    (api.fetchAssetUrl as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("404"));
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-templates"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-t1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("tl-tpl-t1"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-layer-t1-0")).toBeTruthy());
+    expect(screen.getByTestId("tl-tpl-layer-t1-0").textContent).toContain("背景");
+  });
+
+  it("@b5 drop 落点钳制在页面范围内", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-templates"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-t1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("tl-tpl-t1"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-layer-t1-1")).toBeTruthy());
+    const host = screen.getByTestId("true-canvas");
+    host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 756, height: 756,
+      right: 756, bottom: 756, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    const dt = { types: ["application/x-rb-template-layer"], dropEffect: "none",
+      getData: () => JSON.stringify({ kind: "template-layer", templateId: "t1", layerIndex: 1 }) };
+    const drop = new MouseEvent("drop", { bubbles: true, cancelable: true, clientX: 5000, clientY: 5000 });
+    Object.defineProperty(drop, "dataTransfer", { value: dt });
+    (api.addLayer as ReturnType<typeof vi.fn>).mockClear();
+    host.dispatchEvent(drop);
+    await waitFor(() => expect(api.addLayer).toHaveBeenCalled());
+    const passed = (api.addLayer as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[2];
+    expect(passed).toMatchObject({ x: 780, y: 1020 });
   });
 });

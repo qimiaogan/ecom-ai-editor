@@ -13,6 +13,7 @@ from . import db, store
 LAYER_TYPES = {"image", "text", "shape"}
 BLENDS = {"normal", "multiply", "screen", "overlay"}
 SYSTEM_OWNER = "__system__"
+MAX_LAYERS_PER_PAGE = 100
 
 
 def _models():
@@ -132,6 +133,9 @@ def update_document(user: str, image_id: str, pages: list[dict],
     """写真图层文档；revision 乐观锁。"""
     if not isinstance(pages, list) or not pages:
         raise ValueError("至少一个页面")
+    for p in pages:
+        if not isinstance(p, dict) or len(p.get("layers", [])) > MAX_LAYERS_PER_PAGE:
+            raise ValueError(f"单页图层数不得超过 {MAX_LAYERS_PER_PAGE}")
     m = _models()
     with db.session_scope() as s:
         row = s.query(m.LayerDocument).filter(
@@ -156,7 +160,7 @@ def add_layer(user: str, image_id: str, page_id: str | None, layer_kw: dict,
     pages = doc["pages"]
     page = next((p for p in pages if p["id"] == page_id), None) or pages[0]
     layer = new_layer(**layer_kw)
-    layer["z"] = max([lx.get("z", 0) for lx in page["layers"]] + [0]) + 1
+    layer["z"] = min(max([lx.get("z", 0) for lx in page["layers"]] + [0]) + 1, 1000)
     page["layers"].append(layer)
     return update_document(user, image_id, pages, expected_revision if expected_revision is not None else doc["revision"])
 
