@@ -500,6 +500,35 @@ describe("App /editor 文字素材库与画布样式栏", () => {
   });
 });
 
+describe("App /editor 文字素材拖入与拖动", () => {
+  it("文字素材可拖入空白画布成为图层，图层可拖动并保留位置", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId("ed-left-text"));
+    const card = screen.getByTestId("ed-text-material-hero-sale");
+    fireEvent.dragStart(card, { dataTransfer: { setData: vi.fn(), effectAllowed: "" } });
+    const stage = document.querySelector(".canvas-stage") as HTMLElement;
+    stage.getBoundingClientRect = () => ({ left: 100, top: 50, width: 800, height: 600,
+      right: 900, bottom: 650, x: 100, y: 50, toJSON: () => ({}) }) as DOMRect;
+    const drop = new MouseEvent("drop", { bubbles: true, cancelable: true, clientX: 250, clientY: 200 });
+    Object.defineProperty(drop, "dataTransfer", { value: {
+      getData: (mime: string) => mime === "application/x-rb-editor-text"
+        ? JSON.stringify({ content: "爆款简洁纸品", name: "标题文案", style: { font_size: 76 } }) : "",
+    } });
+    stage.dispatchEvent(drop);
+    await waitFor(() => expect(screen.getByTestId("ed-canvas-text")).toBeTruthy());
+    const layer = screen.getByTestId("ed-canvas-text") as HTMLElement;
+    expect(layer.style.left).toBe("150px");
+    expect(layer.style.top).toBe("150px");
+    for (const [type, x, y] of [["pointerdown", 150, 150], ["pointermove", 190, 180], ["pointerup", 190, 180]] as const) {
+      const evt = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+      Object.defineProperty(evt, "pointerId", { value: 1 });
+      fireEvent(layer, evt);
+    }
+    expect(layer.style.left).toBe("190px");
+    expect(layer.style.top).toBe("180px");
+  });
+});
+
 describe("App 新工作台三栏布局（用户设计稿）", () => {
   it("左侧模板库可切换并套用 prompt 到工具控制台", async () => {
     login.mockResolvedValue({ access_token: "token-tpl", token_type: "bearer" });
@@ -523,18 +552,19 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
     expect(within(topbar).getByText("加入批量")).toBeTruthy();
     expect(within(topbar).getByText("导出 PNG")).toBeTruthy();
 
-    expect(screen.getByText("先上传一张商品图，再选工具")).toBeTruthy();
-    expect(screen.getByText("把背景换成纯白影棚")).toBeTruthy();
+    expect(screen.getByTestId("canvas-blank")).toBeTruthy();
+    expect(screen.queryByText("先上传一张商品图，再选工具")).toBeNull();
     await waitFor(() => expect(screen.getByText(/演示模式/)).toBeTruthy());
   });
 
-  it("示例提示词写入工具表单，右侧标签可在图层/历史间切换", async () => {
+  it("模板可写入工具表单，右侧标签可在图层/历史间切换", async () => {
     login.mockResolvedValue({ access_token: "token-tabs", token_type: "bearer" });
     render(<App />);
-    const exampleSlot = await screen.findByTestId("tool-example");
+    await screen.findByTestId("tool-example");
 
-    fireEvent.click(screen.getByText("把背景换成纯白影棚"));
-    await waitFor(() => expect(exampleSlot.textContent).toBe("把背景换成纯白影棚"));
+    fireEvent.click(screen.getByTestId("ed-left-templates"));
+    fireEvent.click(await screen.findByTestId("template-white"));
+    await waitFor(() => expect(screen.getByTestId("tool-example").textContent).toContain("纯白"));
 
     const rightTabs = screen.getByRole("tablist", { name: "右侧面板" });
     fireEvent.click(within(rightTabs).getByRole("tab", { name: "历史" }));

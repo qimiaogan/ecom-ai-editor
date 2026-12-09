@@ -173,9 +173,11 @@ describe("BeforeAfterSlider 单图展示（用户截图回归）", () => {
     expect(after.getAttribute("src")).toBe("/after.png");
   });
 
-  it("@b5 两者都无才显示空状态引导", () => {
+  it("@b5 两者都无时显示可直接编辑的透明空白画布，不再提示上传", () => {
     render(<BeforeAfterSlider beforeUrl={null} afterUrl={null} />);
-    expect(screen.getByText("先上传一张商品图，再选工具")).toBeTruthy();
+    expect(screen.getByTestId("canvas-blank")).toBeTruthy();
+    expect(screen.queryByText("先上传一张商品图，再选工具")).toBeNull();
+    expect(screen.queryByText("上传商品图")).toBeNull();
   });
 
   it("@b6 两者都有时保留对比滑杆", () => {

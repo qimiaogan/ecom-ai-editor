@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import BeforeAfterSlider, { IDENTITY_TRANSFORM, type Transform } from "../components/BeforeAfterSlider";
 import ToolConsole from "../components/ToolConsole";
@@ -21,6 +22,7 @@ type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "team" | "mine"
 type EditorTextOverlay = {
   id: string; content: string; name: string; x: number; y: number;
 } & Required<TextStylePreset>;
+const EDITOR_TEXT_MIME = "application/x-rb-editor-text";
 const EDITOR_TEXT_DEFAULTS: Required<TextStylePreset> = {
   font_family: "Arial", font_size: 48, font_weight: "normal", font_style: "normal",
   text_decoration: "none", color: "#1d2129", align: "left",
@@ -391,18 +393,55 @@ export default function EditorPage() {
   };
 
   const selectedText = editorTexts.find((t) => t.id === selectedEditorTextId) || null;
-  const addEditorText = (content: string, name: string, preset: TextStylePreset) => {
+  const addEditorTextAt = (content: string, name: string, preset: TextStylePreset, x: number, y: number) => {
     const overlay: EditorTextOverlay = {
       id: `et-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
-      content, name, x: 90 + editorTexts.length * 24, y: 90 + editorTexts.length * 24,
+      content, name, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)),
       ...EDITOR_TEXT_DEFAULTS, ...preset,
     };
     setEditorTexts((prev) => [...prev, overlay]);
     setSelectedEditorTextId(overlay.id);
   };
+  const addEditorText = (content: string, name: string, preset: TextStylePreset) =>
+    addEditorTextAt(content, name, preset, 90 + editorTexts.length * 24, 90 + editorTexts.length * 24);
   const patchEditorText = (patch: Partial<EditorTextOverlay>) => {
     if (!selectedEditorTextId) return;
     setEditorTexts((prev) => prev.map((t) => t.id === selectedEditorTextId ? { ...t, ...patch } : t));
+  };
+
+  const dragTextRef = useRef<{ id: string; startX: number; startY: number; x: number; y: number } | null>(null);
+  const onTextPointerDown = (e: ReactPointerEvent<HTMLDivElement>, t: EditorTextOverlay) => {
+    e.stopPropagation();
+    setSelectedEditorTextId(t.id);
+    dragTextRef.current = { id: t.id, startX: e.clientX, startY: e.clientY, x: t.x, y: t.y };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onTextPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = dragTextRef.current;
+    if (!d) return;
+    setEditorTexts((prev) => prev.map((t) => t.id === d.id ? {
+      ...t, x: Math.max(0, Math.round(d.x + e.clientX - d.startX)),
+      y: Math.max(0, Math.round(d.y + e.clientY - d.startY)),
+    } : t));
+  };
+  const onTextPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    dragTextRef.current = null;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+  };
+  const onCanvasDragOver = (e: ReactDragEvent<HTMLElement>) => {
+    if (!Array.from(e.dataTransfer.types).includes(EDITOR_TEXT_MIME)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  };
+  const onCanvasDrop = (e: ReactDragEvent<HTMLElement>) => {
+    const raw = e.dataTransfer.getData(EDITOR_TEXT_MIME);
+    if (!raw) return;
+    e.preventDefault();
+    let spec: { content: string; name: string; style: TextStylePreset };
+    try { spec = JSON.parse(raw) as typeof spec; } catch { return; }
+    if (typeof spec?.content !== "string" || typeof spec?.name !== "string" || !spec.style) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    addEditorTextAt(spec.content, spec.name, spec.style, e.clientX - rect.left, e.clientY - rect.top);
   };
 
   return (
@@ -472,7 +511,11 @@ export default function EditorPage() {
                      value={textSearch} onChange={(e) => setTextSearch(e.target.value)} />
               <div className="ed-text-quick">
                 {TEXT_QUICK_STYLES.map((s) => (
-                  <button key={s.id} data-testid={`ed-text-quick-${s.id}`} title={s.label}
+                  <button key={s.id} data-testid={`ed-text-quick-${s.id}`} title={s.label} draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData(EDITOR_TEXT_MIME, JSON.stringify({ content: s.label, name: s.label, style: s.style }));
+                            e.dataTransfer.effectAllowed = "copy";
+                          }}
                           onClick={() => addEditorText(s.label, s.label, s.style)}>
                     <span className={`ed-text-quick-sample quick-${s.id}`}>{s.id === "warp" ? "T" : s.label}</span>
                     <span>{s.label}</span>
@@ -489,7 +532,12 @@ export default function EditorPage() {
                     <div className="ed-text-grid">
                       {items.map((m) => (
                         <button key={m.id} className="ed-text-material" data-testid={`ed-text-material-${m.id}`}
-                                title={m.name} onClick={() => addEditorText(m.content, m.name, m.style)}>
+                                title={m.name} draggable
+                                onDragStart={(e) => {
+                                  e.dataTransfer.setData(EDITOR_TEXT_MIME, JSON.stringify({ content: m.content, name: m.name, style: m.style }));
+                                  e.dataTransfer.effectAllowed = "copy";
+                                }}
+                                onClick={() => addEditorText(m.content, m.name, m.style)}>
                           <span className="ed-text-sample" style={{
                             color: m.style.color,
                             fontSize: Math.min(21, Math.max(11, Math.round((m.style.font_size || 40) / 4))),
@@ -595,7 +643,8 @@ export default function EditorPage() {
             </div>
           )}
 
-          <section className="canvas-stage">
+          <section className="canvas-stage" data-testid="ed-canvas-stage"
+                   onDragOver={onCanvasDragOver} onDrop={onCanvasDrop}>
             {template && showTemplateRef && (
               <div className="template-reference" data-testid="template-reference">
                 <img src={template.cover} alt={`${template.title} 参考效果`} />
@@ -631,6 +680,9 @@ export default function EditorPage() {
                          textDecoration: t.text_decoration === "underline" ? "underline" : "none",
                          color: t.color, textAlign: t.align,
                        }}
+                       onPointerDown={(e) => onTextPointerDown(e, t)}
+                       onPointerMove={onTextPointerMove}
+                       onPointerUp={onTextPointerUp}
                        onClick={() => setSelectedEditorTextId(t.id)}>
                     {t.content}
                   </div>

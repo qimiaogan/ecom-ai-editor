@@ -26,12 +26,9 @@ interface Props {
   onPointModeToggle?: () => void;
 }
 
-const EXAMPLES = ["把背景换成纯白影棚", "去掉画面多余物和镜头", "把沙发改成燕麦白"];
-
-
 /** 前后对比滑杆（MF3 @s2）：拖动查看修前/修后差异；图层面板的可见/透明度作用于结果层。 */
 export default function BeforeAfterSlider({
-  beforeUrl, afterUrl, activeId, layers = [], layerUrls = {}, onUpload, onExample,
+  beforeUrl, afterUrl, activeId, layers = [], layerUrls = {},
   transform = IDENTITY_TRANSFORM, onTransformChange,
   pointMode = false, points = [], onPointsChange, onPointModeToggle,
 }: Props) {
@@ -47,18 +44,10 @@ export default function BeforeAfterSlider({
     .map((l) => ({ id: l.id, url: layerUrls[l.id], opacity: l.opacity, visible: l.visible }));
   const hasBefore = Boolean(beforeUrl);
   const hasAfter = Boolean(afterUrl);
+  // 空白文件也是可编辑画布：透明棋盘格，上传商品图只发生在「我的空间」。
   if (!hasBefore && !hasAfter) return (
-    <div className="canvas-empty">
-      <div className="canvas-empty-icon" aria-hidden="true">▣</div>
-      <div className="canvas-empty-title">先上传一张商品图，再选工具</div>
-      <div className="canvas-empty-desc">支持 JPG / PNG / WEBP，上传后在左侧选择工具开始修图</div>
-      <button className="btn btn-primary" onClick={onUpload}>上传商品图</button>
-      <div className="canvas-empty-examples">
-        <span>或试试这些示例：</span>
-        {EXAMPLES.map((text) => (
-          <button key={text} className="canvas-chip" onClick={() => onExample?.(text)}>{text}</button>
-        ))}
-      </div>
+    <div className="canvas-blank" data-testid="canvas-blank">
+      <div className="canvas-blank-surface" />
     </div>
   );
   const compare = hasBefore && hasAfter;
