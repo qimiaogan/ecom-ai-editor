@@ -1,6 +1,15 @@
 # TASKS
 
-## 已完成（2026-12-09 笔画智能抠图接入真图层，模式 A，未 push）
+## 当前状态（2026-12-09）
+- **已做**：任务 01–86 全部 `[x]`（下方各批次已勾选）；最新批次 83–86「笔画智能抠图接入真图层」judge 三轮 **APPROVED 0 blocker**、真机验证通过，本地提交 `c765d76`，后端 **298 passed/1 skipped**、前端 **20 files/152 passed** + lint/build 绿。
+- **未做**：见下方「待做队列」87–88。
+- **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12 上限；生产 `owner_strict` 默认 false，需上线前收敛（属任务 88）。
+
+## 待做队列（2026-12-09）
+- [ ] **87 连续拖拽笔刷**：`TrueLayerCanvas` 当前笔刷是 Stage 点击落点（点状），需补 `mousemove` 采样形成连续涂抹（对齐 Photoshop/羚珑手感）；TDD + 真机拖拽验证。
+- [ ] **88 生产 owner 严格模式 + 历史归属回填**：security 多轮 non-blocking 项——生产强制 `OWNER_STRICT=true`，回填历史对象 owner；DB 迁移 + 并发回归。
+
+## 已完成（2026-12-09 笔画智能抠图接入真图层，模式 A，已提交 c765d76，未 push）
 > 用户连续反馈：图层语义（换图图层是否保留）、上传一张图怎么拆层、能否用笔画像 Photoshop 那样抠图；确认「进行处理」。采纳方案：GrabCut 原生 `GC_INIT_WITH_MASK` 支持笔画种子（`GC_FGD/GC_BGD`），无需新模型；自动分割打底 + 前景/背景笔画修正 → 软边 mask → 主体 RGBA + 背景层写回当前页面；同时修掉换图重置图层的问题（换图只替换 base 层 src）。场景 @sc1..@sc5。
 
 - [x] **83 设计工件**：`docs/specs/scribble-matting/{spec,contract,features}.md|json`；定义笔画种子语义、软边/边缘精修、图层写回、换图保留策略；本任务不动代码。
