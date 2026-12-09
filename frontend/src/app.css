@@ -413,6 +413,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .lp-row input[type="range"] { width: 54px; height: 3px; accent-color: var(--brand); }
 .lp-row button { border: none; background: transparent; padding: 0 2px; }
+.lp-empty { padding: 16px 8px; color: var(--muted); font-size: 11px; text-align: center; }
+.lp-opacity { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: 10px; }
+.lp-opacity-label { white-space: nowrap; }
 .hp-item {
   display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
   width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px;

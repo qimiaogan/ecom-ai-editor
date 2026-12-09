@@ -112,15 +112,34 @@ describe("TrueLayersPage @t1..@t6", () => {
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("@t6 历史默认收起，中文标注，左侧四入口", async () => {
+  it("@t6 历史默认收起，中文标注，左侧四入口（AI 已移右栏）", async () => {
     renderPage();
     expect(screen.queryByTestId("tl-history")).toBeNull();
-    expect(screen.getByTestId("tl-left-ai").textContent).toContain("AI 助手");
+    expect(screen.getByTestId("tl-right-tab-ai").textContent).toContain("AI 助手");
     expect(screen.getByTestId("tl-left-templates").textContent).toContain("模板");
     expect(screen.getByTestId("tl-left-assets").textContent).toContain("素材");
     fireEvent.click(screen.getByTestId("tl-history-toggle"));
     expect(screen.getByTestId("tl-history")).toBeTruthy();
     expect(screen.getByTestId("tl-history").textContent).toContain("撤销");
+  });
+
+  it("@s3 AI 助手在右侧 tab，左栏不再有 AI 入口", async () => {
+    renderPage();
+    expect(screen.queryByTestId("tl-left-ai")).toBeNull();
+    const tab = screen.getByTestId("tl-right-tab-ai");
+    expect(tab).toBeTruthy();
+    fireEvent.click(tab);
+    expect(screen.getByTestId("tl-ai-prompt")).toBeTruthy();
+    expect(screen.getByTestId("tl-ai-run")).toBeTruthy();
+  });
+
+  it("@s4 左侧为一排图标按钮，模板/素材/文字/抠图入口保留", async () => {
+    renderPage();
+    for (const k of ["templates", "assets", "text", "matting"]) {
+      const btn = screen.getByTestId(`tl-left-${k}`);
+      expect(btn.querySelector(".tl-left-icon")).toBeTruthy();
+      expect(btn.textContent?.trim().length).toBeGreaterThan(0);
+    }
   });
 
   it("@sc4 抠图入口可切换前景/背景笔画并执行智能抠图", async () => {

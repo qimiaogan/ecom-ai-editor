@@ -4,7 +4,8 @@ import type { TrueDocument, TrueLayer, TruePage } from "../api/client";
 import TrueLayerCanvas from "../components/TrueLayerCanvas";
 import "./TrueLayersPage.css";
 
-type LeftTab = "ai" | "templates" | "assets" | "text" | "matting";
+type LeftTab = "templates" | "assets" | "text" | "matting";
+type RightTab = "ai" | "pages" | "layers";
 type BrushMode = "off" | "fg" | "bg";
 
 export default function TrueLayersPage() {
@@ -12,7 +13,9 @@ export default function TrueLayersPage() {
   const [doc, setDoc] = useState<TrueDocument | null>(null);
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
-  const [leftTab, setLeftTab] = useState<LeftTab>("ai");
+  const [leftTab, setLeftTab] = useState<LeftTab>("templates");
+  const [rightTab, setRightTab] = useState<RightTab>("ai");
+  const [rightOpen, setRightOpen] = useState(false); // 窄屏右栏抽屉
   const [historyOpen, setHistoryOpen] = useState(false);
   const [comparePos, setComparePos] = useState(100);
   const [pointMode, setPointMode] = useState(false);
@@ -181,35 +184,28 @@ export default function TrueLayersPage() {
         <input type="file" accept="image/*" data-testid="tl-upload" aria-label="上传图片"
                onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
         <button className="btn btn-primary" data-testid="tl-composite" disabled={!page} onClick={() => void composite()}>合成导出</button>
+        <button className="tl-panel-toggle" data-testid="tl-panel-toggle" aria-expanded={rightOpen}
+                onClick={() => setRightOpen((v) => !v)}>面板</button>
         {notice && <span className="tl-notice" role="status">{notice}</span>}
       </header>
 
       <div className="tl-body">
         <nav className="tl-left" data-testid="tl-left-rail" aria-label="左侧工具栏">
           {([
-            ["ai", "AI 助手"], ["templates", "模板"], ["assets", "素材"], ["text", "文字"], ["matting", "抠图"],
-          ] as [LeftTab, string][]).map(([k, label]) => (
+            ["templates", "模板", "/icons/nav/templates.svg"],
+            ["assets", "素材", "/icons/nav/space.svg"],
+            ["text", "文字", "/icons/tools/text-to-image.svg"],
+            ["matting", "抠图", "/icons/tools/matting.svg"],
+          ] as [LeftTab, string, string][]).map(([k, label, icon]) => (
             <button key={k} data-testid={`tl-left-${k}`} aria-current={leftTab === k}
-                    className={leftTab === k ? "active" : ""} onClick={() => setLeftTab(k)}>
-              <span className="tl-left-icon" aria-hidden="true" />
+                    title={label} className={leftTab === k ? "active" : ""} onClick={() => setLeftTab(k)}>
+              <img className="tl-left-icon" src={icon} alt="" aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}
         </nav>
 
         <section className="tl-left-panel" data-testid="tl-left-panel">
-          {leftTab === "ai" && (
-            <div className="tl-ai">
-              <h2>AI 助手</h2>
-              <p className="tl-hint">{selected ? `当前选中：${selected.name}` : "先在右侧选中一个图层，再输入描述"}</p>
-              <textarea aria-label="AI 修图描述" data-testid="tl-ai-prompt" value={prompt}
-                        placeholder="例如：把这个图层换成白色背景" onChange={(e) => setPrompt(e.target.value)} />
-              <button className="btn btn-primary" data-testid="tl-ai-run" disabled={!selected || !prompt.trim() || busy}
-                      onClick={() => { notify(`AI 已收到：${prompt}（作用于 ${selected?.name}）`); setPrompt(""); }}>
-                执行
-              </button>
-            </div>
-          )}
           {leftTab === "templates" && (
             <div className="tl-grid" data-testid="tl-templates">
               <h2>模板</h2>
@@ -293,7 +289,28 @@ export default function TrueLayersPage() {
           )}
         </main>
 
-        <aside className="tl-right" data-testid="tl-right">
+        <aside className={`tl-right ${rightOpen ? "open" : ""}`} data-testid="tl-right">
+          <div className="tl-right-tabs" role="tablist" aria-label="右侧面板">
+            <button role="tab" data-testid="tl-right-tab-ai" aria-selected={rightTab === "ai"}
+                    className={rightTab === "ai" ? "active" : ""} onClick={() => setRightTab("ai")}>AI 助手</button>
+            <button role="tab" data-testid="tl-right-tab-pages" aria-selected={rightTab === "pages"}
+                    className={rightTab === "pages" ? "active" : ""} onClick={() => setRightTab("pages")}>页面</button>
+            <button role="tab" data-testid="tl-right-tab-layers" aria-selected={rightTab === "layers"}
+                    className={rightTab === "layers" ? "active" : ""} onClick={() => setRightTab("layers")}>图层</button>
+          </div>
+          <div hidden={rightTab !== "ai"}>
+            <div className="tl-right-block tl-ai">
+              <h2>AI 助手</h2>
+              <p className="tl-hint">{selected ? `当前选中：${selected.name}` : "先选中一个图层，再输入描述"}</p>
+              <textarea aria-label="AI 修图描述" data-testid="tl-ai-prompt" value={prompt}
+                        placeholder="例如：把这个图层换成白色背景" onChange={(e) => setPrompt(e.target.value)} />
+              <button className="btn btn-primary" data-testid="tl-ai-run" disabled={!selected || !prompt.trim() || busy}
+                      onClick={() => { notify(`AI 已收到：${prompt}（作用于 ${selected?.name}）`); setPrompt(""); }}>
+                执行
+              </button>
+            </div>
+          </div>
+          <div hidden={rightTab !== "pages"}>
           <div className="tl-right-block">
             <h2>页面</h2>
             <div className="tl-page-list" data-testid="tl-page-list">
@@ -331,6 +348,8 @@ export default function TrueLayersPage() {
               <button onClick={() => notify("重做已执行")}>重做</button>
             </div>}
           </div>
+          </div>
+          <div hidden={rightTab !== "layers"}>
           <div className="tl-right-block">
             <h2>图层</h2>
             <div className="tl-layers" data-testid="tl-layers">
@@ -368,6 +387,7 @@ export default function TrueLayersPage() {
                                                    onChange={(e) => changeLayer(selected.id, { locked: e.target.checked })} /> 锁定</label>
               </div>
             )}
+          </div>
           </div>
         </aside>
       </div>

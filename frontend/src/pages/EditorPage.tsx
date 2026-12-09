@@ -452,7 +452,7 @@ export default function EditorPage() {
           <div id="layer-panel" hidden={rightTab !== "layers"}>
             <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
                         onLayersChange={onLayersChange} imageId={activeId}
-                        docVersion={layerDocVersion} />
+                        docVersion={layerDocVersion} hasImage={Boolean(activeId && images.length)} />
           </div>
           <div id="history-panel" hidden={rightTab !== "history"}>
             {authReady && <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />}

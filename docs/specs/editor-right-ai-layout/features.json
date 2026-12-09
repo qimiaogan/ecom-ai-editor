@@ -1,0 +1,32 @@
+{
+  "slug": "editor-right-ai-layout",
+  "mode": "A",
+  "branch": "feature/agent-layer-eval",
+  "whitelist": [
+    "docs/specs/editor-right-ai-layout/{spec,contract,features}.{md,json}",
+    "frontend/src/components/LayerPanel.tsx",
+    "frontend/src/components/LayerPanel.test.tsx",
+    "frontend/src/pages/EditorPage.tsx",
+    "frontend/src/pages/TrueLayersPage.tsx",
+    "frontend/src/pages/TrueLayersPage.test.tsx",
+    "frontend/src/pages/TrueLayersPage.css",
+    "frontend/src/app.css",
+    "frontend/src/App.test.tsx",
+    "scripts/visual_check.mjs",
+    "TASKS.md",
+    "HANDOFF.md"
+  ],
+  "scenarios": [
+    { "id": "@s1", "criteria": "C1 空状态无残留图层行 + 空态文案" },
+    { "id": "@s2", "criteria": "C2 透明度可见百分比 + 控件中文 tooltip" },
+    { "id": "@s3", "criteria": "C3 /design AI 助手在右侧 tab，data-testid 不变" },
+    { "id": "@s4", "criteria": "C4 左栏图标收纳，tl-left-* 兼容" },
+    { "id": "@s5", "criteria": "C5 全量测试 + 真机三断点 + judge 无 blocker" }
+  ],
+  "out_of_scope": [
+    "后端任何改动",
+    "Konva 画布交互逻辑",
+    "工具执行与图层文档 API",
+    "新增 npm 依赖或新 SVG 资源"
+  ]
+}

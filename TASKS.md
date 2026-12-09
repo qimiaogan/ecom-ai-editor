@@ -1,11 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-09）
-- **已做**：任务 01–88 全部 `[x]`（下方各批次已勾选）；最新批次 87–88「连续拖拽笔刷 + 生产 owner 严格/历史回填」judge 四轮（末轮 **APPROVED 0 blocker**）+ security 两轮 APPROVED，真机拖拽验证 pass；后端 **306 passed/1 skipped**、前端 **20 files/155 passed** + lint/build 绿。
+- **已做**：任务 01–92 全部 `[x]`；最新批次 89–92「编辑器空状态图层修复 + AI 助手右栏收纳」judge **APPROVED 0 blocker**、真机三断点 6/6 pass；前端 20 files/159 passed + lint/build 绿。
 - **未做**：无（待做队列已清空）。
-- **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12 上限。
+- **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12 上限；通用 visual_check 对空态 /editor 仍因无画布/缩放条判 false（本轮已修图层行误报，画布门槛属有图编辑器设计，不放宽）。
 
-## 待做队列（2026-12-09）
+## 待做队列（2026-12-09，用户截图反馈）
+> 来源：用户两张截图 + 羚珑 `https://ling.jd.com/v4/design?template=2128677939535941634&type=edit` 参考。① `/editor` 空状态（无图）右侧仍列历史残留图层，图层行蓝色滑块（透明度）无可见说明；② `/design` 已明确要求 AI 助手移到右侧、左侧收成一排图标按钮，按羚珑范式。模式 A，白名单见 spec。
+
+- [x] **89 spec 工件**：`docs/specs/editor-right-ai-layout/{spec,contract,features}.md|json` 落盘；C1–C5 + @s1..@s5；白名单 12 文件。
+- [x] **90 /editor 空状态图层修复 + 滑块标签**：`LayerPanel` 加 `hasImage`（EditorPage 传 `Boolean(activeId && images.length)`）；无图时 `lp-empty` 空态、零图层行；透明度行加可见「透明度 n%」标签，可见/锁/上移补中文 tooltip；TDD 3 条（含 App 首屏用例按契约迁移）。
+- [x] **91 /design 布局重排**：右栏新增 `AI 助手/页面/图层` tab（默认 AI），AI 内容迁入右栏且 `tl-ai-prompt/tl-ai-run` data-testid 不变；左栏移除 AI 入口、收成 4 枚本地 SVG 图标按钮（模板/素材/文字/抠图）；≤820px 右栏改为「面板」按钮控制的抽屉，≤480px 顶栏换行防溢出。
+- [x] **92 验证与评审闭环**：前端 20 files/159 passed、lint/build 绿；真机 1440/768/375 × 2 页六组全 pass（console 0、无横向溢出、图标全加载），证据 `docs/evidence/editor-right-ai-*`；judge APPROVED 0 blocker（`docs/specs/editor-right-ai-layout/progress/editor-right-ai-layout.judge.md`）；`visual_check.mjs` 图层行门槛兼容空态。
 - [x] **87 连续拖拽笔刷**：`TrueLayerCanvas` Stage 补 `mousemove` 轨迹采样（半径间距节流、200 笔上限对齐后端 max_length、清空重置、mouseup/leave 停采）；TDD 3 条新测试 + 真机 CDP 拖拽（19 笔连续轨迹 → matting 200 → 三层写入，console 0）。证据 `docs/evidence/brush-drag-check.{json,png}`。
 - [x] **88 生产 owner 严格模式 + 历史归属回填**：config `_prod_guard` 强制 `owner_strict=true` + `owner_allowed` 按 `app_env` 双保险；`routes_tools._check_bg_asset` 消除 owner=None 绕过；`backfill_legacy_owners()` 从 5 类权威表一次性幂等回填（完成标记 + 批量单事务 + yield_per + 多 worker 内存重灌）；8 条专项测试（归档/快照覆盖、幂等不覆盖、4 线程并发、完成标记真 bite）。裁决 `docs/specs/security-followup/progress/tasks-87-88*.judge.md`。
 

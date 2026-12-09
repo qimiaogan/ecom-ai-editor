@@ -1,5 +1,15 @@
 # HANDOFF
 
+更新时间：2026-12-09（任务 89–92 完成，待做队列再清空）
+
+## 2026-12-09 编辑器空状态图层修复 + AI 助手右栏收纳（任务 89–92，模式 A）
+- 用户截图反馈两处：① `/editor` 空状态（中间「先上传一张商品图」）右侧却列 flip_horizontal/upscale/rotate_90/flip_vertical 等历史图层，图层行蓝色滑块（透明度）无可见说明；② `/design` AI 助手仍在左侧，已明确要移到右侧、左侧收成一排按钮，参照羚珑编辑页。
+- 契约：`docs/specs/editor-right-ai-layout/{spec,contract,features}.md|json`（C1–C5 / @s1..@s5 / 白名单 12 文件）。
+- 实现：`LayerPanel` 加 `hasImage` 门控（无图→`.lp-empty` 空态、零图层行），透明度行加可见「透明度 n%」，可见/锁/上移补中文 aria/title；`TrueLayersPage` 右栏加 `AI 助手/页面/图层` tab（默认 AI，testid 不变），左栏改 4 枚本地 SVG 图标按钮（模板/素材/文字/抠图），≤820px 右栏收为「面板」抽屉、≤480px 顶栏换行；`visual_check.mjs` 图层行门槛兼容空态。
+- 验证：前端 **20 files/159 passed** + tsc/lint/build 绿；真机 1440/768/375 × `/editor`+`/design` 六组全 pass（console 0、无横向溢出、4 图标加载），证据 `docs/evidence/editor-right-ai-*.{png,json}`，截图与羚珑参照并排目视核对（左图标栏/中画布/右 AI+页面+图层）。
+- 评审：judge **APPROVED 0 blocker**，裁决 `docs/specs/editor-right-ai-layout/progress/editor-right-ai-layout.judge.md`；TDD 红灯先行（5 条失败→全绿），App/LayerPanel/TrueLayersPage 老用例按契约迁移而非放宽断言。
+- 残留 nit（不阻断）：通用 `visual_check` 对空态 `/editor` 仍因无画布/缩放条判 false（有图编辑器设计，未放宽）；`/design` @s3 默认 AI tab 点击为 no-op 未真测切换；C2 真机透明度标签仅单测覆盖。
+
 更新时间：2026-12-09（任务 87/88 完成，待做队列清空）
 
 ## 当前状态速览（2026-12-09）

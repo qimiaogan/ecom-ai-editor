@@ -150,6 +150,7 @@ async function verify(opts) {
     hasBatchPanel: !!document.querySelector('.bc-tools'),
     hasLayerPanel: !!document.querySelector('.lp-list'),
     layerRows: document.querySelectorAll('.lp-row').length,
+    layerEmpty: !!document.querySelector('[data-testid="layer-panel-empty"]'),
     layerThumbs: document.querySelectorAll('.lp-thumb').length,
     konvaCanvas: document.querySelectorAll('.konva-host canvas').length,
     hasZoomBar: !!document.querySelector('.zoom-bar'),
@@ -249,7 +250,7 @@ async function verify(opts) {
     && render.sponsorBanner && render.sponsorInFooter;
   const wantsTemplate = opts.url.includes("template=");
   const editorOk = render.tools > 0 && render.hasBatchPanel && render.hasLayerPanel
-    && render.layerRows >= 1 && render.hasRailTabs
+    && (render.layerRows >= 1 || render.layerEmpty) && render.hasRailTabs
     && render.konvaCanvas > 0 && render.hasZoomBar
     && render.providerSettings && render.sponsorBanner
     && (!wantsTemplate || (render.templateReference && render.templateRefLargeImage));

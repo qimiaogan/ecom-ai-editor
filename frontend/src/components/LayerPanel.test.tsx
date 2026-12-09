@@ -36,6 +36,21 @@ describe("LayerPanel", () => {
     }));
   });
 
+  it("@s1 无图片时不显示历史残留图层，只显示空态文案", () => {
+    render(<LayerPanel history={history} activeId={null} onPick={vi.fn()} hasImage={false} />);
+    expect(screen.queryByTestId("layer-r1")).toBeNull();
+    expect(screen.queryByTestId("layer-r2")).toBeNull();
+    expect(screen.queryByText("背景图层")).toBeNull();
+    expect(screen.getByText("上传图片后显示图层")).toBeTruthy();
+  });
+
+  it("@s2 透明度滑块有可见百分比标签与中文控件说明", () => {
+    render(<LayerPanel history={history} activeId="r1" onPick={vi.fn()} hasImage />);
+    expect(screen.getAllByText(/透明度\s*\d+%/).length).toBe(3); // 背景 + 2 条历史图层
+    expect(screen.getByTestId("visible-r2").getAttribute("title")).toContain("显示");
+    expect(screen.getByTestId("lock-r2").getAttribute("aria-label")).toContain("锁定");
+  });
+
   it("@s1 列出图层并可选中", () => {
     const onPick = vi.fn();
     render(<LayerPanel history={history} activeId="r1" onPick={onPick} />);

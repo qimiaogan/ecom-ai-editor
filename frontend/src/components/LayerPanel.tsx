@@ -87,11 +87,12 @@ interface Props {
   onLayersChange?: (layers: LayerView[]) => void;
   imageId?: string | null; // 有值则读写服务端权威文档（08），否则 localStorage 兜底
   docVersion?: number;     // 工具产出拍快照后递增，重新拉取服务端 revision
+  hasImage?: boolean;      // 无当前图片时不展示历史残留图层（C1）
 }
 
 /** 图层面板：图层树（可见/锁定/顺序/透明度）+ 撤销重做。
  *  imageId 存在时以服务端 LayerDocument 为准；缺图/离线回退 localStorage。 */
-export default function LayerPanel({ history, activeId, onPick, onLayersChange, imageId, docVersion = 0 }: Props) {
+export default function LayerPanel({ history, activeId, onPick, onLayersChange, imageId, docVersion = 0, hasImage = true }: Props) {
   const ids = Array.from(new Set(history.map((h) => h.result_id).filter(Boolean))) as string[];
   const thumbs = useThumbnails(ids);
   const [saved] = useState(readSaved);
@@ -232,7 +233,10 @@ export default function LayerPanel({ history, activeId, onPick, onLayersChange, 
                 onClick={() => void jump(1)}>重做</button>
       </div>
       <div className="lp-list">
-        {order.map((id) => {
+        {!hasImage && (
+          <div className="lp-empty" data-testid="layer-panel-empty">上传图片后显示图层</div>
+        )}
+        {hasImage && order.map((id) => {
           const item = history.find((h) => h.result_id === id);
           const st = states[id] || defaults();
           return (
@@ -248,15 +252,21 @@ export default function LayerPanel({ history, activeId, onPick, onLayersChange, 
               </span>
               <input type="checkbox" data-testid={`visible-${id}`} checked={st.visible}
                      onClick={(e) => e.stopPropagation()}
-                     onChange={(e) => change(id, { visible: e.target.checked })} aria-label="可见" />
-              <button data-testid={`lock-${id}`} onClick={(e) => {
+                     onChange={(e) => change(id, { visible: e.target.checked })}
+                     aria-label="可见" title="显示/隐藏图层" />
+              <button data-testid={`lock-${id}`} aria-label={st.locked ? "解锁图层" : "锁定图层"}
+                      title={st.locked ? "解锁图层" : "锁定图层"} onClick={(e) => {
                 e.stopPropagation();
                 change(id, { locked: !st.locked });
               }}>{st.locked ? "🔒" : "🔓"}</button>
-              <input type="range" min={0} max={100} data-testid={`opacity-${id}`} value={st.opacity}
-                     disabled={st.locked} onClick={(e) => e.stopPropagation()}
-                     onChange={(e) => change(id, { opacity: Number(e.target.value) })} aria-label="透明度" />
+              <label className="lp-opacity" title="调整图层透明度" onClick={(e) => e.stopPropagation()}>
+                <span className="lp-opacity-label">透明度 {st.opacity}%</span>
+                <input type="range" min={0} max={100} data-testid={`opacity-${id}`} value={st.opacity}
+                       disabled={st.locked} aria-label="透明度"
+                       onChange={(e) => change(id, { opacity: Number(e.target.value) })} />
+              </label>
               <button data-testid={`up-${id}`} disabled={id === BASE || order.indexOf(id) <= 1}
+                      aria-label="上移一层" title="上移一层"
                       onClick={(e) => { e.stopPropagation(); moveUp(id); }}>↑</button>
             </div>
           );

@@ -1,0 +1,260 @@
+[
+  {
+    "kind": "editor",
+    "width": 1440,
+    "pass": true,
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "text": "RB\nRetouchBench\n上传图片\n加入批量\n导出 PNG\n模型设置\n未配置 Key\n账号 demo\n登录 / 切换账号\n退出\n工具控制台\nAI 工具\n工具\n模板\n选取 REGION\n换背景\n保留商品原像素，只重绘背景区域，并做无缝融合与光照匹配。\n局部改色（SKU 多色）\n只改选区色相/饱和度，保留明暗纹理，用",
+    "editor": true,
+    "layerRows": 0,
+    "layerEmpty": true,
+    "emptyText": "上传图片后显示图层",
+    "opacityLabels": [],
+    "workspace": {
+      "x": 248,
+      "y": 48,
+      "w": 960,
+      "h": 852
+    },
+    "inspector": {
+      "x": 1208,
+      "y": 48,
+      "w": 232,
+      "h": 852
+    },
+    "errors": []
+  },
+  {
+    "kind": "design",
+    "width": 1440,
+    "pass": true,
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "text": "RetouchBench · 真图层编辑器\n合成导出\n模板\n素材\n文字\n抠图\n模板\n\n模板 = 多个预置图层叠加\n\n白底商品图\n促销主图\n上传一张图片开始；页面由多个独立图层组成\nAI 助手\n页面\n图层\nAI 助手\n\n先选中一个图层，再输入描述\n\n执行",
+    "design": true,
+    "rightTabs": [
+      "AI 助手",
+      "页面",
+      "图层"
+    ],
+    "aiPrompt": true,
+    "rightTabAiSelected": "true",
+    "leftTabs": [
+      "模板",
+      "素材",
+      "文字",
+      "抠图"
+    ],
+    "leftIcons": 4,
+    "isvg": [
+      {
+        "src": "/icons/nav/templates.svg",
+        "w": 18
+      },
+      {
+        "src": "/icons/nav/space.svg",
+        "w": 18
+      },
+      {
+        "src": "/icons/tools/text-to-image.svg",
+        "w": 150
+      },
+      {
+        "src": "/icons/tools/matting.svg",
+        "w": 150
+      }
+    ],
+    "rightBox": {
+      "x": 1180,
+      "y": 56,
+      "w": 260,
+      "h": 844
+    },
+    "canvasBox": {
+      "x": 294,
+      "y": 56,
+      "w": 886,
+      "h": 844
+    },
+    "leftBox": {
+      "x": 0,
+      "y": 56,
+      "w": 64,
+      "h": 844
+    },
+    "errors": []
+  },
+  {
+    "kind": "editor",
+    "width": 768,
+    "pass": true,
+    "innerWidth": 768,
+    "scrollWidth": 753,
+    "text": "RB\nRetouchBench\n上传图片\n加入批量\n导出 PNG\n模型设置\n未配置 Key\n账号 demo\n登录 / 切换账号\n退出\n工具控制台\nAI 工具\n工具\n模板\n选取 REGION\n换背景\n保留商品原像素，只重绘背景区域，并做无缝融合与光照匹配。\n局部改色（SKU 多色）\n只改选区色相/饱和度，保留明暗纹理，用",
+    "editor": true,
+    "layerRows": 0,
+    "layerEmpty": true,
+    "emptyText": "上传图片后显示图层",
+    "opacityLabels": [],
+    "workspace": {
+      "x": 0,
+      "y": 426,
+      "w": 753,
+      "h": 780
+    },
+    "inspector": {
+      "x": 0,
+      "y": 1206,
+      "w": 753,
+      "h": 229
+    },
+    "errors": []
+  },
+  {
+    "kind": "design",
+    "width": 768,
+    "pass": true,
+    "innerWidth": 768,
+    "scrollWidth": 768,
+    "text": "RetouchBench · 真图层编辑器\n合成导出\n面板\n模板\n素材\n文字\n抠图\n模板\n\n模板 = 多个预置图层叠加\n\n白底商品图\n促销主图\n上传一张图片开始；页面由多个独立图层组成\nAI 助手\n页面\n图层\nAI 助手\n\n先选中一个图层，再输入描述\n\n执行",
+    "design": true,
+    "rightTabs": [
+      "AI 助手",
+      "页面",
+      "图层"
+    ],
+    "aiPrompt": true,
+    "rightTabAiSelected": "true",
+    "leftTabs": [
+      "模板",
+      "素材",
+      "文字",
+      "抠图"
+    ],
+    "leftIcons": 4,
+    "isvg": [
+      {
+        "src": "/icons/nav/templates.svg",
+        "w": 18
+      },
+      {
+        "src": "/icons/nav/space.svg",
+        "w": 18
+      },
+      {
+        "src": "/icons/tools/text-to-image.svg",
+        "w": 150
+      },
+      {
+        "src": "/icons/tools/matting.svg",
+        "w": 150
+      }
+    ],
+    "rightBox": {
+      "x": 488,
+      "y": 56,
+      "w": 280,
+      "h": 844
+    },
+    "canvasBox": {
+      "x": 212,
+      "y": 56,
+      "w": 556,
+      "h": 844
+    },
+    "leftBox": {
+      "x": 0,
+      "y": 56,
+      "w": 52,
+      "h": 844
+    },
+    "errors": []
+  },
+  {
+    "kind": "editor",
+    "width": 375,
+    "pass": true,
+    "innerWidth": 375,
+    "scrollWidth": 360,
+    "text": "RB\nRetouchBench\n上传图片\n加入批量\n导出 PNG\n模型设置\n未配置 Key\n账号 demo\n登录 / 切换账号\n退出\n工具控制台\nAI 工具\n工具\n模板\n选取 REGION\n换背景\n保留商品原像素，只重绘背景区域，并做无缝融合与光照匹配。\n局部改色（SKU 多色）\n只改选区色相/饱和度，保留明暗纹理，用",
+    "editor": true,
+    "layerRows": 0,
+    "layerEmpty": true,
+    "emptyText": "上传图片后显示图层",
+    "opacityLabels": [],
+    "workspace": {
+      "x": 8,
+      "y": 498,
+      "w": 344,
+      "h": 780
+    },
+    "inspector": {
+      "x": 8,
+      "y": 1286,
+      "w": 344,
+      "h": 229
+    },
+    "errors": []
+  },
+  {
+    "kind": "design",
+    "width": 375,
+    "pass": true,
+    "innerWidth": 375,
+    "scrollWidth": 375,
+    "text": "RetouchBench · 真图层编辑器\n合成导出\n面板\n模板\n素材\n文字\n抠图\n模板\n\n模板 = 多个预置图层叠加\n\n促销主图\n白底商品图\n上传一张图片开始；页面由多个独立图层组成\nAI 助手\n页面\n图层\nAI 助手\n\n先选中一个图层，再输入描述\n\n执行",
+    "design": true,
+    "rightTabs": [
+      "AI 助手",
+      "页面",
+      "图层"
+    ],
+    "aiPrompt": true,
+    "rightTabAiSelected": "true",
+    "leftTabs": [
+      "模板",
+      "素材",
+      "文字",
+      "抠图"
+    ],
+    "leftIcons": 4,
+    "isvg": [
+      {
+        "src": "/icons/nav/templates.svg",
+        "w": 18
+      },
+      {
+        "src": "/icons/nav/space.svg",
+        "w": 18
+      },
+      {
+        "src": "/icons/tools/text-to-image.svg",
+        "w": 150
+      },
+      {
+        "src": "/icons/tools/matting.svg",
+        "w": 150
+      }
+    ],
+    "rightBox": {
+      "x": 95,
+      "y": 56,
+      "w": 280,
+      "h": 844
+    },
+    "canvasBox": {
+      "x": 212,
+      "y": 63,
+      "w": 163,
+      "h": 837
+    },
+    "leftBox": {
+      "x": 0,
+      "y": 63,
+      "w": 52,
+      "h": 837
+    },
+    "errors": []
+  }
+]

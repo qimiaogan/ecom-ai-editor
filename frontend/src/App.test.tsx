@@ -260,14 +260,15 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     expect(screen.getByText("历史记录")).toBeTruthy();
   });
 
-  it("首屏展示图层面板（含撤销/重做）", async () => {
+  it("首屏无图片时不显示历史残留图层，显示图层空态", async () => {
     login.mockResolvedValue({ access_token: "token-3", token_type: "bearer" });
     listHistory.mockResolvedValue([
       { result_id: "rh1", tool: "background_replace", ts: 1 },
     ]);
     render(<App />);
-    await waitFor(() => expect(screen.getByTestId("layer-undo")).toBeTruthy());
-    expect(screen.getByText("背景图层")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("layer-panel-empty")).toBeTruthy());
+    expect(screen.queryByTestId("layer-rh1")).toBeNull();
+    expect(screen.queryByText("背景图层")).toBeNull();
   });
 
   it("免费模式不再提示套餐变更", async () => {
