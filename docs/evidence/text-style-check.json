@@ -1,0 +1,113 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "width": 1440,
+      "pass": true,
+      "library": {
+        "search": true,
+        "groups": [
+          "tl-text-group-基础文字",
+          "tl-text-group-标题文案",
+          "tl-text-group-促销标语",
+          "tl-text-group-利益点组件",
+          "tl-text-group-按钮组件"
+        ],
+        "materials": 11,
+        "quick": 4
+      },
+      "afterSearch": 2,
+      "toolbar": {
+        "visible": true,
+        "content": "爆款简洁纸品",
+        "size": "76",
+        "canvasLayers": 2
+      },
+      "persisted": {
+        "count": 2,
+        "font_size": 72,
+        "font_weight": "bold",
+        "color": "#f53f3f",
+        "align": "center",
+        "content": "爆款简洁纸品"
+      },
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "textToolbar": true,
+      "konvaCanvas": 4,
+      "errors": []
+    },
+    {
+      "width": 768,
+      "pass": true,
+      "library": {
+        "search": true,
+        "groups": [
+          "tl-text-group-基础文字",
+          "tl-text-group-标题文案",
+          "tl-text-group-促销标语",
+          "tl-text-group-利益点组件",
+          "tl-text-group-按钮组件"
+        ],
+        "materials": 11,
+        "quick": 4
+      },
+      "afterSearch": 2,
+      "toolbar": {
+        "visible": true,
+        "content": "爆款简洁纸品",
+        "size": "76",
+        "canvasLayers": 2
+      },
+      "persisted": {
+        "count": 2,
+        "font_size": 72,
+        "font_weight": "bold",
+        "color": "#f53f3f",
+        "align": "center",
+        "content": "爆款简洁纸品"
+      },
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "textToolbar": true,
+      "konvaCanvas": 4,
+      "errors": []
+    },
+    {
+      "width": 375,
+      "pass": true,
+      "library": {
+        "search": true,
+        "groups": [
+          "tl-text-group-基础文字",
+          "tl-text-group-标题文案",
+          "tl-text-group-促销标语",
+          "tl-text-group-利益点组件",
+          "tl-text-group-按钮组件"
+        ],
+        "materials": 11,
+        "quick": 4
+      },
+      "afterSearch": 2,
+      "toolbar": {
+        "visible": true,
+        "content": "爆款简洁纸品",
+        "size": "76",
+        "canvasLayers": 2
+      },
+      "persisted": {
+        "count": 2,
+        "font_size": 72,
+        "font_weight": "bold",
+        "color": "#f53f3f",
+        "align": "center",
+        "content": "爆款简洁纸品"
+      },
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "textToolbar": true,
+      "konvaCanvas": 4,
+      "errors": []
+    }
+  ]
+}

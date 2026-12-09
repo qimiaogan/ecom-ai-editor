@@ -1,9 +1,16 @@
 # TASKS
 
 ## 当前状态（2026-12-09）
-- **已做**：任务 01–106 全部 `[x]`；最新批次 104–106「模板=拆好图层的真实数据 + 真机验证」三断点 3/3 pass（8 层/4 图全加载/拖入 8→9/console 0），前端 21 files/178 passed、后端 310 passed/1 skipped + lint/build 绿；97–100 judge **APPROVED 0 blocker**、security APPROVED。
+- **已做**：任务 01–109 全部 `[x]`；最新批次 107–109「文字素材库 + 画布顶部文字样式栏」真机三断点 3/3 pass（11 素材/5 分组/搜索/样式持久化/console 0），前端 21 files/181 passed、后端 312 passed/1 skipped + lint/build 绿；97–100 judge **APPROVED 0 blocker**、security APPROVED。
 - **未做**：无（待做队列已清空）。
 - **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12 上限；通用 visual_check 对空态 /editor 仍因无画布/缩放条判 false。
+
+## 待做队列（2026-12-09，用户截图反馈：文字=各种文字素材，选中后顶部改为文字样式栏）
+> 目标页 `/design`（真图层编辑器）。左侧文字 tab 原为「添加文字图层」单按钮，顶部无文字样式栏；本轮补素材库与样式栏，并修复连续编辑 revision 409。
+
+- [x] **107 后端文字样式字段**：`LayerIn` 增 font_family/font_size/font_weight/font_style/text_decoration/color/align（白名单与 hex 校验），`new_layer` 保留安全默认值；先加 2 条红灯测试（样式持久化、非法颜色 422）再实现。
+- [x] **108 文字素材库与顶部样式栏**：新增 `frontend/src/data/textMaterials.ts`（4 快捷样式 + 11 个素材 / 5 分组 + 搜索）；`/design` 文字 tab 改为可搜索素材库，点击素材创建带样式文字层并自动选中；画布上方在选中文字层时显示内容/字体/字号/B/I/U/颜色/对齐工具栏，Konva Text 应用全部样式。
+- [x] **109 连续编辑串行化与真机验证**：`TrueLayersPage` 增 docRef + saveQueue，本地递增 revision 串行写回，消除快速改样式 409（新增回归锁）；CDP 1440/768/375 上传图→文字素材→搜索→选「爆款简洁纸品」→改字号 72/颜色 #f53f3f/居中，核对 5 分组 11 素材、过滤生效、样式栏出现、后端持久化字段正确、canvas 存在、console 0，3/3 pass；证据 `docs/evidence/text-style-*`；全量前端 181 passed、后端 312 passed/1 skipped、lint/build 绿。
 
 ## 待做队列（2026-12-09，用户澄清：模板=拆好图层的图，补真实数据并真机验证）
 > 用户提供羚珑成品海报截图（多层文字/产品/装饰），明确“模板是指拆好图层的图”。上一轮内置模板只是 3 层占位，本轮补一组 8 层真实模板并在浏览器验证拖入组合。

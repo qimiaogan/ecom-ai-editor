@@ -1,5 +1,14 @@
 # HANDOFF
 
+更新时间：2026-12-09（任务 107–109 完成，待做队列再清空）
+
+## 2026-12-09 文字素材库与顶部文字样式栏（任务 107–109）
+- 用户截图要求「文字是各种文字素材；选择文字之后，中间画布的上方也要改成修改文字的样式」。本轮在 `/design` 实现：左侧「文字」tab 从单按钮改为可搜索素材库（H1/H2/正文/变形文字 4 个快捷样式 + 基础文字/标题文案/促销标语/利益点组件/按钮组件 5 组共 11 个素材），点击素材创建带样式的独立文字层并自动选中。
+- 画布上方新增 `tl-text-toolbar`：仅在选中文字层时出现，含文字内容、字体、字号、B/I/U、颜色、左/居中/右对齐；`TrueLayerCanvas` 的 Konva Text 应用 `font_family/font_size/font_weight/font_style/text_decoration/color/align`。后端 `LayerIn` 增加同名受校验字段（颜色 hex、枚举白名单），核心 `new_layer` 保留默认值。
+- 真机发现快速连续改样式触发 `PUT /api/layers/document` 409（多次写使用同一 revision）：`TrueLayersPage` 引入 docRef + saveQueueRef，本地递增 revision 并串行写回，新增回归锁（无 revision 冲突提示）。
+- 真机验证：CDP 1440/768/375 上传图→文字素材→搜索「爆款」→选「爆款简洁纸品」→改字号 72/颜色 #f53f3f/居中；核对 5 分组 11 素材、过滤剩 2、样式栏出现、后端文档持久化 `font_size=72/font_weight=bold/color=#f53f3f/align=center`、canvas 存在、console 0，3/3 pass。证据 `docs/evidence/text-style-{1440,768,375}.png` + `text-style-check.json`，截图目视核对：红色加粗下划线文字居中、字号样式栏可见。
+- 门禁：前端 **21 files/181 passed**、后端 **312 passed/1 skipped**、lint(tsc)/build 绿。本地后端已重启加载新字段；临时验证脚本与 JWT 已清理，后端重启日志因进程占用暂留 `.agent/tmp/`（gitignored）。
+
 更新时间：2026-12-09（任务 104–106 完成，待做队列再清空）
 
 ## 2026-12-09 模板=拆好图层的真实数据（任务 104–106）
