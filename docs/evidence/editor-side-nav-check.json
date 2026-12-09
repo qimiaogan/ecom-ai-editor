@@ -1,0 +1,209 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "width": 1440,
+      "pass": true,
+      "navCount": 6,
+      "labels": [
+        "模板",
+        "文字",
+        "素材",
+        "工具AI",
+        "团队",
+        "我的"
+      ],
+      "badge": "AI",
+      "navBox": {
+        "w": 56,
+        "h": 852
+      },
+      "activeColor": "rgb(22, 100, 255)",
+      "masked": 6,
+      "toolConsole": true,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "switches": [
+        {
+          "key": "templates",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "模板"
+        },
+        {
+          "key": "text",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "文字"
+        },
+        {
+          "key": "assets",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "素材"
+        },
+        {
+          "key": "tools",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "工具"
+        },
+        {
+          "key": "team",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "团队"
+        },
+        {
+          "key": "mine",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "我的"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 768,
+      "pass": true,
+      "navCount": 6,
+      "labels": [
+        "模板",
+        "文字",
+        "素材",
+        "工具AI",
+        "团队",
+        "我的"
+      ],
+      "badge": "AI",
+      "navBox": {
+        "w": 753,
+        "h": 58
+      },
+      "activeColor": "rgb(22, 100, 255)",
+      "masked": 6,
+      "toolConsole": true,
+      "scrollWidth": 753,
+      "innerWidth": 768,
+      "switches": [
+        {
+          "key": "templates",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "模板"
+        },
+        {
+          "key": "text",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "文字"
+        },
+        {
+          "key": "assets",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "素材"
+        },
+        {
+          "key": "tools",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "工具"
+        },
+        {
+          "key": "team",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "团队"
+        },
+        {
+          "key": "mine",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "我的"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "width": 375,
+      "pass": true,
+      "navCount": 6,
+      "labels": [
+        "模板",
+        "文字",
+        "素材",
+        "工具AI",
+        "团队",
+        "我的"
+      ],
+      "badge": "AI",
+      "navBox": {
+        "w": 344,
+        "h": 68
+      },
+      "activeColor": "rgb(22, 100, 255)",
+      "masked": 6,
+      "toolConsole": true,
+      "scrollWidth": 360,
+      "innerWidth": 375,
+      "switches": [
+        {
+          "key": "templates",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "模板"
+        },
+        {
+          "key": "text",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "文字"
+        },
+        {
+          "key": "assets",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "素材"
+        },
+        {
+          "key": "tools",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "工具"
+        },
+        {
+          "key": "team",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "团队"
+        },
+        {
+          "key": "mine",
+          "selected": "true",
+          "panelVisible": true,
+          "othersHidden": true,
+          "title": "我的"
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

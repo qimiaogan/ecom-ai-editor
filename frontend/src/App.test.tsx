@@ -411,6 +411,33 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
   });
 });
 
+describe("App /editor 左侧竖向按钮导航", () => {
+  it("6 项竖向按钮常驻，工具带 AI 徽标，模板 role=tab 兼容", async () => {
+    render(<App />);
+    for (const k of ["templates", "text", "assets", "tools", "team", "mine"]) {
+      const btn = screen.getByTestId(`ed-left-${k}`);
+      expect(btn.getAttribute("role")).toBe("tab");
+      expect(btn.querySelector(".ed-nav-icon")).toBeTruthy();
+      expect(btn.textContent?.trim().length).toBeGreaterThan(0);
+    }
+    expect(screen.getByTestId("ed-left-tools").textContent).toContain("AI");
+    expect(screen.getByRole("tab", { name: "模板" })).toBe(screen.getByTestId("ed-left-templates"));
+    expect(screen.getByTestId("ed-panel-tools").hasAttribute("hidden")).toBe(false);
+  });
+
+  it("点击竖向按钮逐项切换左侧面板并同步选中态", async () => {
+    render(<App />);
+    const keys = ["templates", "text", "assets", "tools", "team", "mine"];
+    for (const k of keys) {
+      fireEvent.click(screen.getByTestId(`ed-left-${k}`));
+      await waitFor(() => expect(screen.getByTestId(`ed-panel-${k}`).hasAttribute("hidden")).toBe(false));
+      expect(screen.getByTestId(`ed-left-${k}`).getAttribute("aria-selected")).toBe("true");
+      for (const other of keys.filter((x) => x !== k))
+        expect(screen.getByTestId(`ed-panel-${other}`).hasAttribute("hidden")).toBe(true);
+    }
+  });
+});
+
 describe("App 新工作台三栏布局（用户设计稿）", () => {
   it("左侧模板库可切换并套用 prompt 到工具控制台", async () => {
     login.mockResolvedValue({ access_token: "token-tpl", token_type: "bearer" });

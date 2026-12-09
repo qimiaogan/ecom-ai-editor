@@ -1,9 +1,16 @@
 # TASKS
 
 ## 当前状态（2026-12-09）
-- **已做**：任务 01–100 全部 `[x]`；最新批次 97–100「/design 6 项导航 + 模板分层拖入组合」judge 复审 **APPROVED 0 blocker**、security APPROVED（0 serious）、真机三断点 3/3 pass；前端 21 files/175 passed、后端 308 passed/1 skipped + lint/build 绿。
+- **已做**：任务 01–103 全部 `[x]`；最新批次 101–103「/editor 左侧 6 项竖向按钮切换」真机三断点 3/3 pass（含逐项切换），前端 21 files/177 passed + lint/build 绿；97–100 批次 judge **APPROVED 0 blocker**、security APPROVED（0 serious）、后端 308 passed/1 skipped。
 - **未做**：无（待做队列已清空）。
 - **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12 上限；通用 visual_check 对空态 /editor 仍因无画布/缩放条判 false。
+
+## 待做队列（2026-12-09，用户截图反馈：/editor 仍是横排标签，要做竖向侧边按钮切换）
+> 用户截图证明当前 `/editor` 左侧是「工具控制台 + 横排 工具/模板」，与羚珑参照的竖向 6 项不一致；上一轮只改了 `/design`。本轮目标：`/editor` 增加 56–64px 竖向导航（模板/文字/素材/工具[AI]/团队/我的），点击切换左侧面板；工具面板保持原工具控制台，模板套用后仍切回工具。模式 B 小功能 TDD，真机三断点必验。
+
+- [x] **101 TDD 实现 /editor 竖向 6 项导航与面板切换**：`EditorPage.tsx` 增 `ed-left-*` 竖栏与 `ed-panel-*` 面板；tools 保持 `ToolConsole`、templates 保持 `TemplateLibrary`、text 显示生成类入口、assets 复用 `AssetLibrary`、team 占位、mine 显示账号与图片数；`app.css` 改四列布局 + 窄屏横向按钮条；App.test 红灯 2 条→绿，隐藏面板改为按需挂载以消除 401。
+- [x] **102 真机视觉验证**：CDP 1440/768/375 打开 `/editor`，逐项点击 6 个按钮核对 `aria-selected`、面板可见性、竖栏 56px（窄屏 58/68px 横条）、选中图标 `rgb(22,100,255)`、mask 图标 6/6、console 0；3/3 pass，证据 `docs/evidence/editor-side-nav-{1440,768,375}.png` + `editor-side-nav-check.json`，截图与参照并排目视一致。
+- [x] **103 收尾**：前端 21 files/177 passed、lint/build 绿；后端本轮无改动（沿用上轮 308 passed/1 skipped）；HANDOFF/TASKS 更新、本地提交（不 push）。
 
 ## 待做队列（2026-12-09，用户截图反馈：模板/文字/素材 + 模板图层拖拽组合）
 > 用户截图为竖向 6 项导航：模板 / 文字 / 素材 / 工具（AI badge）/ 团队 / 我的，并明确「模板的概念是分好图层的图片，在这个画图上可以拖拽不同的图层进行组合」。目标页 `/design`（真图层编辑器，已有模板/素材/文字/抠图四入口与 Konva 多元素画布）；`/editor` 是工具结果编辑器，不在本轮范围。模式 A，白名单见 `docs/specs/template-layer-composition/spec.md`。

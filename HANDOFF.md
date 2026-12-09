@@ -1,5 +1,13 @@
 # HANDOFF
 
+更新时间：2026-12-09（任务 101–103 完成，待做队列再清空）
+
+## 2026-12-09 /editor 左侧 6 项竖向按钮切换（任务 101–103，模式 B）
+- 用户截图指出 `/editor` 仍是「工具控制台 + 横排 工具/模板」，与参照的竖向 6 项侧栏不一致；上一轮 97–100 只改了 `/design`，本轮补齐 `/editor`。
+- 实现：`EditorPage.tsx` 在四列布局最左侧新增 56px 竖栏（`data-testid="ed-left-*"`），6 项依次为模板/文字/素材/工具（紫色 AI 徽标）/团队/我的；图标沿用本地 SVG + `mask-image` 着色，选中态蓝 `rgb(22, 100, 255)`。点击任一按钮切换左侧面板（`ed-panel-*`）：工具仍是原 `ToolConsole`（分组工具卡、套用 prompt 后自动切回工具），模板是 `TemplateLibrary`，文字提供生成入口，素材复用 `AssetLibrary`，团队为诚实占位，我的显示账号/图片/历史数。窄屏 ≤900px 竖栏改为横向按钮条以防溢出。
+- 真机反馈修复：隐藏面板仍挂载导致 `/api/assets/background` 401；改为 `ToolConsole/TemplateLibrary/AssetLibrary` 仅在激活且鉴权就绪时挂载，401 消失。
+- 验证：TDD 红灯 2 条→绿；前端 **21 files/177 passed**、lint(tsc)/build 绿；真机 CDP 1440/768/375 三断点各逐项点击 6 个按钮，`aria-selected`、面板可见/互斥、竖栏 56px（窄屏 58/68px 横条）、mask 图标 6/6、选中色精确匹配、console 0，3/3 pass；证据 `docs/evidence/editor-side-nav-{1440,768,375}.png` + `editor-side-nav-check.json`。截图与用户参照并排核对：白底窄竖栏、图标+中文标签、工具项 AI 徽标、面板标题随按钮切换，视觉语言一致。后端本轮无改动，沿用上轮 308 passed/1 skipped。
+
 更新时间：2026-12-09（任务 97–100 完成，待做队列再清空）
 
 ## 2026-12-09 /design 模板分层图片与拖拽组合（任务 97–100，模式 A）

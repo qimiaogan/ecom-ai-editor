@@ -15,6 +15,16 @@ import { HOME_TEMPLATES } from "../data/home";
 import type { HistoryItem, UploadedImage } from "../types";
 import "../app.css";
 
+type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "team" | "mine";
+const EDITOR_NAV: { key: EditorLeftTab; label: string; icon: string }[] = [
+  { key: "templates", label: "模板", icon: "/icons/nav/templates.svg" },
+  { key: "text", label: "文字", icon: "/icons/tools/text-to-image.svg" },
+  { key: "assets", label: "素材", icon: "/icons/nav/space.svg" },
+  { key: "tools", label: "工具", icon: "/icons/tools/adjust.svg" },
+  { key: "team", label: "团队", icon: "/icons/nav/favorite.svg" },
+  { key: "mine", label: "我的", icon: "/icons/nav/space.svg" },
+];
+
 export default function EditorPage() {
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
@@ -51,7 +61,7 @@ export default function EditorPage() {
   const [layerUrls, setLayerUrls] = useState<Record<string, string>>({});
   const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
   const [rightTab, setRightTab] = useState<"layers" | "history" | "ai">("layers");
-  const [leftTab, setLeftTab] = useState<"tools" | "templates">("tools");
+  const [leftTab, setLeftTab] = useState<EditorLeftTab>("tools");
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
   // P0-3：画布点选补主体（前景/背景点），传给换背景工具的 points 参数
@@ -346,38 +356,74 @@ export default function EditorPage() {
         </div>
       </header>
       <div className="app-body design-shell">
+        <nav className="rail-tabs editor-nav" data-testid="ed-left-rail" role="tablist" aria-label="左侧面板">
+          {EDITOR_NAV.map(({ key, label, icon }) => (
+            <button key={key} role="tab" data-testid={`ed-left-${key}`}
+                    aria-selected={leftTab === key} title={label}
+                    onClick={() => setLeftTab(key)}>
+              <span className="ed-nav-icon" aria-hidden="true"
+                    style={{ maskImage: `url(${icon})`, WebkitMaskImage: `url(${icon})` }} />
+              <span className="ed-nav-label">{label}{key === "tools" && <em className="ed-ai-badge">AI</em>}</span>
+            </button>
+          ))}
+        </nav>
         <aside className="tool-rail">
           <div className="rail-head">
-            <strong>工具控制台</strong>
+            <strong data-testid="ed-panel-title">{EDITOR_NAV.find((n) => n.key === leftTab)?.label}</strong>
             <span>AI 工具</span>
           </div>
-          <div className="rail-tabs" role="tablist" aria-label="左侧面板">
-            <button role="tab" aria-selected={leftTab === "tools"}
-                    onClick={() => setLeftTab("tools")}>工具</button>
-            <button role="tab" aria-selected={leftTab === "templates"}
-                    onClick={() => setLeftTab("templates")}>模板</button>
-          </div>
-          {authReady && leftTab === "tools" && (
-            <div id="tool-console">
-              <ToolConsole
-                imageId={activeId}
-                imageUrl={activeUrl}
-                onResult={onToolResult}
-                initialTool={initialTool}
-                examplePrompt={examplePrompt}
-                selectedAssetId={selectedAssetId}
-                onSelectAsset={setSelectedAssetId}
-                assetsVersion={assetVersion}
-                points={points}
-              />
+          <div className="editor-panels">
+            <div data-testid="ed-panel-tools" hidden={leftTab !== "tools"}>
+              {authReady && leftTab === "tools" && (
+                <div id="tool-console">
+                  <ToolConsole
+                    imageId={activeId}
+                    imageUrl={activeUrl}
+                    onResult={onToolResult}
+                    initialTool={initialTool}
+                    examplePrompt={examplePrompt}
+                    selectedAssetId={selectedAssetId}
+                    onSelectAsset={setSelectedAssetId}
+                    assetsVersion={assetVersion}
+                    points={points}
+                  />
+                </div>
+              )}
             </div>
-          )}
-          {leftTab === "templates" && (
-            <TemplateLibrary onApply={(prompt) => {
-              applyExample(prompt);
-              setLeftTab("tools");
-            }} />
-          )}
+            <div data-testid="ed-panel-templates" hidden={leftTab !== "templates"}>
+              {leftTab === "templates" && (
+                <TemplateLibrary onApply={(prompt) => {
+                  applyExample(prompt);
+                  setLeftTab("tools");
+                }} />
+              )}
+            </div>
+            <div className="ed-simple-panel" data-testid="ed-panel-text" hidden={leftTab !== "text"}>
+              <h2>文字</h2>
+              <p>文字是独立图层；用生成类工具创建内容，或切到模板拆层组合。</p>
+              <button className="btn btn-primary" onClick={() => {
+                applyExample("为商品主图生成简洁醒目的标题文字");
+                setLeftTab("tools");
+              }}>生成文字内容</button>
+            </div>
+            <div className="ed-simple-panel" data-testid="ed-panel-assets" hidden={leftTab !== "assets"}>
+              <h2>素材</h2>
+              {leftTab === "assets" && authReady && (
+                <AssetLibrary selectedId={selectedAssetId} onSelect={setSelectedAssetId}
+                              onChange={() => setAssetVersion((v) => v + 1)} />
+              )}
+            </div>
+            <div className="ed-simple-panel" data-testid="ed-panel-team" hidden={leftTab !== "team"}>
+              <h2>团队</h2>
+              <p>团队共享暂未开放。当前版本仅支持个人图层稿与本地模板。</p>
+            </div>
+            <div className="ed-simple-panel" data-testid="ed-panel-mine" hidden={leftTab !== "mine"}>
+              <h2>我的</h2>
+              <p data-testid="ed-mine-user">{user ? `账号 ${user}` : "未登录"}</p>
+              <p>{images.length} 张图片 · {history.length} 条历史</p>
+              <button className="btn" onClick={() => openUpload("normal")}>上传图片</button>
+            </div>
+          </div>
         </aside>
 
         <main className="workspace">

@@ -43,7 +43,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
 .app-body.design-shell {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr) 232px;
+  grid-template-columns: 56px 248px minmax(0, 1fr) 232px;
   flex: 1; min-height: 0;
 }
 .tool-rail, .workspace, .inspector {
@@ -69,6 +69,38 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   background: transparent; color: var(--muted); font-size: 11px; cursor: pointer;
 }
 .rail-tabs button[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+
+/* /editor 左侧 6 项竖向按钮（对齐设计稿的侧边切换） */
+.editor-nav {
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+  padding: 8px 0; border-right: 1px solid var(--line); border-bottom: none;
+  background: #f7f8fa; overflow-y: auto; scrollbar-width: thin;
+}
+.editor-nav button {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  margin: 0 4px; padding: 8px 2px; border-radius: 6px; border-bottom-color: transparent;
+  color: var(--muted); font-size: 10px; line-height: 1.2; white-space: nowrap;
+}
+.editor-nav button[aria-selected="true"] {
+  color: var(--brand); background: var(--brand-soft); border-bottom-color: transparent; font-weight: 600;
+}
+.ed-nav-icon {
+  width: 20px; height: 20px; flex: none; display: block; background-color: #86909c;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+.editor-nav button[aria-selected="true"] .ed-nav-icon { background-color: var(--brand); }
+.ed-nav-label { position: relative; display: inline-flex; align-items: center; }
+.ed-ai-badge {
+  position: absolute; top: -7px; right: -15px; font-style: normal; font-weight: 700;
+  font-size: 8px; line-height: 12px; padding: 0 3px; border-radius: 6px;
+  background: #7c3aed; color: #fff;
+}
+.editor-panels > [hidden] { display: none !important; }
+.ed-simple-panel { padding: 12px; }
+.ed-simple-panel h2 { font-size: 13px; margin: 0 0 8px; }
+.ed-simple-panel p { font-size: 11px; line-height: 1.6; color: var(--muted); }
 
 /* ── 通用按钮 ── */
 .btn {
@@ -433,12 +465,17 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 
 @media (max-width: 1180px) {
-  .app-body.design-shell { grid-template-columns: 232px minmax(0, 1fr) 208px; }
+  .app-body.design-shell { grid-template-columns: 56px 232px minmax(0, 1fr) 208px; }
   .bc-grid { grid-template-columns: repeat(4, 44px); }
 }
 @media (max-width: 900px) {
   .app { height: auto; min-height: 100vh; }
   .app-body.design-shell { display: flex; flex-direction: column; height: auto; }
+  .editor-nav {
+    flex-direction: row; width: 100%; min-height: 54px; padding: 4px 8px;
+    border-right: none; border-bottom: 1px solid var(--line); overflow-x: auto;
+  }
+  .editor-nav button { flex: 1 0 52px; margin: 0 2px; padding: 5px 2px; }
   .tool-rail { max-height: 42vh; }
   .inspector { max-height: 38vh; }
   .workspace { min-height: 780px; }
