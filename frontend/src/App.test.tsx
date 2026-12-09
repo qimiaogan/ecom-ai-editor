@@ -271,6 +271,28 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     expect(screen.queryByText("背景图层")).toBeNull();
   });
 
+  it("@s2 点击图层只选中不切换画布结果", async () => {
+    login.mockResolvedValue({ access_token: "token-stack", token_type: "bearer" });
+    listHistory.mockResolvedValue([
+      { result_id: "r2", tool: "adjust", ts: 2 },
+      { result_id: "r1", tool: "background_replace", ts: 1 },
+    ]);
+    (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-stack");
+    const fetchResult = api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>;
+    fetchResult.mockImplementation(async (id: string) => `blob:${id}`);
+    render(<App />);
+    const input = screen.getByTestId("upload-input") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
+    await waitFor(() => expect(screen.getByTestId("layer-r2")).toBeTruthy()); // 等历史结果层加载
+    fireEvent.click(screen.getByTestId("result-r1")); // 初始结果 = r1
+    await waitFor(() => expect(screen.getByTestId("canvas-after")).toBeTruthy());
+    const before = (screen.getByTestId("canvas-after") as HTMLImageElement).getAttribute("src");
+    fireEvent.click(screen.getByTestId("layer-r2"));
+    await waitFor(() => expect(screen.getByTestId("layer-r2").className).toContain("active"));
+    const after = (screen.getByTestId("canvas-after") as HTMLImageElement).getAttribute("src");
+    expect(after).toBe(before); // 核心契约：点击图层不把画布切成那张结果图
+  });
+
   it("免费模式不再提示套餐变更", async () => {
     localStorage.setItem("retouch.plan", "free:0");
     login.mockResolvedValue({ access_token: "token-4", token_type: "bearer" });

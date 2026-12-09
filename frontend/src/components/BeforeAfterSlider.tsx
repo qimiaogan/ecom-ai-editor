@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import CanvasZoomBar from "./CanvasZoomBar";
-import KonvaDocumentCanvas from "./KonvaDocumentCanvas";
+import KonvaDocumentCanvas, { type StackLayer } from "./KonvaDocumentCanvas";
 import type { LayerView } from "./LayerPanel";
 
 export interface Transform {
@@ -15,6 +15,7 @@ interface Props {
   afterUrl: string | null;
   activeId?: string | null;
   layers?: LayerView[];
+  layerUrls?: Record<string, string>;
   onUpload?: () => void;
   onExample?: (text: string) => void;
   transform?: Transform;
@@ -30,7 +31,7 @@ const EXAMPLES = ["把背景换成纯白影棚", "去掉画面多余物和镜头
 
 /** 前后对比滑杆（MF3 @s2）：拖动查看修前/修后差异；图层面板的可见/透明度作用于结果层。 */
 export default function BeforeAfterSlider({
-  beforeUrl, afterUrl, activeId, layers = [], onUpload, onExample,
+  beforeUrl, afterUrl, activeId, layers = [], layerUrls = {}, onUpload, onExample,
   transform = IDENTITY_TRANSFORM, onTransformChange,
   pointMode = false, points = [], onPointsChange, onPointModeToggle,
 }: Props) {
@@ -39,6 +40,11 @@ export default function BeforeAfterSlider({
   const naturalRef = useRef({ w: 1, h: 1 });
   const active = layers.find((l) => l.id === activeId);
   const hidden = active?.visible === false;
+  // LayerPanel 的 order 索引越小层级越高（顶部=新结果），绘制时从低到高：反转数组。
+  const stack: StackLayer[] = layers
+    .filter((l) => l.id !== "base" && layerUrls[l.id])
+    .reverse()
+    .map((l) => ({ id: l.id, url: layerUrls[l.id], opacity: l.opacity, visible: l.visible }));
   const hasBefore = Boolean(beforeUrl);
   const hasAfter = Boolean(afterUrl);
   if (!hasBefore && !hasAfter) return (
@@ -86,6 +92,8 @@ export default function BeforeAfterSlider({
           points={points}
           zoom={zoom}
           onPointAdd={(x, y, label) => onPointsChange?.([...points, [x, y, label]])}
+          stack={stack.length ? stack : undefined}
+          stackOrder={stack.map((l) => l.id)}
         />
       )}
       {/* DOM 图片保留为无 Canvas 环境降级与既有 data-testid 契约；Konva 层为其视觉呈现。 */}

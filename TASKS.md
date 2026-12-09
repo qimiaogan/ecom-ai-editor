@@ -1,9 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-09）
-- **已做**：任务 01–92 全部 `[x]`；最新批次 89–92「编辑器空状态图层修复 + AI 助手右栏收纳」judge **APPROVED 0 blocker**、真机三断点 6/6 pass；前端 20 files/159 passed + lint/build 绿。
+- **已做**：任务 01–96 全部 `[x]`；最新批次 93–96「/editor 图层真叠加 + 点击只选中」judge 三轮终审 **APPROVED 0 blocker**、真机三断点 3/3 pass；前端 21 files/163 passed + lint/build 绿。
 - **未做**：无（待做队列已清空）。
-- **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12 上限；通用 visual_check 对空态 /editor 仍因无画布/缩放条判 false（本轮已修图层行误报，画布门槛属有图编辑器设计，不放宽）。
+- **已知偏差（non-blocking）**：笔画抠图批次 14 文件 > micro-PR ≤12 上限；通用 visual_check 对空态 /editor 仍因无画布/缩放条判 false。
+
+## 待做队列（2026-12-09，用户截图反馈：图层叠加）
+> 用户引用羚珑编辑页：图层应真实在同一页面层层叠加（多张图同时可见），而不是点击一个图层就把画布切成那一张结果图。当前 `/editor` 的 `onLayerPick` → `onHistoryPick` 只替换 `afterUrl`，画布永远单图；`/design` 已是真叠加无需改。
+
+- [x] **93 spec 工件**：`docs/specs/editor-layer-stack/{spec,contract,features}.md|json` 落盘；C1–C5 / @s1..@s4。
+- [x] **94 Konva 画布多层叠加**：`KonvaDocumentCanvas` 加 `stack`+`StackLayerView`（按层加载 URL、visible/opacity 独立、未传 stack 兼容单图）；`BeforeAfterSlider` 从 layers+layerUrls 构造 stack 并 `.reverse()`（最新结果绘制在最上），输出 `data-stack-order`；`EditorPage` 用 `layerKey` 去重拉取 blob URL、新批次提交后 rAF 释放旧批、失效 in-flight 立即 revoke（judge 三轮 blob 泄漏 blocker 全修）；新增独立 `selectedLayerId`，点击图层只选中不切 afterUrl，`resultId` 仍供工具结果/导出/历史切图。
+- [x] **95 测试与真机**：TDD 4 条（Konva 2 + 叠加顺序 1 + 点击不切换 1），红灯→全绿；真机跑 2 工具后 51 层按 z 叠加、点击图层 afterSrc 恒定，1440/768/375 全 pass（无溢出、console 0），证据 `docs/evidence/editor-layer-stack*`。
+- [x] **96 验证与评审闭环**：前端 21 files/163 passed + lint/build 绿；judge 三轮（B1 blob 泄漏×2 + B2 三断点证据 → 逐修 → 终审 **APPROVED 0 blocker**，裁决 `docs/specs/editor-layer-stack/progress/editor-layer-stack*.judge.md`）。
 
 ## 待做队列（2026-12-09，用户截图反馈）
 > 来源：用户两张截图 + 羚珑 `https://ling.jd.com/v4/design?template=2128677939535941634&type=edit` 参考。① `/editor` 空状态（无图）右侧仍列历史残留图层，图层行蓝色滑块（透明度）无可见说明；② `/design` 已明确要求 AI 助手移到右侧、左侧收成一排图标按钮，按羚珑范式。模式 A，白名单见 spec。

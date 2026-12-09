@@ -16,6 +16,18 @@ describe("BeforeAfterSlider 图层联动", () => {
     expect(after.style.opacity).toBe("0.4");
   });
 
+  it("@s1 叠加顺序从底到顶为旧→新（最新结果在最上）", () => {
+    const layers: LayerView[] = [
+      { id: "base", visible: true, locked: false, opacity: 100 },
+      { id: "r1", visible: true, locked: false, opacity: 100 }, // 最新
+      { id: "r2", visible: true, locked: false, opacity: 100 }, // 较早
+    ];
+    const { container } = render(<BeforeAfterSlider beforeUrl="/b.png" afterUrl="/r1.png"
+      activeId="r1" layers={layers} layerUrls={{ r1: "blob:r1", r2: "blob:r2" }} />);
+    expect(container.querySelector('[data-testid="konva-stage-host"]')?.getAttribute("data-stack-order"))
+      .toBe("r2,r1");
+  });
+
   it("@b2 隐藏当前结果层时不显示修后图", () => {
     const layers: LayerView[] = [{ id: "r1", visible: false, locked: false, opacity: 100 }];
     render(<BeforeAfterSlider beforeUrl="/before.png" afterUrl="/after.png"

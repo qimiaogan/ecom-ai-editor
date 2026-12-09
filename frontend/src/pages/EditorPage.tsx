@@ -27,6 +27,7 @@ export default function EditorPage() {
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [resultId, setResultId] = useState<string | null>(null);
+  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null); // 图层选中态，不驱动结果图切换
   // P0-2：变换按 result_id 存 localStorage，刷新后恢复（不污染 LayerDocument）
   const [transform, setTransform] = useState<Transform>(() => {
     try {
@@ -47,6 +48,7 @@ export default function EditorPage() {
   const [historyVersion, setHistoryVersion] = useState(0);
   const [layerDocVersion, setLayerDocVersion] = useState(0);
   const [layers, setLayers] = useState<LayerView[]>([]);
+  const [layerUrls, setLayerUrls] = useState<Record<string, string>>({});
   const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
   const [rightTab, setRightTab] = useState<"layers" | "history" | "ai">("layers");
   const [leftTab, setLeftTab] = useState<"tools" | "templates">("tools");
@@ -139,6 +141,7 @@ export default function EditorPage() {
       setImages((prev) => [...prev, { id, url, ...dims }]);
       setActiveId(id);
       setResultId(null);
+      setSelectedLayerId(null);
       setPickedResultUrl(null);
       setToolResultUrl(null);
       if (fileModeRef.current === "batch") {
@@ -204,6 +207,7 @@ export default function EditorPage() {
 
   const onToolResult = useCallback((id: string | null) => {
     setResultId(id);
+    setSelectedLayerId(id);
     setPickedResultUrl(null);
     if (id) {
       void api.createUserAsset({
@@ -243,18 +247,38 @@ export default function EditorPage() {
 
   const onHistoryPick = useCallback((id: string, url: string) => {
     setResultId(id);
+    setSelectedLayerId(id);
     setPickedResultUrl(url);
     setToolResultUrl(null);
   }, []);
 
-  const onLayerPick = useCallback(async (id: string) => {
-    try {
-      const url = await api.fetchResultUrl(id);
-      onHistoryPick(id, url);
-    } catch {
-      notify("图层结果加载失败，请检查登录状态");
-    }
-  }, [notify, onHistoryPick]);
+  // 叠加层：只在结果 id 集合变化时拉取；新一批 URL 提交后释放上一批，避免 blob 泄漏。
+  const layerKey = layers.filter((l) => l.id !== "base").map((l) => l.id).join("|");
+  const layerUrlsRef = useRef<Record<string, string>>({});
+  useEffect(() => {
+    let alive = true;
+    const ids = layerKey ? layerKey.split("|") : [];
+    void Promise.all(ids.map(async (id) => {
+      try { return [id, await api.fetchResultUrl(id)] as const; } catch { return null; }
+    })).then((pairs) => {
+      const loaded = pairs.filter((p): p is readonly [string, string] => Boolean(p));
+      if (!alive) {
+        // 旧批次已失效：这批 blob 无人引用，立即释放（与 toolResultUrl 同策略）。
+        loaded.forEach(([, url]) => URL.revokeObjectURL(url));
+        return;
+      }
+      const next = Object.fromEntries(loaded);
+      const previous = layerUrlsRef.current;
+      layerUrlsRef.current = next;
+      setLayerUrls(next);
+      // 新 URL 已提交到 state：下一帧释放不再引用的旧 blob（与 toolResultUrl 同策略）。
+      requestAnimationFrame(() => Object.values(previous).forEach((u) => URL.revokeObjectURL(u)));
+    });
+    return () => { alive = false; };
+  }, [layerKey]);
+
+  // 点击图层只选中（高亮 + 单层状态作用），画布保持所有层叠加，不切换成单张。
+  const onLayerPick = useCallback((id: string) => setSelectedLayerId(id), []);
 
   const applyExample = (text: string) =>
     setExamplePrompt((p) => ({ text, seq: (p?.seq || 0) + 1 }));
@@ -289,6 +313,7 @@ export default function EditorPage() {
   const pickImage = (id: string) => {
     setActiveId(id);
     setResultId(null);
+    setSelectedLayerId(null);
     setPickedResultUrl(null);
     setToolResultUrl(null);
   };
@@ -408,8 +433,9 @@ export default function EditorPage() {
             <BeforeAfterSlider
               beforeUrl={activeUrl}
               afterUrl={pickedResultUrl || toolResultUrl}
-              activeId={resultId}
+              activeId={selectedLayerId}
               layers={layers}
+              layerUrls={layerUrls}
               transform={transform}
               onTransformChange={onTransformChange}
               pointMode={pointMode}
@@ -450,7 +476,7 @@ export default function EditorPage() {
                     onClick={() => setRightTab("ai")}>AI 助手</button>
           </div>
           <div id="layer-panel" hidden={rightTab !== "layers"}>
-            <LayerPanel history={history} activeId={resultId} onPick={onLayerPick}
+            <LayerPanel history={history} activeId={selectedLayerId} onPick={onLayerPick}
                         onLayersChange={onLayersChange} imageId={activeId}
                         docVersion={layerDocVersion} hasImage={Boolean(activeId && images.length)} />
           </div>

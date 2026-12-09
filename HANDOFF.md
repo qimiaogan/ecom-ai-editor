@@ -1,5 +1,15 @@
 # HANDOFF
 
+更新时间：2026-12-09（任务 93–96 完成，待做队列再清空）
+
+## 2026-12-09 /editor 图层真叠加（任务 93–96，模式 A）
+- 用户引用羚珑截图：图层应在同一页面里层层叠加，点击图层只选中，而不是把画布切成那一张。`/design` 已是真叠加，本轮只改 `/editor`。
+- 根因：`onLayerPick` → `onHistoryPick` 替换 `afterUrl`，画布永远单图；LayerPanel 的 visible/opacity 只作用于当前 active 那张。
+- 实现：`KonvaDocumentCanvas` 加 `stack`/`StackLayerView` 按层加载 URL 与独立 opacity/visible（未传 stack 时单图兼容）；`BeforeAfterSlider` 由 layers+layerUrls 构造 stack，`.reverse()` 让最新结果绘制在最上，暴露 `data-stack-order`；`EditorPage` 新增独立 `selectedLayerId`（点击图层只选中、afterUrl 不变），`resultId` 仍供工具结果/导出/历史切图；`layerUrls` 按 id 集合去重拉取、rAF 释放旧批、失效 in-flight 立即 revoke。
+- 验证：前端 **21 files/163 passed** + tsc/lint/build 绿；真机跑 2 工具后 51 层叠加、点击图层 afterSrc 恒定，1440/768/375 三断点全 pass（无溢出、console 0），证据 `docs/evidence/editor-layer-stack-check.json` + `editor-layer-stack-{1440,768,375}.png`。
+- 评审：judge 三轮（首轮 B1 blob 泄漏 + B2 三断点缺 → 二轮残留 in-flight revoke → 终审 **APPROVED 0 blocker**），裁决 `docs/specs/editor-layer-stack/progress/editor-layer-stack*.judge.md`；TDD 红灯先行（3 条失败→全绿），无删测试/放宽断言。
+- 残留 nit（不阻断）：layerKey 含顺序，`moveUp` 会触发无谓重拉；组件卸载未主动 revoke 已提交批次。
+
 更新时间：2026-12-09（任务 89–92 完成，待做队列再清空）
 
 ## 2026-12-09 编辑器空状态图层修复 + AI 助手右栏收纳（任务 89–92，模式 A）

@@ -1,0 +1,28 @@
+{
+  "slug": "editor-layer-stack",
+  "mode": "A",
+  "branch": "feature/agent-layer-eval",
+  "whitelist": [
+    "docs/specs/editor-layer-stack/{spec,contract,features}.{md,json}",
+    "frontend/src/pages/EditorPage.tsx",
+    "frontend/src/components/BeforeAfterSlider.tsx",
+    "frontend/src/components/KonvaDocumentCanvas.tsx",
+    "frontend/src/components/KonvaDocumentCanvas.test.tsx",
+    "frontend/src/components/BeforeAfterSlider.test.tsx",
+    "frontend/src/App.test.tsx",
+    "TASKS.md",
+    "HANDOFF.md"
+  ],
+  "scenarios": [
+    { "id": "@s1", "criteria": "C1 多层按 z 叠加渲染" },
+    { "id": "@s2", "criteria": "C2 点击图层只选中不切换画布" },
+    { "id": "@s3", "criteria": "C3 每层 visible/opacity 独立生效" },
+    { "id": "@s4", "criteria": "C4 空态与既有 testid 回归" },
+    { "id": "@s5", "criteria": "C5 全量测试 + 真机三断点 + judge 无 blocker" }
+  ],
+  "out_of_scope": [
+    "后端改动",
+    "/design TrueLayerCanvas（已真叠加）",
+    "图层自由拖动/缩放（/design 职责）"
+  ]
+}

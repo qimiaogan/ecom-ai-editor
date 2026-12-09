@@ -3,6 +3,13 @@ import { Circle, Group, Image as KonvaImage, Layer, Stage } from "react-konva";
 import type Konva from "konva";
 import type { Transform } from "./BeforeAfterSlider";
 
+export interface StackLayer {
+  id: string;
+  url: string;
+  opacity: number;   // 0–100
+  visible: boolean;
+}
+
 interface Props {
   beforeUrl: string | null;
   afterUrl: string | null;
@@ -13,6 +20,8 @@ interface Props {
   points: number[][];
   zoom: number;
   onPointAdd: (x: number, y: number, label: number) => void;
+  stack?: StackLayer[];  // 传入则按 z 顺序叠所有层；未传保持单图兼容
+  stackOrder?: string[];
 }
 
 function useLoadedImage(url: string | null) {
@@ -33,9 +42,19 @@ function useLoadedImage(url: string | null) {
  * 真正 react-konva 文档画布：底图不可变，结果层独立变换，点选/对比作为覆盖层。
  * 所有坐标以原图像素为权威；Stage 的 scale 只负责视图缩放（导出仍走服务端烘焙）。
  */
+function StackLayerView({ layer, w, h }: { layer: StackLayer; w: number; h: number }) {
+  const image = useLoadedImage(layer.url);
+  if (!image || !layer.visible) return null;
+  return (
+    <Layer listening={false} opacity={layer.opacity / 100}>
+      <KonvaImage image={image} width={w} height={h} />
+    </Layer>
+  );
+}
+
 export default function KonvaDocumentCanvas({
   beforeUrl, afterUrl, comparePos, transform, afterOpacity,
-  pointMode, points, zoom, onPointAdd,
+  pointMode, points, zoom, onPointAdd, stack, stackOrder = [],
 }: Props) {
   const before = useLoadedImage(beforeUrl);
   const after = useLoadedImage(afterUrl);
@@ -60,7 +79,8 @@ export default function KonvaDocumentCanvas({
   };
 
   return (
-    <div ref={hostRef} className="konva-host" data-testid="konva-stage-host">
+    <div ref={hostRef} className="konva-host" data-testid="konva-stage-host"
+         data-stack-order={stackOrder.join(",")}>
       <Stage width={natural.w * zoom} height={natural.h * zoom}
              scaleX={zoom} scaleY={zoom}
              onMouseDown={handleClick} onContextMenu={(e) => { e.evt.preventDefault(); handleClick(e); }}>
@@ -69,7 +89,11 @@ export default function KonvaDocumentCanvas({
             <KonvaImage image={before} width={natural.w} height={natural.h} />
           </Layer>
         )}
-        {after && (
+        {stack ? (
+          stack.map((layer) => (
+            <StackLayerView key={layer.id} layer={layer} w={natural.w} h={natural.h} />
+          ))
+        ) : after && (
           <Layer listening={false} opacity={afterOpacity}>
             <Group x={natural.w / 2 + transform.x} y={natural.h / 2 + transform.y}
                    rotation={transform.rotation}
