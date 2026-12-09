@@ -438,6 +438,34 @@ describe("App /editor 左侧竖向按钮导航", () => {
   });
 });
 
+describe("App /editor 文字素材库与画布样式栏", () => {
+  it("文字 tab 展示素材库，点击素材在画布创建文字并显示顶部样式栏", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId("ed-left-text"));
+    expect(screen.getByTestId("ed-text-search")).toBeTruthy();
+    expect(screen.getByTestId("ed-text-group-基础文字")).toBeTruthy();
+    expect(screen.getByTestId("ed-text-material-hero-sale")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("ed-text-material-hero-sale"));
+    await waitFor(() => expect(screen.getByTestId("ed-canvas-text")).toBeTruthy());
+    expect(screen.getByTestId("ed-canvas-text").textContent).toContain("爆款简洁纸品");
+    expect(screen.getByTestId("ed-text-toolbar")).toBeTruthy();
+  });
+
+  it("顶部样式栏修改字号与颜色会作用到画布文字", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId("ed-left-text"));
+    fireEvent.click(screen.getByTestId("ed-text-material-hero-sale"));
+    await waitFor(() => expect(screen.getByTestId("ed-text-toolbar")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("ed-text-size"), { target: { value: "72" } });
+    fireEvent.change(screen.getByTestId("ed-text-color"), { target: { value: "#f53f3f" } });
+    await waitFor(() => {
+      const el = screen.getByTestId("ed-canvas-text");
+      expect(el.style.fontSize).toBe("72px");
+      expect(el.style.color).toBe("rgb(245, 63, 63)");
+    });
+  });
+});
+
 describe("App 新工作台三栏布局（用户设计稿）", () => {
   it("左侧模板库可切换并套用 prompt 到工具控制台", async () => {
     login.mockResolvedValue({ access_token: "token-tpl", token_type: "bearer" });

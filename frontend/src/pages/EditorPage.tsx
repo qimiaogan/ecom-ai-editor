@@ -12,10 +12,19 @@ import ProviderSettings from "../components/ProviderSettings";
 import SponsorBanner from "../components/SponsorBanner";
 import * as api from "../api/client";
 import { HOME_TEMPLATES } from "../data/home";
+import { TEXT_GROUPS, TEXT_MATERIALS, TEXT_QUICK_STYLES } from "../data/textMaterials";
+import type { TextStylePreset } from "../data/textMaterials";
 import type { HistoryItem, UploadedImage } from "../types";
 import "../app.css";
 
 type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "team" | "mine";
+type EditorTextOverlay = {
+  id: string; content: string; name: string; x: number; y: number;
+} & Required<TextStylePreset>;
+const EDITOR_TEXT_DEFAULTS: Required<TextStylePreset> = {
+  font_family: "Arial", font_size: 48, font_weight: "normal", font_style: "normal",
+  text_decoration: "none", color: "#1d2129", align: "left",
+};
 const EDITOR_NAV: { key: EditorLeftTab; label: string; icon: string }[] = [
   { key: "templates", label: "模板", icon: "/icons/nav/templates.svg" },
   { key: "text", label: "文字", icon: "/icons/tools/text-to-image.svg" },
@@ -62,6 +71,9 @@ export default function EditorPage() {
   const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
   const [rightTab, setRightTab] = useState<"layers" | "history" | "ai">("layers");
   const [leftTab, setLeftTab] = useState<EditorLeftTab>("tools");
+  const [textSearch, setTextSearch] = useState("");
+  const [editorTexts, setEditorTexts] = useState<EditorTextOverlay[]>([]);
+  const [selectedEditorTextId, setSelectedEditorTextId] = useState<string | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
   // P0-3：画布点选补主体（前景/背景点），传给换背景工具的 points 参数
@@ -338,6 +350,21 @@ export default function EditorPage() {
     nav("/auth");
   };
 
+  const selectedText = editorTexts.find((t) => t.id === selectedEditorTextId) || null;
+  const addEditorText = (content: string, name: string, preset: TextStylePreset) => {
+    const overlay: EditorTextOverlay = {
+      id: `et-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+      content, name, x: 90 + editorTexts.length * 24, y: 90 + editorTexts.length * 24,
+      ...EDITOR_TEXT_DEFAULTS, ...preset,
+    };
+    setEditorTexts((prev) => [...prev, overlay]);
+    setSelectedEditorTextId(overlay.id);
+  };
+  const patchEditorText = (patch: Partial<EditorTextOverlay>) => {
+    if (!selectedEditorTextId) return;
+    setEditorTexts((prev) => prev.map((t) => t.id === selectedEditorTextId ? { ...t, ...patch } : t));
+  };
+
   return (
     <div className="app">
       <header className="app-topbar">
@@ -398,13 +425,45 @@ export default function EditorPage() {
                 }} />
               )}
             </div>
-            <div className="ed-simple-panel" data-testid="ed-panel-text" hidden={leftTab !== "text"}>
-              <h2>文字</h2>
-              <p>文字是独立图层；用生成类工具创建内容，或切到模板拆层组合。</p>
-              <button className="btn btn-primary" onClick={() => {
-                applyExample("为商品主图生成简洁醒目的标题文字");
-                setLeftTab("tools");
-              }}>生成文字内容</button>
+            <div className="ed-text-libs" data-testid="ed-panel-text" hidden={leftTab !== "text"}>
+              <h2>文字素材</h2>
+              <input className="ed-text-search" data-testid="ed-text-search" placeholder="搜索文字"
+                     value={textSearch} onChange={(e) => setTextSearch(e.target.value)} />
+              <div className="ed-text-quick">
+                {TEXT_QUICK_STYLES.map((s) => (
+                  <button key={s.id} data-testid={`ed-text-quick-${s.id}`} title={s.label}
+                          onClick={() => addEditorText(s.label, s.label, s.style)}>
+                    <span className={`ed-text-quick-sample quick-${s.id}`}>{s.id === "warp" ? "T" : s.label}</span>
+                    <span>{s.label}</span>
+                  </button>
+                ))}
+              </div>
+              {TEXT_GROUPS.map((group) => {
+                const items = TEXT_MATERIALS.filter((m) => m.group === group
+                  && (!textSearch || `${m.name}${m.content}${m.group}`.includes(textSearch)));
+                if (!items.length) return null;
+                return (
+                  <section key={group} className="ed-text-group" data-testid={`ed-text-group-${group}`}>
+                    <h3>{group}</h3>
+                    <div className="ed-text-grid">
+                      {items.map((m) => (
+                        <button key={m.id} className="ed-text-material" data-testid={`ed-text-material-${m.id}`}
+                                title={m.name} onClick={() => addEditorText(m.content, m.name, m.style)}>
+                          <span className="ed-text-sample" style={{
+                            color: m.style.color,
+                            fontSize: Math.min(21, Math.max(11, Math.round((m.style.font_size || 40) / 4))),
+                            fontWeight: m.style.font_weight === "bold" ? 700 : 400,
+                            fontStyle: m.style.font_style === "italic" ? "italic" : "normal",
+                          }}>{m.content}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+              <button className="btn" onClick={() => {
+                addEditorText("双击编辑文字", "自定义文字", {});
+              }}>自定义文字</button>
             </div>
             <div className="ed-simple-panel" data-testid="ed-panel-assets" hidden={leftTab !== "assets"}>
               <h2>素材</h2>
@@ -429,18 +488,47 @@ export default function EditorPage() {
         <main className="workspace">
           <div className="workspace-toolbar">
             <span className="toolbar-status">{images.length ? `${images.length} 张图片` : "暂无图片"}</span>
-            <div className="canvas-actions">
-              <button aria-label="裁剪" title="居中裁剪 80%" disabled={!activeId}
-                      onClick={() => void runCanvasTool("crop", { box: [0, 0, activeImage?.width || 800, (activeImage?.height || 600) * 0.8 | 0] })}>裁剪</button>
-              <button aria-label="水平翻转" disabled={!activeId}
-                      onClick={() => void runCanvasTool("flip_horizontal", {})}>水平翻转</button>
-              <button aria-label="垂直翻转" disabled={!activeId}
-                      onClick={() => void runCanvasTool("flip_vertical", {})}>垂直翻转</button>
-              <button aria-label="旋转 90 度" disabled={!activeId}
-                      onClick={() => void runCanvasTool("rotate_90", { direction: "cw" })}>旋转 90°</button>
-              <button aria-label="放大两倍" disabled={!activeId}
-                      onClick={() => void runCanvasTool("upscale", { scale: 2, sharpen: true })}>放大 2x</button>
-            </div>
+            {selectedText ? (
+              <div className="ed-text-toolbar" data-testid="ed-text-toolbar">
+                <input className="ed-text-content-input" data-testid="ed-text-content" aria-label="文字内容"
+                       value={selectedText.content}
+                       onChange={(e) => patchEditorText({ content: e.target.value })} />
+                <select data-testid="ed-text-font" aria-label="字体" value={selectedText.font_family}
+                        onChange={(e) => patchEditorText({ font_family: e.target.value })}>
+                  {["Arial", "微软雅黑", "思源黑体", "HarmonyOS Sans SC"].map((f) => <option key={f} value={f}>{f}</option>)}
+                </select>
+                <input type="number" min="8" max="400" data-testid="ed-text-size" aria-label="字号"
+                       value={Math.round(selectedText.font_size)}
+                       onChange={(e) => patchEditorText({ font_size: Number(e.target.value) })} />
+                <button data-testid="ed-text-bold" aria-pressed={selectedText.font_weight === "bold"}
+                        onClick={() => patchEditorText({ font_weight: selectedText.font_weight === "bold" ? "normal" : "bold" })}>B</button>
+                <button data-testid="ed-text-italic" aria-pressed={selectedText.font_style === "italic"}
+                        onClick={() => patchEditorText({ font_style: selectedText.font_style === "italic" ? "normal" : "italic" })}><i>I</i></button>
+                <button data-testid="ed-text-underline" aria-pressed={selectedText.text_decoration === "underline"}
+                        onClick={() => patchEditorText({ text_decoration: selectedText.text_decoration === "underline" ? "none" : "underline" })}><u>U</u></button>
+                <input type="color" data-testid="ed-text-color" aria-label="文字颜色" value={selectedText.color}
+                       onChange={(e) => patchEditorText({ color: e.target.value })} />
+                {(["left", "center", "right"] as const).map((a) => (
+                  <button key={a} data-testid={`ed-text-align-${a}`} aria-pressed={selectedText.align === a}
+                          onClick={() => patchEditorText({ align: a })}>
+                    {a === "left" ? "左对齐" : a === "center" ? "居中" : "右对齐"}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="canvas-actions">
+                <button aria-label="裁剪" title="居中裁剪 80%" disabled={!activeId}
+                        onClick={() => void runCanvasTool("crop", { box: [0, 0, activeImage?.width || 800, (activeImage?.height || 600) * 0.8 | 0] })}>裁剪</button>
+                <button aria-label="水平翻转" disabled={!activeId}
+                        onClick={() => void runCanvasTool("flip_horizontal", {})}>水平翻转</button>
+                <button aria-label="垂直翻转" disabled={!activeId}
+                        onClick={() => void runCanvasTool("flip_vertical", {})}>垂直翻转</button>
+                <button aria-label="旋转 90 度" disabled={!activeId}
+                        onClick={() => void runCanvasTool("rotate_90", { direction: "cw" })}>旋转 90°</button>
+                <button aria-label="放大两倍" disabled={!activeId}
+                        onClick={() => void runCanvasTool("upscale", { scale: 2, sharpen: true })}>放大 2x</button>
+              </div>
+            )}
             <div className="workspace-tabs" role="tablist" aria-label="工作区面板">
               <button role="tab" aria-selected={centerTab === "canvas"}
                       onClick={() => setCenterTab("canvas")}>画布</button>
@@ -491,6 +579,23 @@ export default function EditorPage() {
               onUpload={() => openUpload("normal")}
               onExample={applyExample}
             />
+            {editorTexts.length > 0 && (
+              <div className="ed-canvas-texts">
+                {editorTexts.map((t) => (
+                  <div key={t.id} data-testid="ed-canvas-text"
+                       className={`ed-canvas-text${t.id === selectedEditorTextId ? " active" : ""}`}
+                       style={{
+                         left: t.x, top: t.y, fontFamily: t.font_family, fontSize: `${t.font_size}px`,
+                         fontWeight: t.font_weight, fontStyle: t.font_style,
+                         textDecoration: t.text_decoration === "underline" ? "underline" : "none",
+                         color: t.color, textAlign: t.align,
+                       }}
+                       onClick={() => setSelectedEditorTextId(t.id)}>
+                    {t.content}
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="workspace-lower">
