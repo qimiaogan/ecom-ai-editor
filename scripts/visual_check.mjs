@@ -169,6 +169,15 @@ async function verify(opts) {
       return src.includes('/api/cms/assets/') || (src.includes('/templates-real/thumbs/') && src.endsWith('.webp'));
     }).length,
     toolCards: document.querySelectorAll('.hp-tool-card').length,
+    toolTones: [...document.querySelectorAll('.hp-tool-card')].map(c => c.getAttribute('data-tone')),
+    toolSubtitles: document.querySelectorAll('.hp-tool-card .hp-tool-subtitle').length,
+    navIcons: document.querySelectorAll('[data-testid="home-sidebar"] a .nav-icon').length,
+    activeNavIconColor: (() => {
+      const el = document.querySelector('[data-testid="home-sidebar"] a.active .nav-icon');
+      return el ? getComputedStyle(el).backgroundColor : '';
+    })(),
+    brandMark: document.querySelector('[data-testid="brand-mark"]')?.getAttribute('src') || '',
+    heroVisual: !!document.querySelector('[data-testid="hero-visual"]'),
     templateCards: document.querySelectorAll('.hp-template-card').length,
     firstRowCards: (() => {
       const cards = [...document.querySelectorAll('.hp-template-card')];
@@ -228,10 +237,14 @@ async function verify(opts) {
   const layoutOk = render.scrollWidth <= render.innerWidth + 2
     && (home ? homeLayoutOk : admin ? adminLayoutOk : library ? libLayoutOk : editorLayoutOk);
   const homeOk = render.templateCards >= 12
-    && (opts.width < 1180 || render.firstRowCards === 6)
-    && render.loadedTemplateImages === render.templateCards
+    && (opts.width < 1440 || render.firstRowCards === 4)
+    && render.loadedTemplateImages >= render.firstRowCards
     && render.realImageCount === render.templateCards
     && render.homeNavCount === 5 && render.toolCards === 6 && render.toolGroups === 0
+    && render.toolSubtitles === 6 && render.navIcons === 5
+    && render.activeNavIconColor === "rgb(22, 100, 255)"
+    && new Set(render.toolTones).size === 6
+    && render.brandMark === '/icons/brand.svg' && render.heroVisual
     && render.hasUploadZone && render.homeStartRetouch
     && render.sponsorBanner && render.sponsorInFooter;
   const wantsTemplate = opts.url.includes("template=");

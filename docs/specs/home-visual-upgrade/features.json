@@ -1,0 +1,13 @@
+{
+  "feature": "home-visual-upgrade",
+  "status": "building",
+  "scenarios": [
+    { "id": "@v1", "desc": "6 张工具卡主题色底 + 大图标 + 副标题 + hover，href 与真实 tool id 不变" },
+    { "id": "@v2", "desc": "Hero 有视觉锚点，上传入口可用，三断点不溢出" },
+    { "id": "@v3", "desc": "桌面素材网格 4 列 4+4+4，响应式 4/3/2/1，首行 4 卡回归锁" },
+    { "id": "@v4", "desc": "侧栏 5 项各有本地 SVG 图标，选中态蓝色" },
+    { "id": "@v5", "desc": "字号层级拉开、辅助文字对比度达标，文案去 C 端词" },
+    { "id": "@v6", "desc": "顶栏自有品牌 SVG 标识，与文字锁定，高度不变" },
+    { "id": "@v7", "desc": "TDD + 全量测试/lint/build + 真机三断点目视 + judge 评审 + 文档提交" }
+  ]
+}

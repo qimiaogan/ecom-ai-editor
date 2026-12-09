@@ -126,6 +126,63 @@ describe("素材首页（企业级 IA）", () => {
     expect(card.querySelector(".hp-card-action")?.textContent).toContain("用这个修图");
   });
 
+  it("@v1 工具卡有主题色底、放大图标、副标题与 hover 类", () => {
+    renderHome();
+    const cards = [...document.querySelectorAll(".hp-tool-card")];
+    expect(cards.length).toBe(6);
+    const tones = new Set<string>();
+    for (const card of cards) {
+      const tone = card.getAttribute("data-tone");
+      expect(tone).toMatch(/^(violet|cyan|amber|rose|emerald|indigo)$/);
+      tones.add(tone!);
+      expect(card.querySelector(".hp-tool-subtitle")?.textContent).toBeTruthy();
+      expect(card.querySelector("img")?.getAttribute("src")).toMatch(/^\/icons\/tools\/[^.]+\.svg$/);
+    }
+    expect(tones.size).toBe(6);
+  });
+
+  it("@v2 Hero 有视觉锚点且上传入口仍在", () => {
+    renderHome();
+    const zone = screen.getByTestId("home-upload-zone");
+    expect(zone.querySelector('[data-testid="hero-visual"]')).not.toBeNull();
+    expect(screen.getByTestId("home-start-retouch")).toBeTruthy();
+  });
+
+  it("@v3 素材网格由 4 列样式驱动（真机断言首行 4 张）", () => {
+    // 列数由 HomePage.css 的 .hp-template-grid(4 列) 提供，真机 firstRowCards 断言锁住。
+    renderHome();
+    expect(document.querySelectorAll(".hp-template-grid").length).toBe(1);
+    expect(document.querySelectorAll(".hp-template-card").length).toBe(12);
+  });
+
+  it("@v4 侧栏 5 项各有本地 SVG 图标", () => {
+    renderHome();
+    const nav = screen.getByTestId("home-sidebar");
+    const links = [...nav.querySelectorAll("a")];
+    expect(links.length).toBe(5);
+    for (const a of links) {
+      const icon = a.querySelector(".nav-icon") as HTMLElement | null;
+      expect(icon).not.toBeNull();
+      expect(icon?.style.maskImage).toMatch(/url\(["']?\/icons\/nav\/[^.]+\.svg/);
+    }
+  });
+
+  it("@v5 搜索占位符去 C 端词且字号层级在 CSS 中拉开", () => {
+    renderHome();
+    const placeholder = screen.getByTestId("home-search").getAttribute("placeholder") || "";
+    expect(placeholder).not.toContain("灵感");
+    expect(placeholder).toContain("模板");
+    expect(document.querySelector(".hp-hero-overlay")?.textContent).toContain("拖拽图片到这里");
+  });
+
+  it("@v6 顶栏自有品牌 SVG 标识", () => {
+    renderHome();
+    const brand = document.querySelector('[data-testid="brand-mark"]');
+    expect(brand?.tagName.toLowerCase()).toBe("img");
+    expect(brand?.getAttribute("src")).toBe("/icons/brand.svg");
+    expect(screen.getByText("RetouchBench")).toBeTruthy();
+  });
+
   it("@s7-reg 点击模板卡自动登记进我的空间，登记失败不阻断进入工作台", async () => {
     const api = await import("../api/client");
     const reg = api.createUserAsset as unknown as ReturnType<typeof vi.fn>;
