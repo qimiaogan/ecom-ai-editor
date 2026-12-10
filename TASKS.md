@@ -2,11 +2,16 @@
 
 ## 当前状态（2026-12-10）
 - **已做**：任务 01–136 全部 `[x]`；任务 138–149 已完成（137 为合并/跳过项）；任务 150「统一编辑器设计」完成；任务 151–158 已完成编辑器统一 + 画布修复 + 图层坐标根治 + 点击模板不跳工具 + 左侧真模板库可选套用。
-- **下一步**：任务 164 按用户参照图实现富文本工具栏（水平/垂直对齐、竖排、间距、尺寸+比例锁、透明度、翻转、层级、格式刷、锁定、划重点/fx）+ 画布 inplace 双击输入编辑，前端 262 passed + tsc 0，真机控件齐全且属性生效、console 0。详见 `HANDOFF.md` 任务 164。
+- **下一步**：任务 165 按用户「每个图层都可以操作」+参照图实现每图层右键菜单（14 项：选择/保存至空间/蒙版/复制剪切粘贴/复制样式/属性/层级/对齐/透明度/锁定/颜色应用/删除），全部走 persistTruePages 写回，前端 266 passed + tsc 0，真机 18 图层行全部有按钮且菜单视觉对齐参照图、console 0。详见 `HANDOFF.md` 任务 165。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户「每个图层都可以操作」+ 右键菜单参照图）
+> 文件白名单：`frontend/src/components/LayerContextMenu.*`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/layer-context-menu.png`。
+
+- [x] **165 每图层完整右键操作菜单**：LayerContextMenu（14 项操作，深色样式对齐参照图，剪贴板空时粘贴禁用）；EditorPage 每图层行加 `···` + onContextMenu，layerActions 全部走 persistTruePages（复制粘贴/蒙版blend/保存至空间createUserAsset/六向对齐/透明度/锁定/颜色应用背景/删除等）。TDD 3 组件 + 1 集成用例。真机 18 行全有按钮、菜单 14 项齐全、console 0，266 passed + tsc 0。待提交/push。
 
 ## 已完成队列（2026-12-11，参照羚珑富文本工具栏 + 画布内输入）
 > 文件白名单：`frontend/src/components/TextToolbar.*`、`frontend/src/data/textMaterials.ts`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/pages/TrueLayersPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/rich-text-toolbar.png`。

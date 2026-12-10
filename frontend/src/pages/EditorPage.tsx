@@ -14,6 +14,8 @@ import HistoryPanel from "../components/HistoryPanel";
 import AiInspectorPanel from "../components/AiInspectorPanel";
 import AiChatPopup from "../components/AiChatPopup";
 import TextToolbar from "../components/TextToolbar";
+import LayerContextMenu from "../components/LayerContextMenu";
+import type { LayerActions } from "../components/LayerContextMenu";
 import LayerPanel, { type LayerView } from "../components/LayerPanel";
 import ProviderSettings from "../components/ProviderSettings";
 import SponsorBanner from "../components/SponsorBanner";
@@ -121,6 +123,9 @@ export default function EditorPage() {
   const [selectedEditorTextId, setSelectedEditorTextId] = useState<string | null>(null);
   const [textStyleClipboard, setTextStyleClipboard] = useState<TextStylePreset | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  // 每个图层的右键菜单与剪贴板。
+  const [layerMenuId, setLayerMenuId] = useState<string | null>(null);
+  const [layerClipboard, setLayerClipboard] = useState<TrueLayer | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
   // 左侧「我的」面板数据：空间文件 + 收藏夹。
@@ -434,6 +439,67 @@ export default function EditorPage() {
     setTrueSelectedId((prev) => (prev === id ? null : prev));
     persistTruePages(pages);
   }, [truePage, persistTruePages]);
+
+  // 图层剪贴板/对齐/颜色应用：全部走 persistTruePages 串行写回，不新增后端端点。
+  const addTrueLayer = useCallback((src: TrueLayer, offset = 24) => {
+    const current = trueDocRef.current;
+    if (!current || !truePage) return;
+    const clone: TrueLayer = { ...src, id: crypto.randomUUID(),
+      x: src.x + offset, y: src.y + offset, z: Math.max(0, ...truePage.layers.map((l) => l.z)) + 1 };
+    const pages = current.pages.map((p) => p.id !== truePage.id ? p
+      : { ...p, layers: [...p.layers, clone] });
+    persistTruePages(pages);
+    setTrueSelectedId(clone.id);
+  }, [truePage, persistTruePages]);
+
+  const layerActions: LayerActions = {
+    onSelect: (l) => setTrueSelectedId(l.id),
+    onSaveToSpace: (l) => {
+      void api.createUserAsset({ name: l.name, category: "图层", source: "asset",
+        ref_asset_id: l.src || l.id }).then(() => {
+        setAssetVersion((v) => v + 1); notify("图层已保存到我的空间");
+      }).catch((e) => notify(`保存失败：${String(e)}`));
+    },
+    onMask: (l) => {
+      patchTrueLayer(l.id, { blend: l.blend === "multiply" ? "normal" : "multiply" });
+      notify("已切换蒙版混合模式");
+    },
+    onCopy: (l) => { setLayerClipboard(l); notify("已复制图层"); },
+    onCut: (l) => { setLayerClipboard(l); removeTrueLayer(l.id); notify("已剪切图层"); },
+    onPaste: () => { if (layerClipboard) addTrueLayer(layerClipboard); notify("已粘贴图层"); },
+    onCopyStyle: (l) => {
+      setTextStyleClipboard({ font_family: l.font_family, font_size: l.font_size,
+        font_weight: l.font_weight, font_style: l.font_style,
+        text_decoration: l.text_decoration, color: l.color, align: l.align });
+      notify("已复制图层样式");
+    },
+    onProps: (l) => { setTrueSelectedId(l.id); setRightTab("layers"); notify(`已选中「${l.name}」，可在右侧调整属性`); },
+    onMove: (l, delta) => moveTrueLayer(l.id, delta),
+    onAlign: (l, where) => {
+      const current = trueDocRef.current;
+      if (!current || !truePage) return;
+      const w = truePage.width, h = truePage.height;
+      const patch: Partial<TrueLayer> = {};
+      if (where === "left") patch.x = 0;
+      if (where === "center") patch.x = Math.round((w - l.width) / 2);
+      if (where === "right") patch.x = Math.round(w - l.width);
+      if (where === "top") patch.y = 0;
+      if (where === "middle") patch.y = Math.round((h - l.height) / 2);
+      if (where === "bottom") patch.y = Math.round(h - l.height);
+      patchTrueLayer(l.id, patch);
+    },
+    onOpacity: (l, value) => patchTrueLayer(l.id, { opacity: value }),
+    onLock: (l) => patchTrueLayer(l.id, { locked: !l.locked }),
+    onApplyColor: (l) => {
+      const current = trueDocRef.current;
+      if (!current || !truePage || !l.color) { notify("该图层没有颜色"); return; }
+      const pages = current.pages.map((p) => p.id !== truePage.id ? p
+        : { ...p, background: l.color! });
+      persistTruePages(pages);
+      notify("已将图层颜色应用至画布背景");
+    },
+    onDelete: (l) => removeTrueLayer(l.id),
+  };
 
   // 多页操作：新增/删除/排序，均通过 persistTruePages 串行写回。
   const addTruePage = useCallback(() => {
@@ -1100,7 +1166,8 @@ export default function EditorPage() {
               <div className="ed-true-layers" data-testid="ed-true-layers">
                 <h2>图层稿</h2>
                 {truePage ? [...truePage.layers].sort((a, b) => b.z - a.z).map((l) => (
-                  <div key={l.id} className={`ed-true-layer-row${l.id === trueSelectedId ? " active" : ""}`}>
+                  <div key={l.id} className={`ed-true-layer-row${l.id === trueSelectedId ? " active" : ""}`}
+                       onContextMenu={(e) => { e.preventDefault(); setTrueSelectedId(l.id); setLayerMenuId(l.id); }}>
                     <button data-testid={`ed-true-layer-${l.id}`}
                             className={l.id === trueSelectedId ? "active" : ""}
                             onClick={() => setTrueSelectedId(l.id)}>
@@ -1115,6 +1182,8 @@ export default function EditorPage() {
                             onClick={() => moveTrueLayer(l.id, 1)}>↑</button>
                     <button aria-label={`${l.name} 下移`} data-testid={`ed-true-down-${l.id}`} title="下移一层"
                             onClick={() => moveTrueLayer(l.id, -1)}>↓</button>
+                    <button aria-label={`${l.name} 更多操作`} data-testid={`ed-true-menu-${l.id}`} title="更多操作"
+                            onClick={(e) => { e.stopPropagation(); setTrueSelectedId(l.id); setLayerMenuId(l.id); }}>···</button>
                     <button aria-label={`${l.name} 删除`} data-testid={`ed-true-del-${l.id}`} title="删除图层"
                             onClick={() => removeTrueLayer(l.id)}>✕</button>
                   </div>
@@ -1142,6 +1211,11 @@ export default function EditorPage() {
         onChange={(e) => e.target.files && void onUpload(e.target.files[0])}
       />
       {toast && <div className="toast">{toast}</div>}
+      {layerMenuId && truePage && (() => {
+        const l = truePage.layers.find((x) => x.id === layerMenuId);
+        return l ? <LayerContextMenu layer={l} clipboard={!!layerClipboard}
+                                     onClose={() => setLayerMenuId(null)} actions={layerActions} /> : null;
+      })()}
       {exportOpen && trueDoc && (
         <ExportDialog pages={trueDoc.pages} onClose={() => setExportOpen(false)}
                       onDownload={(opts) => void downloadPages(opts)} />

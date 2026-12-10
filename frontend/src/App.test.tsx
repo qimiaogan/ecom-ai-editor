@@ -752,6 +752,19 @@ describe("图层稿模式（与整图并存）", () => {
     expect(card.className).toContain("active");
   });
 
+  it("@layers 每个图层都有更多操作按钮，点击弹出完整右键菜单", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-menu-l1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("ed-true-menu-l1"));
+    await waitFor(() => expect(screen.getByTestId("layer-context-menu")).toBeTruthy());
+    for (const id of ["select", "save", "mask", "copy", "cut", "paste", "copystyle",
+      "props", "order", "align", "opacity", "lock", "color", "delete"]) {
+      expect(screen.getByTestId(`layer-menu-${id}`)).toBeTruthy();
+    }
+  });
+
   it("@layers 点显隐写回文档；整图模式隐藏真图层画布", async () => {
     (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
     window.history.pushState({}, "", "/editor?template=t1");
