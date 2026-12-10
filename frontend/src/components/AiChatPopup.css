@@ -1,0 +1,20 @@
+.ai-popup {
+  position: fixed; right: 24px; bottom: 24px; z-index: 60;
+  width: 380px; max-width: 92vw; height: 520px; max-height: 80vh;
+  display: flex; flex-direction: column;
+  border: 1px solid #e5e6eb; border-radius: 12px; background: #fff;
+  box-shadow: 0 8px 32px rgba(0,0,0,.16);
+}
+.ai-popup-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; border-bottom: 1px solid #e5e6eb; font-size: 13px;
+}
+.ai-popup-head button { border: 0; background: transparent; font-size: 20px; color: #86909c; cursor: pointer; }
+.ai-popup-hint { margin: 10px 14px; color: #86909c; font-size: 12px; line-height: 1.5; }
+.ai-popup-log { flex: 1; overflow: auto; padding: 0 14px; }
+.ai-popup-compose { padding: 10px 14px 14px; border-top: 1px solid #e5e6eb; }
+.ai-popup-compose textarea {
+  width: 100%; box-sizing: border-box; min-height: 64px; resize: vertical;
+  padding: 8px; border: 1px solid #e5e6eb; border-radius: 8px; font-size: 12px;
+}
+.ai-popup-compose button { width: 100%; margin-top: 8px; }

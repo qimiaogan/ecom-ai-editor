@@ -12,6 +12,7 @@ import BatchConsole from "../components/BatchConsole";
 import AssetLibrary from "../components/AssetLibrary";
 import HistoryPanel from "../components/HistoryPanel";
 import AiInspectorPanel from "../components/AiInspectorPanel";
+import AiChatPopup from "../components/AiChatPopup";
 import LayerPanel, { type LayerView } from "../components/LayerPanel";
 import ProviderSettings from "../components/ProviderSettings";
 import SponsorBanner from "../components/SponsorBanner";
@@ -25,7 +26,7 @@ import type { HistoryItem, UploadedImage } from "../types";
 import { createBlankCanvasFile } from "../lib/blankCanvas";
 import "../app.css";
 
-type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "team" | "mine";
+type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "team" | "ai" | "mine";
 // 画布模式：整图（工具台/翻转/对比/批量）与图层稿（真图层拖动/模板套用）并存，两套能力都不丢。
 type CanvasMode = "image" | "layers";
 
@@ -69,6 +70,7 @@ const EDITOR_NAV: { key: EditorLeftTab; label: string; icon: string }[] = [
   { key: "assets", label: "素材", icon: "/icons/nav/space.svg" },
   { key: "tools", label: "工具", icon: "/icons/tools/adjust.svg" },
   { key: "team", label: "团队", icon: "/icons/nav/favorite.svg" },
+  { key: "ai", label: "AI 助手", icon: "/icons/tools/adjust.svg" },
   { key: "mine", label: "我的", icon: "/icons/nav/space.svg" },
 ];
 
@@ -108,7 +110,7 @@ export default function EditorPage() {
   const [layers, setLayers] = useState<LayerView[]>([]);
   const [layerUrls, setLayerUrls] = useState<Record<string, string>>({});
   const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
-  const [rightTab, setRightTab] = useState<"layers" | "pages" | "history" | "ai">(
+  const [rightTab, setRightTab] = useState<"layers" | "pages" | "history">(
     searchParams.get("view") === "history" ? "history" : "layers");
   const [leftTab, setLeftTab] = useState<EditorLeftTab>("tools");
   const [textSearch, setTextSearch] = useState("");
@@ -457,6 +459,7 @@ export default function EditorPage() {
   // 多页分页导出：每页 composite → 带变换导出 PNG，逐个触发下载。
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [aiPopupOpen, setAiPopupOpen] = useState(false);
   const downloadPages = useCallback(async (opts: {
     format: "PNG" | "JPEG"; scale: number; quality: number; pageIds: string[];
   }) => {
@@ -753,6 +756,12 @@ export default function EditorPage() {
               <span className="ed-nav-label">{label}{key === "tools" && <em className="ed-ai-badge">AI</em>}</span>
             </button>
           ))}
+          <button className="ed-nav-popup" data-testid="ed-left-ai-popup" title="弹出 AI 对话"
+                  aria-label="弹出 AI 对话" onClick={() => setAiPopupOpen(true)}>
+            <span className="ed-nav-icon" aria-hidden="true"
+                  style={{ maskImage: "url(/icons/tools/adjust.svg)", WebkitMaskImage: "url(/icons/tools/adjust.svg)" }} />
+            <span className="ed-nav-label">对话</span>
+          </button>
         </nav>
         <aside className="tool-rail">
           <div className="rail-head">
@@ -852,6 +861,11 @@ export default function EditorPage() {
             <div className="ed-simple-panel" data-testid="ed-panel-team" hidden={leftTab !== "team"}>
               <h2>团队</h2>
               <p>团队共享暂未开放。当前版本仅支持个人图层稿与本地模板。</p>
+            </div>
+            <div className="ed-simple-panel" data-testid="ed-panel-ai" hidden={leftTab !== "ai"}>
+              {leftTab === "ai" && (
+                <AiInspectorPanel imageId={activeId} onRun={runCanvasTool} onExample={applyExample} />
+              )}
             </div>
             <div className="ed-simple-panel" data-testid="ed-panel-mine" hidden={leftTab !== "mine"}>
               <MinePanel assets={mineAssets} favorites={mineFavorites}
@@ -1039,8 +1053,6 @@ export default function EditorPage() {
                     onClick={() => setRightTab("layers")}>图层</button>
             <button role="tab" aria-selected={rightTab === "history"}
                     onClick={() => setRightTab("history")}>历史</button>
-            <button role="tab" aria-selected={rightTab === "ai"} data-testid="inspector-ai-tab"
-                    onClick={() => setRightTab("ai")}>AI 助手</button>
           </div>
           <div id="page-panel" hidden={rightTab !== "pages"}>
             {rightTab === "pages" && (
@@ -1083,9 +1095,6 @@ export default function EditorPage() {
           <div id="history-panel" hidden={rightTab !== "history"}>
             {authReady && <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />}
           </div>
-          <div id="ai-panel" hidden={rightTab !== "ai"} data-testid="ai-panel-wrapper">
-            <AiInspectorPanel imageId={activeId} onRun={runCanvasTool} onExample={applyExample} />
-          </div>
         </aside>
       </div>
 
@@ -1102,6 +1111,12 @@ export default function EditorPage() {
       {exportOpen && trueDoc && (
         <ExportDialog pages={trueDoc.pages} onClose={() => setExportOpen(false)}
                       onDownload={(opts) => void downloadPages(opts)} />
+      )}
+      {aiPopupOpen && (
+        <AiChatPopup onClose={() => setAiPopupOpen(false)}
+                     onSend={(text) => void runCanvasTool("background_replace", {
+                       prompt: text, solid_color: "#ffffff",
+                     })} />
       )}
     </div>
   );

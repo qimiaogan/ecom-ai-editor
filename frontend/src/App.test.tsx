@@ -227,7 +227,7 @@ describe("App 工作台修图直达", () => {
     const input = screen.getByTestId("upload-input") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
     await waitFor(() => expect((api.uploadImage as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalled());
-    fireEvent.click(await screen.findByTestId("inspector-ai-tab"));
+    fireEvent.click(await screen.findByTestId("ed-left-ai"));
     fireEvent.change(await screen.findByTestId("ai-prompt"), { target: { value: "换白底" } });
     const aiRun = screen.getByTestId("ai-run") as HTMLButtonElement;
     await waitFor(() => expect(aiRun.disabled).toBe(false));

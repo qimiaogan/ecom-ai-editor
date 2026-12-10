@@ -1,5 +1,17 @@
 # HANDOFF
 
+更新时间：2026-12-11（任务 162：AI 助手移到左侧 + 我的下方弹出对话按钮，前端 255 passed）
+
+## 2026-12-11 AI 助手左移 + 弹出对话（任务 162）
+- 用户给两张参照图：①右侧 AI 助手面板（AI对话/素材/模板）移到左边；②右下弹出式 AI 对话（一句话说明 + 底部输入框 + 发送）的触发按钮放在左侧「我的」下方。
+- **实现**：
+  - `EditorLeftTab` / `EDITOR_NAV` 加 `ai` 项（在「我的」前）；左侧 `ed-panel-ai` 复用 `AiInspectorPanel`（含 AI对话/素材/模板、工具选择、执行）。
+  - 右侧 tab 去掉「AI助手」与 ai-panel（`rightTab` 类型去 `"ai"`），右侧只剩 页面/图层/历史。
+  - 左侧「我的」按钮下追加独立「对话」按钮 `ed-left-ai-popup` → 弹出 `AiChatPopup.tsx/.css`（说明文案 + 日志区 + textarea + 发送，回车发送/Shift+Enter 换行，空内容禁用）；发送复用 `runCanvasTool("background_replace", {prompt, solid_color:"#ffffff"})`。TDD 4 用例绿灯。
+  - 测试契约迁移：App.test 中 `inspector-ai-tab` → `ed-left-ai`（用户明确要求 AI 左移，非放宽断言）。
+- **真机验证**：左侧导航顺序 模板/文字/素材/工具/团队/AI助手/我的/对话；点 AI助手 → 左侧面板含 AI对话/素材/模板、换背景、执行；点「对话」→ 右下弹出 AI 对话浮窗含说明 + 输入框 + 发送；右侧仅 页面/图层/历史；截图 `ai-left-and-popup.png`；console error=0。
+- 门禁：前端 **255 passed/32 文件** + tsc 0。待提交/push。
+
 更新时间：2026-12-11（任务 161：我的面板层级 + 页面面板 + 多页批量导出，前端 251 passed）
 
 ## 2026-12-11 我的面板层级 + 页面/批量导出（任务 161，用户授权全自治免确认）

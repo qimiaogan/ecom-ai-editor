@@ -2,11 +2,16 @@
 
 ## 当前状态（2026-12-10）
 - **已做**：任务 01–136 全部 `[x]`；任务 138–149 已完成（137 为合并/跳过项）；任务 150「统一编辑器设计」完成；任务 151–158 已完成编辑器统一 + 画布修复 + 图层坐标根治 + 点击模板不跳工具 + 左侧真模板库可选套用。
-- **下一步**：任务 161 按用户参照图+全自治授权完成「我的面板层级 + 页面面板 + 多页批量导出」：MinePanel（空间/收藏夹 + 模板/素材分类）、PagePanel（多页增删改排序）、ExportDialog（格式/倍数/压缩/选页/分页下载），前端 251 passed + tsc 0，真机逐项走通（含 2×composite+2×export 200）。详见 `HANDOFF.md` 任务 161。
-- **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`。
+- **下一步**：任务 162 按用户参照图把 AI 助手移到左侧导航（复用 AiInspectorPanel），右侧去掉 AI tab；「我的」下方加「对话」按钮弹出 AiChatPopup（回车发送、复用 background_replace）。测试契约 `inspector-ai-tab`→`ed-left-ai` 迁移，前端 255 passed + tsc 0，真机验证左侧 AI 面板 + 右下弹出浮窗。详见 `HANDOFF.md` 任务 162。
+- **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`。上次 push 因 git 连不上 github:443 失败（ahead 1），本轮提交后一并重试。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，参照羚珑「AI助手左移 + 我的下方弹出对话」）
+> 文件白名单：`frontend/src/components/AiChatPopup.*`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/ai-left-and-popup.png`。
+
+- [x] **162 AI助手左移 + 弹出对话**：左侧导航加 `ai` tab（AI对话/素材/模板复用 AiInspectorPanel），右侧去 AI tab；「我的」下方加「对话」按钮弹出 AiChatPopup（一句话+回车发送+发送按钮，复用 background_replace）。TDD 4 用例 + 契约迁移。真机左侧 AI 面板 + 右下弹出浮窗、console 0，255 passed + tsc 0。待提交/push。
 
 ## 已完成队列（2026-12-11，参照羚珑「我的层级 + 页面 + 批量下载」）
 > 文件白名单：`frontend/src/components/MinePanel.*`、`PagePanel.*`、`ExportDialog.*`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/page-panel-added.png`、`batch-export-dialog.png`。
