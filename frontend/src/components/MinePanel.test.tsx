@@ -57,4 +57,31 @@ describe("MinePanel 我的面板层级", () => {
     fireEvent.click(screen.getByTestId("mine-upload"));
     expect(onUpload).toHaveBeenCalledTimes(1);
   });
+
+  it("@s6 上传下拉含电脑本地/手机扫码/URL链接三种方式", () => {
+    const onUpload = vi.fn(), onUrlUpload = vi.fn();
+    render(<MinePanel assets={ASSETS} favorites={FAVS} onOpen={vi.fn()} onUpload={onUpload} onUrlUpload={onUrlUpload} />);
+    fireEvent.click(screen.getByTestId("mine-upload-caret"));
+    expect(screen.getByTestId("mine-upload-local")).toBeTruthy();
+    expect(screen.getByTestId("mine-upload-qr")).toBeTruthy();
+    expect(screen.getByTestId("mine-upload-url")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("mine-upload-local"));
+    expect(onUpload).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("mine-upload-caret"));
+    fireEvent.click(screen.getByTestId("mine-upload-url"));
+    fireEvent.change(screen.getByTestId("mine-url-input"), { target: { value: "https://x/y.png" } });
+    fireEvent.click(screen.getByTestId("mine-url-go"));
+    expect(onUrlUpload).toHaveBeenCalledWith("https://x/y.png");
+  });
+
+  it("@s7 顶部有关闭按钮、缩略图与文件类型标签", () => {
+    const onClose = vi.fn();
+    render(<MinePanel assets={ASSETS} favorites={FAVS} onOpen={vi.fn()} onUpload={vi.fn()}
+                      onClose={onClose} thumbs={{ "img-1": "/thumb.png" }} />);
+    fireEvent.click(screen.getByTestId("mine-close"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    const img = screen.getByTestId("mine-file-a1").querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/thumb.png");
+    expect(screen.getByTestId("mine-type-a1").textContent).toBe("PNG");
+  });
 });

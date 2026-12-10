@@ -131,6 +131,7 @@ export default function EditorPage() {
   // 左侧「我的」面板数据：空间文件 + 收藏夹。
   const [mineAssets, setMineAssets] = useState<api.UserAsset[]>([]);
   const [mineFavorites, setMineFavorites] = useState<api.FavoriteItem[]>([]);
+  const [mineThumbs, setMineThumbs] = useState<Record<string, string>>({});
   // P0-3：画布点选补主体（前景/背景点），传给换背景工具的 points 参数
   const [pointMode, setPointMode] = useState(false);
   const [points, setPoints] = useState<number[][]>([]);
@@ -216,6 +217,25 @@ export default function EditorPage() {
     api.listUserAssets().then((r) => setMineAssets(r.items)).catch(() => setMineAssets([]));
     api.listFavorites().then((r) => setMineFavorites(r.items)).catch(() => setMineFavorites([]));
   }, [authReady, assetVersion]);
+
+  // 我的空间缩略图：鉴权素材需转 blob URL，逐个加载失败不影响其他项。
+  useEffect(() => {
+    if (!authReady || mineAssets.length === 0) return;
+    let alive = true;
+    void (async () => {
+      const entries = await Promise.all(mineAssets.map(async (a) => {
+        const key = a.ref_asset_id || a.id;
+        try {
+          const url = a.source === "upload" ? await api.fetchImageUrl(key)
+            : a.source === "result" ? await api.fetchResultUrl(key)
+            : await api.fetchAssetUrl(key);
+          return [key, url] as const;
+        } catch { return null; }
+      }));
+      if (alive) setMineThumbs(Object.fromEntries(entries.filter((e): e is readonly [string, string] => !!e)));
+    })();
+    return () => { alive = false; };
+  }, [authReady, mineAssets]);
 
   // 我的空间深链：按 image id 取回本人原图，重新进入时继续该文件的画布。
   useEffect(() => {
@@ -976,8 +996,15 @@ export default function EditorPage() {
               )}
             </div>
             <div className="ed-simple-panel" data-testid="ed-panel-mine" hidden={leftTab !== "mine"}>
-              <MinePanel assets={mineAssets} favorites={mineFavorites}
+              <MinePanel assets={mineAssets} favorites={mineFavorites} thumbs={mineThumbs}
                          onUpload={() => openUpload("normal")}
+                         onClose={() => setLeftTab("tools")}
+                         onUrlUpload={(u) => {
+                           void fetch(u).then((r) => r.blob()).then((blob) => {
+                             const ext = (u.split("?")[0].match(/\.(png|jpe?g|webp)$/i) || [,"png"])[1];
+                             return onUpload(new File([blob], `url-import-${Date.now()}.${ext}`, { type: blob.type }));
+                           }).catch(() => notify("URL 图片加载失败"));
+                         }}
                          onOpen={(a) => {
                            if (a.source === "upload" && a.ref_asset_id) {
                              nav(`/editor?image=${encodeURIComponent(a.ref_asset_id)}`);

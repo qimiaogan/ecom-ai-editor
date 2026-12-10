@@ -1,5 +1,14 @@
 # HANDOFF
 
+更新时间：2026-12-11（任务 166：我的面板继续完成（上传下拉/缩略图/类型标签/关闭），前端 268 passed）
+
+## 2026-12-11 我的面板继续完成（任务 166）
+- 用户给参照图+「我的包含我的空间跟收藏夹，我的空间又包括模板跟素材继续完成」——对照截图补齐 MinePanel 缺失项。
+- **实现** `MinePanel.tsx/.css/.test.tsx`：顶部 `<h2>我的</h2>` + 关闭按钮（onClose，EditorPage 切回工具 tab）；文件上传按钮旁 ▾ 下拉三种方式（电脑本地上传=onUpload、手机扫码上传=诚实提示暂未开放、URL 链接上传=输入 URL→fetch blob→onUpload(File)）+「上传仅支持 JPG/PNG/WEBP」提示；真实缩略图（EditorPage effect 按 source 调 fetchImageUrl/fetchResultUrl/fetchAssetUrl 转 blob URL 传入 thumbs prop）；文件类型标签（从扩展名推 PNG/JPG/WEBP，否则按 source 图片/模板）；保留 全部/模板/素材/其他 分类 + 搜索 + 文件(N)。
+- **TDD**：MinePanel 新增 2 用例（上传下拉三种方式+URL 回调、关闭+缩略图+类型标签），全绿。
+- **真机验证**：我的面板标题+关闭、上传按钮+▾下拉（三种方式+格式提示）、4 分类、40 文件（35 真实缩略图）、类型标签；截图 `mine-panel-complete.png`；console error=0。
+- 门禁：前端 **268 passed/35 文件** + tsc 0。待提交/push。
+
 更新时间：2026-12-11（任务 165：每个图层都有完整右键操作菜单，前端 266 passed）
 
 ## 2026-12-11 每图层操作菜单（任务 165）

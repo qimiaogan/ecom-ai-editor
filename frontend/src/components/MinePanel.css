@@ -1,4 +1,30 @@
 .mine-panel { padding: 8px 10px; font-size: 12px; }
+.mine-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.mine-head h2 { margin: 0; font-size: 14px; }
+.mine-head button { border: 0; background: transparent; font-size: 18px; color: #86909c; cursor: pointer; }
+.mine-notice { margin: 4px 0; color: #86909c; font-size: 11px; }
+.mine-upload-wrap { position: relative; display: flex; gap: 2px; margin-bottom: 8px; }
+.mine-upload-wrap .mine-upload { flex: 1; margin-bottom: 0; }
+.mine-upload-caret {
+  width: 28px; border: 1px solid #1664ff; border-radius: 6px; background: #1664ff;
+  color: #fff; cursor: pointer; font-size: 12px;
+}
+.mine-upload-menu {
+  position: absolute; right: 0; top: 32px; z-index: 20; min-width: 170px;
+  padding: 5px; border-radius: 8px; background: #1f1f22; color: #e8e8e8;
+  box-shadow: 0 6px 20px rgba(0,0,0,.22);
+}
+.mine-upload-menu button {
+  display: block; width: 100%; padding: 6px 8px; border: 0; background: transparent;
+  color: inherit; text-align: left; cursor: pointer; font-size: 11px;
+}
+.mine-upload-menu button:hover { background: rgba(255,255,255,.1); }
+.mine-upload-menu small { display: block; padding: 5px 8px 2px; color: #8c8c8c; font-size: 9px; }
+.mine-url-row { display: flex; gap: 4px; margin-top: 6px; }
+.mine-url-row input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #e5e6eb; border-radius: 4px; font-size: 11px; }
+.mine-url-row button { padding: 4px 8px; border: 1px solid #1664ff; border-radius: 4px; background: #fff; color: #1664ff; cursor: pointer; font-size: 11px; }
+.mine-ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #c9cdd4; }
+.mine-type { position: absolute; right: 4px; top: 4px; padding: 1px 4px; border-radius: 3px; background: rgba(0,0,0,.5); color: #fff; font-style: normal; font-size: 9px; }
 .mine-tabs, .mine-cats { display: flex; gap: 4px; margin-bottom: 8px; }
 .mine-tabs button, .mine-cats button {
   flex: 1; padding: 5px 4px; border: 1px solid #e5e6eb; border-radius: 6px;
@@ -22,7 +48,7 @@
   text-align: left; color: inherit;
 }
 .mine-thumb {
-  display: flex; align-items: center; justify-content: center;
+  position: relative; display: flex; align-items: center; justify-content: center;
   aspect-ratio: 1; background: #f2f3f5; color: #c9cdd4; font-size: 18px;
 }
 .mine-thumb img { width: 100%; height: 100%; object-fit: cover; }
