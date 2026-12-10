@@ -595,13 +595,19 @@ describe("App /editor 文字素材拖入与拖动", () => {
 });
 
 describe("App 新工作台三栏布局（用户设计稿）", () => {
-  it("左侧模板库可切换并套用 prompt 到工具控制台", async () => {
+  it("左侧模板库可切换并套用 prompt 到工具控制台（不自动跳走）", async () => {
     login.mockResolvedValue({ access_token: "token-tpl", token_type: "bearer" });
     renderEditor();
     fireEvent.click(await screen.findByRole("tab", { name: "模板" }));
     fireEvent.click(screen.getByTestId("template-white"));
-    expect(document.querySelector<HTMLElement>("[data-testid='tool-example']")?.textContent)
-      .toContain("纯白");
+    // 点击模板后停留在模板面板（用户反馈「又跳转到工具了」），不自动切 tab。
+    expect(screen.getByTestId("ed-left-templates").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("ed-panel-templates").hasAttribute("hidden")).toBe(false);
+    // prompt 已写入工具表单，用户手动切到工具即可看到。
+    fireEvent.click(screen.getByTestId("ed-left-tools"));
+    await waitFor(() => expect(
+      document.querySelector<HTMLElement>("[data-testid='tool-example']")?.textContent
+    ).toContain("纯白"));
   });
 
   it("左侧工具 / 中间画布 / 右侧图层历史常驻，工具栏与空状态引导齐全", async () => {
@@ -622,13 +628,18 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
     await waitFor(() => expect(screen.getByText(/演示模式/)).toBeTruthy());
   });
 
-  it("模板可写入工具表单，右侧标签可在图层/历史间切换", async () => {
+  it("点击模板后停留在模板面板，prompt 写入工具表单（切回工具可见）", async () => {
     login.mockResolvedValue({ access_token: "token-tabs", token_type: "bearer" });
     renderEditor();
     await screen.findByTestId("tool-example");
 
     fireEvent.click(screen.getByTestId("ed-left-templates"));
     fireEvent.click(await screen.findByTestId("template-white"));
+    // 用户反馈「点击模板又跳转到工具了」：点击后必须仍停留在模板面板。
+    expect(screen.getByTestId("ed-panel-templates").hasAttribute("hidden")).toBe(false);
+    expect(screen.getByTestId("ed-panel-tools").hasAttribute("hidden")).toBe(true);
+    // prompt 仍写入工具表单，用户手动切回工具即可看到。
+    fireEvent.click(screen.getByTestId("ed-left-tools"));
     await waitFor(() => expect(screen.getByTestId("tool-example").textContent).toContain("纯白"));
 
     const rightTabs = screen.getByRole("tablist", { name: "右侧面板" });
@@ -697,6 +708,24 @@ describe("图层稿模式（与整图并存）", () => {
       .toContain("水平翻转");
   });
 
+  it("@templates 左侧模板面板可选真模板套用为图层稿（对齐 /design）", async () => {
+    login.mockResolvedValue({ access_token: "token-real-tpl", token_type: "bearer" });
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    window.history.pushState({}, "", "/editor");
+    renderEditor();
+    fireEvent.click(await screen.findByTestId("ed-left-templates"));
+    // 真模板库出现（来自 listTemplates），点击整页套用为可编辑图层稿。
+    const card = await screen.findByTestId("ed-real-tpl-t1");
+    expect(card.textContent).toContain("测试模板");
+    fireEvent.click(card);
+    await waitFor(() => expect(api.applyTemplate).toHaveBeenCalledWith(
+      "t1", "img-1", "p1", expect.any(Number)));
+    await waitFor(() => expect(screen.getByTestId("ed-mode-layers").getAttribute("aria-selected")).toBe("true"));
+    // 套用后仍停留模板面板（不跳工具），且选中态落在套用的模板上。
+    expect(screen.getByTestId("ed-panel-templates").hasAttribute("hidden")).toBe(false);
+    expect(card.className).toContain("active");
+  });
+
   it("@layers 点显隐写回文档；整图模式隐藏真图层画布", async () => {
     (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
     window.history.pushState({}, "", "/editor?template=t1");
@@ -739,5 +768,33 @@ describe("图层稿模式（与整图并存）", () => {
       expect(layers.find((l) => l.id === "master")?.visible).toBe(false);
       expect(layers.find((l) => l.id === "mask-jpg")?.visible).toBe(true);
     });
+  });
+
+  it("@layers 只有隐藏占位层时保留成品图可见（避免画布全白）", async () => {
+    // 回归：ling-1584734599129378817 只有成品图 + 两个默认隐藏的占位层，
+    // 旧规则按「存在非成品图层」隐藏成品图，导致所有层都隐藏、画布全白。
+    const placeholderTpl = {
+      ...TPL,
+      pages: [{ ...TPL.pages[0], layers: [
+        { id: "master", type: "image", name: "模板画面", src: "/cover.jpg", content: null,
+          x: 0, y: 0, width: 800, height: 800, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 0, blend: "normal" },
+        { id: "ph-text", type: "text", name: "文案位", src: null, content: "",
+          x: 80, y: 624, width: 640, height: 64, rotation: 0, opacity: 1,
+          visible: false, locked: false, z: 1, blend: "normal" },
+        { id: "ph-img", type: "image", name: "商品位", src: null, content: null,
+          x: 240, y: 240, width: 320, height: 320, rotation: 0, opacity: 1,
+          visible: false, locked: false, z: 2, blend: "normal" },
+      ] }],
+    };
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [placeholderTpl] });
+    (api.applyTemplate as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      image_id: "img-1", revision: 1, history_seq: 0, pages: placeholderTpl.pages,
+    });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-vis-master")).toBeTruthy());
+    expect(screen.getByTestId("ed-true-vis-master").textContent).toBe("显");
+    expect(screen.getByTestId("ed-true-vis-ph-text").textContent).toBe("隐");
   });
 });

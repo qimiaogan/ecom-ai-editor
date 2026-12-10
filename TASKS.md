@@ -1,10 +1,37 @@
 # TASKS
 
 ## 当前状态（2026-12-10）
-- **已做**：任务 01–136 全部 `[x]`；任务 138–149 已完成（137 为合并/跳过项）；任务 150「统一编辑器设计」完成；任务 151–156 已完成编辑器统一 + 画布修复 + 图层坐标根治。
-- **下一步**：任务 156 已纠正任务 155 错向——「成图就是成图，图层就是图层」：根治导入脚本的组坐标未累加 + matrix 坐标系错用（数据重新入库 675 条），前端改为隐藏烘焙成品图、保留 17 个可编辑图层全部可见，真机验证画布由图层拼出原稿且全部 draggable、刷新不回退（后端脚本 11 passed + 前端 231 passed + tsc 0）；**剩余**：部分模板封面 404、图层稿撤销/重做、抠图、合成导出并入 `/editor`。详见 `HANDOFF.md` 任务 156。
+- **已做**：任务 01–136 全部 `[x]`；任务 138–149 已完成（137 为合并/跳过项）；任务 150「统一编辑器设计」完成；任务 151–158 已完成编辑器统一 + 画布修复 + 图层坐标根治 + 点击模板不跳工具 + 左侧真模板库可选套用。
+- **下一步**：任务 161 按用户参照图+全自治授权完成「我的面板层级 + 页面面板 + 多页批量导出」：MinePanel（空间/收藏夹 + 模板/素材分类）、PagePanel（多页增删改排序）、ExportDialog（格式/倍数/压缩/选页/分页下载），前端 251 passed + tsc 0，真机逐项走通（含 2×composite+2×export 200）。详见 `HANDOFF.md` 任务 161。
+- **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`。
+- **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，参照羚珑「我的层级 + 页面 + 批量下载」）
+> 文件白名单：`frontend/src/components/MinePanel.*`、`PagePanel.*`、`ExportDialog.*`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/page-panel-added.png`、`batch-export-dialog.png`。
+
+- [x] **161 我的面板层级 + 页面面板 + 多页批量导出**：用户给参照图+授权全自治。MinePanel（我的空间/收藏夹、全部/模板/素材/其他、搜索、文件网格、上传）；PagePanel（右侧页面 tab、缩略图、新增/删除/上下移/选中、复用 persistTruePages）；ExportDialog + downloadPages（格式/倍数/压缩/选页/分页下载，逐页 composite→fetchExportBlob→下载）。TDD 12 用例全绿。真机：我的面板 2 tab+4 分类+40 文件、模板筛选 5 个、页面 1→2 页、导出弹窗 2 页全选→2×composite 200+2×export 200→toast、console 0。251 passed + tsc 0。待提交/push。
+
+## 已完成队列（2026-12-10，用户报 apply 接口 429「今日配额不足」→ 根治）
+> 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/apply-429-fixed-final.png`。
+
+- [x] **160 套用模板不再误扣 AI 配额 + 占位层模板画布全白**：用户报 `POST /api/templates/ling-1584734599129378817/apply` 429。复盘根因：`apply_template` 是 DB 读写+图层深拷贝（零算力）却调 `store.consume_quota`；配额只该给 matting/composite/run_tool。TDD 新增 `test_t2_apply_template_is_not_billed_as_ai_tool`（耗尽配额后套用应 200）红灯→移除扣费→后端 334 passed 1 skipped。前端连带：真机 200 后画布全白——该模板只有可见成品图+隐藏占位层，旧 sanitize 见非成品图层就隐藏成品图；改为只看**可见**散层，回归测试红灯→绿，前端 239 passed + tsc 0。真机 apply 200、画布显示完整成品图（运动鞋主图）、console 0。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，「按分类每组4个 + 箭头看全部」模板库改造）
+> 文件白名单：`frontend/src/components/RealTemplateGallery.tsx`、`.css`、`.test.tsx`、`HANDOFF.md`、`TASKS.md`。
+
+- [x] **159 模板库分类展示**：参照羚珑模板面板，`RealTemplateGallery` 按 `category` 分组（26 类 + 未分类），首页每组 `slice(0,4)` + 组标题数量 + `›` 箭头；点击进详情显示该类全部 + 顶部返回；搜索跨分类。TDD 6 用例（s1 测试断言笔误修正后全绿）。真机：首页 27 类每类 4 卡、点「商品主图」进详情 107 卡、返回恢复 27 类、console 0，截图 `tpl-categorized-viewport.png`/`tpl-categorized-detail.png`。238 passed + tsc 0。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，「查 /design 模板那里是可以选模板的」→ 左侧真模板库）
+> 文件白名单：`frontend/src/components/RealTemplateGallery.tsx`、`.css`、`.test.tsx`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`。
+
+- [x] **158 左侧模板面板可选真模板（对齐 /design）**：`design.md` D3 确认模板卡片点击=整页套用，现状 /editor 只填 prompt 是缺陷。新建 `RealTemplateGallery`（listTemplates 真模板网格 + 搜索 + 选中态，4 用例 TDD 绿灯）；`EditorPage` 抽 `applyTemplateById` 供 URL 深链与卡片共用，authReady 拉模板列表，模板 tab 渲染真模板库 + 原 6 prompt 模板降为「快捷背景」分组；App.test 集成用例锁「点击→applyTemplate→进图层稿→停留模板面板」。真机 60 张真模板卡可见、点击触发正确 API，但 demo 账号 free 档配额耗尽返回 429，成功套用真机路径**未验证（环境限制）**，单测/后端测试覆盖成功路径，待配额重置复核。236 passed + tsc 0。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，push 后回归「点击又跳转到工具了」）
+> 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`。
+
+- [x] **157 点击模板不自动跳工具**：真机复现点模板卡片后左侧面板跳「工具」、模板消失；根因 `EditorPage.tsx` `TemplateLibrary.onApply` 里 `setLeftTab("tools")`。TDD 把两个用例断言改为「点击后停留模板面板」红灯→删除 `setLeftTab("tools")`（prompt 仍写入工具表单，切回工具可见）→231 passed 绿灯、tsc 0。真机验证：点击后 title 仍「模板」、模板 tab aria-selected=true、模板面板可见、工具面板隐藏。未提交（等待提交指令）。
 
 ## 已完成队列（2026-12-10，用户反馈「图层呢？怎么变成图片了」→ 成图图层分离 + 坐标根治）
 > 文件白名单：`scripts/import_ling_details.py`、`scripts/test_import_ling_details.py`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/components/TrueLayerCanvas.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/final-*.png`。

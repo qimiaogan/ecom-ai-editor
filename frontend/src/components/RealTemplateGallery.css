@@ -1,0 +1,56 @@
+.ed-real-tpl { padding: 8px 0; }
+.ed-real-tpl-search {
+  width: 100%; box-sizing: border-box; margin: 4px 0 10px;
+  padding: 6px 8px; border: 1px solid var(--line, #d9dce1); border-radius: 6px;
+  font-size: 12px; background: #fff; color: #1d2129;
+}
+.ed-real-tpl-empty { color: #86909c; font-size: 12px; padding: 8px 2px; }
+.ed-real-tpl-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.ed-real-tpl-card {
+  display: block; width: 100%; padding: 0; border: 1px solid #e5e6eb;
+  border-radius: 8px; overflow: hidden; background: #fff; cursor: pointer;
+  text-align: left; color: inherit;
+}
+.ed-real-tpl-card:hover { border-color: #1664ff; box-shadow: 0 2px 8px rgba(22,100,255,.12); }
+.ed-real-tpl-card.active { border-color: #1664ff; box-shadow: 0 0 0 1px #1664ff inset; }
+.ed-real-tpl-thumb {
+  position: relative; display: block; aspect-ratio: 1; background: #f2f3f5;
+}
+.ed-real-tpl-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ed-real-tpl-thumb > span:first-child {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%; color: #c9cdd4; font-weight: 700;
+}
+.ed-real-tpl-count {
+  position: absolute; right: 4px; bottom: 4px; padding: 1px 4px;
+  border-radius: 4px; background: rgba(0,0,0,.55); color: #fff; font-size: 10px;
+}
+.ed-real-tpl-name {
+  display: block; padding: 5px 6px; font-size: 11px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ed-real-tpl-quick { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e5e6eb; }
+.ed-real-tpl-section { margin-bottom: 14px; }
+.ed-real-tpl-section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 2px; font-size: 12px; font-weight: 600; color: #1d2129;
+}
+.ed-real-tpl-section-head em {
+  margin-left: 5px; font-style: normal; font-weight: 400; color: #86909c; font-size: 10px;
+}
+.ed-real-tpl-section-head button {
+  border: 0; background: transparent; color: #86909c; cursor: pointer;
+  font-size: 18px; line-height: 1; padding: 2px 6px;
+}
+.ed-real-tpl-section-head button:hover { color: #1664ff; }
+.ed-real-tpl-detail-head {
+  display: flex; align-items: center; gap: 8px; padding: 6px 2px 10px;
+  border-bottom: 1px solid #e5e6eb; margin-bottom: 10px; font-size: 13px;
+}
+.ed-real-tpl-detail-head button {
+  border: 0; background: transparent; color: #1d2129; cursor: pointer;
+  font-size: 22px; line-height: 1; padding: 0 4px;
+}
+.ed-real-tpl-detail-head span { margin-left: auto; color: #86909c; font-size: 11px; }

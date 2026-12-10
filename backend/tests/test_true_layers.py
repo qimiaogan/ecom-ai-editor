@@ -198,6 +198,28 @@ def test_t2_ling_template_can_apply(client: TestClient) -> None:
     assert len(applied.json()["pages"][0]["layers"]) >= 5
 
 
+def test_t2_apply_template_is_not_billed_as_ai_tool(client: TestClient) -> None:
+    """套用模板是纯数据复制（无 AI 算力），配额耗尽时仍应可用。
+
+    回归：apply_template 误调 consume_quota，用户套几次模板就把免费额度耗尽 → 429。
+    """
+    user = f"quota-apply-{uuid.uuid4().hex[:8]}"
+    # 先把该用户今日配额耗尽（free 档 100）。
+    for _ in range(100):
+        assert store.consume_quota(user, 1)
+    assert not store.consume_quota(user, 1)  # 确认已耗尽
+    items = client.get("/api/templates", headers=_hdr()).json()["items"]
+    tpl = next(t for t in items if t["name"] == "广告banner")
+    iid = _upload_image(client, user)
+    doc = client.get("/api/layers/document",
+                     params={"image_id": iid}, headers=_hdr(user)).json()
+    applied = client.post(f"/api/templates/{tpl['id']}/apply", json={
+        "image_id": iid, "page_id": doc["pages"][0]["id"],
+    }, headers=_hdr(user))
+    assert applied.status_code == 200, applied.text
+    assert len(applied.json()["pages"][0]["layers"]) >= 5
+
+
 def test_t2_missing_system_template_is_restored(client: TestClient) -> None:
     """新增一个内置模板后，已有内置模板仍在时应补插而不是漏掉。"""
     from app.models import Template

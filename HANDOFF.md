@@ -1,5 +1,54 @@
 # HANDOFF
 
+更新时间：2026-12-11（任务 161：我的面板层级 + 页面面板 + 多页批量导出，前端 251 passed）
+
+## 2026-12-11 我的面板层级 + 页面/批量导出（任务 161，用户授权全自治免确认）
+- 用户给两张参照图（羚珑编辑器）：①「我的」含我的空间/收藏夹，我的空间又含模板/素材分类；②右侧「页面」面板可设计多张图一起导出，下载弹窗含格式/倍数/压缩/选图/分页下载。
+- **我的面板** `MinePanel.tsx/.css/.test.tsx`：编辑器左侧 mine tab 从「账号/图片数/上传」升级为 我的空间/收藏夹 两 tab + 文件上传 + 全部/模板/素材/其他 分类 + 搜索 + 文件网格；EditorPage 拉 `listUserAssets/listFavorites`，upload 型点击跳 `/editor?image=`。TDD 5 用例绿灯。
+- **页面面板** `PagePanel.tsx/.css/.test.tsx`：右侧新增「页面」tab，多页缩略图卡片（序号/名称/尺寸）、新增/删除/上下移/选中；复用 `persistTruePages` 串行写回。TDD 3 用例绿灯。
+- **批量导出** `ExportDialog.tsx/.css/.test.tsx` + EditorPage `downloadPages`：顶栏「批量导出」按钮打开弹窗（格式 PNG/JPEG、倍数 1/2/3、压缩 100/90/80、选页勾选、分页下载）；点击下载对每页 `compositePage` → `fetchExportBlob(scale)` → 触发逐个下载。TDD 4 用例绿灯。
+- **真机验证**：`/editor?template=ling-1817908166164226050` → 我的面板 2 tab + 4 分类 + 40 文件，模板筛选得 5 个、收藏夹切换正常；右侧页面面板显示 1 页、点「新增页」得 2 页；批量导出弹窗 PNG/原图/100%/已选择2张，点下载 → network 2× composite 200 + 2× export 200、弹窗关闭、toast「已开始下载 2 张页面」、console error=0。截图 `page-panel-added.png`、`batch-export-dialog.png`。
+- 门禁：前端 **251 passed/31 文件** + tsc 0；后端本轮未改。待提交/push（用户已授权免确认）。
+
+更新时间：2026-12-10（任务 160：修复套用模板误扣 AI 配额 429 + 占位层模板画布全白，后端 334 passed / 前端 239 passed）
+
+## 2026-12-10 套用模板 429 根治（任务 160）
+- 用户报 `POST /api/templates/ling-1584734599129378817/apply` 返回 `{"detail":"今日配额不足"}`（429）。此前误判为「环境配额耗尽」——复盘发现是**设计错误**：`routes_true_layers.apply_template` 调用了 `store.consume_quota(user, 1)`，但 `true_layers.apply_template` 只是 DB 读写 + 图层 JSON 深拷贝，**零 AI 算力消耗**；配额只应用于 matting/composite/run_tool 等真实计算端点。
+- **TDD 修复（后端）**：新增 `test_t2_apply_template_is_not_billed_as_ai_tool`——把测试用户 free 档 100 次配额全部耗尽后套用模板，红灯 429→删除 `consume_quota` 调用→绿灯。后端全量 **334 passed 1 skipped**。
+- **连带修复（前端）**：真机套用该 URL 从 429 变 200 后画布**全白**——该模板只有「模板画面」(可见) + 「商品位/文案位」(默认隐藏) 两个占位层；`sanitizeTemplateDoc` 旧规则按「存在非成品图层」就隐藏成品图，导致所有层隐藏。改为只在存在**可见**的可编辑散层时才隐藏成品图。回归测试 `@layers 只有隐藏占位层时保留成品图可见` 红灯→绿。前端全量 **239 passed** + tsc 0。
+- **真机验证**：重开 `/editor?template=ling-1584734599129378817`，network 显示 apply **200**，进入图层稿，「模板画面」显/占位层隐，截图 `docs/evidence/apply-429-fixed-final.png` 显示完整成品图（玲珑智能主图视频 + 运动鞋），console error=0。
+- 门禁：后端 334 passed 1 skipped / 前端 239 passed / tsc 0。未提交（等待提交指令）。
+
+更新时间：2026-12-10（任务 159：真模板库按分类展示（每类4个）+ 箭头展开全部分类，238 passed）
+
+## 2026-12-10 模板库分类展示（任务 159）
+- 用户给两张参照图（羚珑模板面板）：首页按分类分组、每类 4 张（2×2）、分类标题带「›」；点箭头进详情页看该类全部、顶部返回。
+- **实现** `RealTemplateGallery.tsx`：按 `category` 分组（26 类 + 未分类），首页每组 `slice(0,4)`；组标题 name + 数量 + `›` 按钮 `ed-real-tpl-more-<分类>`；点击进详情 `openCat` 状态，显示该类全部卡片 + 顶部返回 `ed-real-tpl-back`；搜索时跨分类匹配（忽略 openCat）。CSS 加 section/detail 头样式。
+- **TDD**：组件测试重写为 6 用例（分组每组4、箭头进详情、返回、点击套用、搜索、空态）；中途 s1 失败是测试断言写错（3 个的分类应全显示），修正测试非改实现。红灯 3 failed → 全绿。
+- **真机验证**：首页 27 个分类、每类恰好 4 卡、都有箭头（`tpl-categorized-viewport.png`）；点「商品主图」箭头 → 详情页「‹ 商品主图 107 款」、107 张卡、其它分类消失（`tpl-categorized-detail.png`）；点返回 → 27 分类恢复、返回按钮消失；console error=0。面板滚动链 `.tool-rail overflow:auto` 正常（内容 7924px，视口 952px）。
+- 门禁：前端 **238 passed/28 文件** + tsc 0。未提交（等待提交指令）。
+- 备注：任务 158 的套用成功真机路径仍受 demo 配额 429 限制未验证（见下）。
+
+更新时间：2026-12-10（任务 158：编辑器左侧接入 /design 真模板库可选套用，236 passed；纠正任务 157 只保留 prompt 模板的错向）
+
+## 2026-12-10 左侧模板面板可选真模板（任务 158）
+- 用户反馈「模板阿，查一下 /design 的时候模板那里的设计，是可以选模板的」——对照 `design.md` D3「左侧模板卡片点击=整页套用」与现状 2.1「/editor 模板只把 prompt 写入工具台，不套图层」，确认 `/editor` 左侧必须像原 `/design` 一样能选真模板套图层。
+- **实现**：
+  - 新建 `frontend/src/components/RealTemplateGallery.tsx` + `.css`：来自 `listTemplates()` 的真模板网格（封面/名称/层数）、搜索过滤、选中高亮；TDD 4 用例（卡片渲染/点击 onPick/搜索/空态）绿灯。
+  - `EditorPage.tsx` 抽出 `applyTemplateById(id)`（复用 URL 深链套用逻辑：上传空白稿 → applyTemplate → sanitize → 写回 → 进图层稿），URL 参数 effect 与左侧卡片共用；authReady 后拉 `listTemplates()`；模板 tab 顶部渲染真模板库，原 6 个 prompt 模板保留为「快捷背景」分组（不删能力、不动既有测试）。
+  - `App.test.tsx` 新增集成用例「左侧模板面板可选真模板套用为图层稿」：点击 `ed-real-tpl-t1` → 断言 `applyTemplate` 调用 + 进图层稿 + 停留模板面板 + 选中态。
+- **真机验证**：`ed-real-tpl-gallery` 渲染 60 张真模板卡（含「18 层黑金」），快捷背景分组仍在；点击卡片触发 `POST /api/templates/<id>/apply`（network 200/200/**429**）→ demo 账号 free 档今日配额耗尽，UI 正确提示「套用模板失败：今日配额不足」。**配额限制导致「套用成功进入图层稿」的真机成功路径本次未验证**；前端单测（applyTemplate 调用+进图层稿）、后端 apply 路由测试、`design.md` 契约均已覆盖成功路径；需配额重置或换账号后本地复核真机成功链路。
+- 门禁：前端 **236 passed/28 文件** + tsc 0。未提交（等待提交指令）。
+
+更新时间：2026-12-10（任务 157：点击模板不再自动跳工具，231 passed；push 后用户回归反馈）
+
+## 2026-12-10 点击模板不自动跳工具（任务 157）
+- 用户反馈「这些bug又出来了，点击又跳转到工具了，之前明明出了模板了」——左侧模板面板点卡片后自动切到工具面板，模板消失。
+- **真机复现**（agent-browser）：`/editor` → 点「模板」tab → 点「生活场景」卡片 → 面板标题变「工具」、模板面板隐藏；根因 `EditorPage.tsx` 的 `TemplateLibrary.onApply` 里 `setLeftTab("tools")`。
+- **TDD 修复**：`App.test.tsx` 两个用例先改断言「点击后仍停留在模板面板」红灯→删除 `setLeftTab("tools")`（prompt 仍写入工具表单，用户手动切工具可见）→231 passed 绿灯。
+- **真机验证**：点击模板后 title 仍「模板」、`ed-left-templates` aria-selected=true、模板面板可见、工具面板隐藏。
+- 门禁：前端 231 passed + tsc 0。未提交（等待提交指令）。
+
 更新时间：2026-12-10（任务 156：成图与图层分离 + 图层坐标数据根治，231 passed；纠正任务 155 把图层全隐藏成图片的错向）
 
 ## 2026-12-10 成图就是成图、图层就是图层（任务 156）

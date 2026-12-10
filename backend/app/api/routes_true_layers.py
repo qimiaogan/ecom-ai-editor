@@ -201,8 +201,8 @@ def create_template(body: TemplateIn, user: str = Depends(get_current_user)):
 @router.post("/api/templates/{template_id}/apply")
 def apply_template(template_id: str, body: ApplyIn, user: str = Depends(get_current_user)):
     _guard(user, body.image_id)
-    if not store.consume_quota(user, 1):
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额不足")
+    # 套用模板只做图层深拷贝+DB 写入，无 AI 算力消耗，不占免费额度。
+    # 配额仅用于 matting/composite/run_tool 等真实计算端点。
     try:
         return true_layers.apply_template(user, template_id, body.image_id, body.page_id, body.revision)
     except KeyError as e:

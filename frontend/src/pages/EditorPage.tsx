@@ -4,6 +4,10 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import BeforeAfterSlider, { IDENTITY_TRANSFORM, type Transform } from "../components/BeforeAfterSlider";
 import ToolConsole from "../components/ToolConsole";
 import TemplateLibrary from "../components/TemplateLibrary";
+import RealTemplateGallery from "../components/RealTemplateGallery";
+import MinePanel from "../components/MinePanel";
+import PagePanel from "../components/PagePanel";
+import ExportDialog from "../components/ExportDialog";
 import BatchConsole from "../components/BatchConsole";
 import AssetLibrary from "../components/AssetLibrary";
 import HistoryPanel from "../components/HistoryPanel";
@@ -36,12 +40,15 @@ function sanitizeTemplateDoc(d: TrueDocument): TrueDocument {
   return {
     ...d,
     pages: d.pages.map((p) => {
-      const hasEditableLayers = p.layers.some((l) => l.name !== "模板画面");
+      // 只有存在「可见的」可编辑散层时才隐藏成品图。若散层都是默认隐藏的
+      // 占位层（如 ling-1584734599129378817 只有「商品位/文案位」占位），
+      // 隐藏成品图会让画布全白——此时成品图是唯一画面，必须保留可见。
+      const hasVisibleEditableLayers = p.layers.some(
+        (l) => l.name !== "模板画面" && l.visible);
       return {
         ...p,
         layers: p.layers.map((l) => {
-          // 有可编辑散层时隐藏烘焙成品图，避免文字被画两遍；无散层则保留成品图。
-          if (hasEditableLayers && l.name === "模板画面") return { ...l, visible: false };
+          if (hasVisibleEditableLayers && l.name === "模板画面") return { ...l, visible: false };
           return l;
         }),
       };
@@ -101,7 +108,7 @@ export default function EditorPage() {
   const [layers, setLayers] = useState<LayerView[]>([]);
   const [layerUrls, setLayerUrls] = useState<Record<string, string>>({});
   const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
-  const [rightTab, setRightTab] = useState<"layers" | "history" | "ai">(
+  const [rightTab, setRightTab] = useState<"layers" | "pages" | "history" | "ai">(
     searchParams.get("view") === "history" ? "history" : "layers");
   const [leftTab, setLeftTab] = useState<EditorLeftTab>("tools");
   const [textSearch, setTextSearch] = useState("");
@@ -109,6 +116,9 @@ export default function EditorPage() {
   const [selectedEditorTextId, setSelectedEditorTextId] = useState<string | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
+  // 左侧「我的」面板数据：空间文件 + 收藏夹。
+  const [mineAssets, setMineAssets] = useState<api.UserAsset[]>([]);
+  const [mineFavorites, setMineFavorites] = useState<api.FavoriteItem[]>([]);
   // P0-3：画布点选补主体（前景/背景点），传给换背景工具的 points 参数
   const [pointMode, setPointMode] = useState(false);
   const [points, setPoints] = useState<number[][]>([]);
@@ -123,6 +133,9 @@ export default function EditorPage() {
   const [truePageId, setTruePageId] = useState<string | null>(null);
   const [trueSelectedId, setTrueSelectedId] = useState<string | null>(null);
   const [trueThumbs, setTrueThumbs] = useState<Record<string, string>>({});
+  // 左侧真模板库（来自 /api/templates）：点击整页套用为可编辑图层稿。
+  const [realTemplates, setRealTemplates] = useState<api.TrueTemplate[]>([]);
+  const [activeRealTplId, setActiveRealTplId] = useState<string | null>(null);
   // 图层稿按容器宽度自适应缩放，避免大画布溢出被裁。
   const trueStageRef = useRef<HTMLDivElement>(null);
   const [trueZoom, setTrueZoom] = useState(1);
@@ -185,6 +198,12 @@ export default function EditorPage() {
     if (!authReady) return;
     api.listHistory().then(setHistory).catch(() => setHistory([]));
   }, [authReady, historyVersion]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    api.listUserAssets().then((r) => setMineAssets(r.items)).catch(() => setMineAssets([]));
+    api.listFavorites().then((r) => setMineFavorites(r.items)).catch(() => setMineFavorites([]));
+  }, [authReady, assetVersion]);
 
   // 我的空间深链：按 image id 取回本人原图，重新进入时继续该文件的画布。
   useEffect(() => {
@@ -402,6 +421,67 @@ export default function EditorPage() {
     persistTruePages(pages);
   }, [truePage, persistTruePages]);
 
+  // 多页操作：新增/删除/排序，均通过 persistTruePages 串行写回。
+  const addTruePage = useCallback(() => {
+    const current = trueDocRef.current;
+    if (!current) return;
+    const base = current.pages[0];
+    const np: TruePage = {
+      ...base, id: crypto.randomUUID(), name: `页面 ${current.pages.length + 1}`,
+      layers: base.layers.map((l) => ({ ...l, id: crypto.randomUUID() })),
+    };
+    persistTruePages([...current.pages, np]);
+    setTruePageId(np.id);
+    setCanvasMode("layers");
+  }, [persistTruePages]);
+
+  const deleteTruePage = useCallback((id: string) => {
+    const current = trueDocRef.current;
+    if (!current || current.pages.length <= 1) return;
+    const pages = current.pages.filter((p) => p.id !== id);
+    persistTruePages(pages);
+    if (truePageId === id) setTruePageId(pages[0].id);
+  }, [persistTruePages, truePageId]);
+
+  const moveTruePage = useCallback((id: string, delta: number) => {
+    const current = trueDocRef.current;
+    if (!current) return;
+    const pages = [...current.pages];
+    const i = pages.findIndex((p) => p.id === id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= pages.length) return;
+    [pages[i], pages[j]] = [pages[j], pages[i]];
+    persistTruePages(pages);
+  }, [persistTruePages]);
+
+  // 多页分页导出：每页 composite → 带变换导出 PNG，逐个触发下载。
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const downloadPages = useCallback(async (opts: {
+    format: "PNG" | "JPEG"; scale: number; quality: number; pageIds: string[];
+  }) => {
+    const current = trueDocRef.current;
+    if (!current) return;
+    setExporting(true);
+    try {
+      for (const pid of opts.pageIds) {
+        const p = current.pages.find((x) => x.id === pid);
+        if (!p) continue;
+        const r = await api.compositePage(current.image_id, p.id);
+        const blob = await api.fetchExportBlob(r.result_id, { x: 0, y: 0, scale: opts.scale, rotation: 0 });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${p.name || "page"}.${opts.format === "PNG" ? "png" : "jpg"}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      setExportOpen(false);
+      notify(`已开始下载 ${opts.pageIds.length} 张页面`);
+    } catch (e) { notify(`导出失败：${String(e)}`); }
+    finally { setExporting(false); }
+  }, [notify]);
+
   useEffect(() => {
     const el = trueStageRef.current;
     if (!el || !truePage) return;
@@ -416,6 +496,23 @@ export default function EditorPage() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [truePage?.width, canvasMode]);
+
+  // 套用真模板为可编辑图层稿：URL 深链与左侧模板卡片共用同一条路径。
+  const applyTemplateById = useCallback(async (templateId: string) => {
+    try {
+      const id = await api.uploadImage(await createBlankCanvasFile());
+      const base = await api.fetchLayerDocument(id);
+      let next: TrueDocument = await api.applyTemplate(
+        templateId, id, base.pages[0]?.id ?? null, base.revision);
+      const clean = sanitizeTemplateDoc(next);
+      next = await api.updateLayerDocument(id, clean.pages, clean.revision);
+      commitTrueDoc(next);
+      setTruePageId(next.pages[0]?.id ?? null);
+      setActiveRealTplId(templateId);
+      setCanvasMode("layers");
+      notify(`已套用模板，可直接编辑图层`);
+    } catch (e) { notify(`套用模板失败：${String(e)}`); }
+  }, [commitTrueDoc, notify]);
 
   // 模板中心/详情页进入：?template=<id> 或 ?templates=<id1,id2> → 建空白稿并套用真图层。
   const tplAppliedRef = useRef<string | null>(null);
@@ -450,15 +547,25 @@ export default function EditorPage() {
           next = await api.applyTemplate(single!, id, base.pages[0]?.id ?? null, base.revision);
           notify(`已套用模板「${picked[0]!.name}」，可直接编辑图层`);
         }
-        // 自动隐藏纯黑 JPG 蒙版并写回：刷新页面/导出都不再带黑块。
         const clean = sanitizeTemplateDoc(next);
         next = await api.updateLayerDocument(id, clean.pages, clean.revision);
         commitTrueDoc(next);
         setTruePageId(next.pages[0]?.id ?? null);
+        setActiveRealTplId(key);
         setCanvasMode("layers");
       } catch (e) { notify(`套用模板失败：${String(e)}`); }
     })();
   }, [searchParams, authReady, commitTrueDoc, notify]);
+
+  // 左侧真模板库数据：登录后拉取（模板接口要 JWT）。
+  useEffect(() => {
+    if (!authReady) return;
+    let cancelled = false;
+    api.listTemplates().then((r) => {
+      if (!cancelled) setRealTemplates(r.items);
+    }).catch(() => { if (!cancelled) setRealTemplates([]); });
+    return () => { cancelled = true; };
+  }, [authReady]);
 
   const CANVAS_TOOL_LABELS: Record<string, string> = {
     crop: "裁剪", flip_horizontal: "水平翻转", flip_vertical: "垂直翻转",
@@ -624,6 +731,8 @@ export default function EditorPage() {
           <button className="btn" onClick={() => openUpload("normal")}>上传图片</button>
           <button className="btn" onClick={addToBatch}>加入批量</button>
           <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>
+          <button className="btn" data-testid="batch-export" disabled={!trueDoc || exporting}
+                  onClick={() => setExportOpen(true)}>批量导出</button>
           {provider === "mock" && <span className="provider-badge">演示模式</span>}
           <ProviderSettings />
           <span className="auth-user" data-testid="topbar-user" title="当前登录账号">
@@ -670,10 +779,18 @@ export default function EditorPage() {
             </div>
             <div data-testid="ed-panel-templates" hidden={leftTab !== "templates"}>
               {leftTab === "templates" && (
-                <TemplateLibrary onApply={(prompt) => {
-                  applyExample(prompt);
-                  setLeftTab("tools");
-                }} />
+                <>
+                  <RealTemplateGallery templates={realTemplates}
+                                       activeId={activeRealTplId}
+                                       onPick={(id) => void applyTemplateById(id)} />
+                  <div className="ed-real-tpl-quick">
+                    <div className="tc-group-title">快捷背景 · 写入 AI 描述</div>
+                    <TemplateLibrary onApply={(prompt) => {
+                      // 点击快捷背景只把 prompt 写入工具表单，不自动跳走。
+                      applyExample(prompt);
+                    }} />
+                  </div>
+                </>
               )}
             </div>
             <div className="ed-text-libs" data-testid="ed-panel-text" hidden={leftTab !== "text"}>
@@ -737,10 +854,13 @@ export default function EditorPage() {
               <p>团队共享暂未开放。当前版本仅支持个人图层稿与本地模板。</p>
             </div>
             <div className="ed-simple-panel" data-testid="ed-panel-mine" hidden={leftTab !== "mine"}>
-              <h2>我的</h2>
-              <p data-testid="ed-mine-user">{user ? `账号 ${user}` : "未登录"}</p>
-              <p>{images.length} 张图片 · {history.length} 条历史</p>
-              <button className="btn" onClick={() => openUpload("normal")}>上传图片</button>
+              <MinePanel assets={mineAssets} favorites={mineFavorites}
+                         onUpload={() => openUpload("normal")}
+                         onOpen={(a) => {
+                           if (a.source === "upload" && a.ref_asset_id) {
+                             nav(`/editor?image=${encodeURIComponent(a.ref_asset_id)}`);
+                           } else notify("该类型请到对应页面查看");
+                         }} />
             </div>
           </div>
         </aside>
@@ -913,12 +1033,21 @@ export default function EditorPage() {
         <aside className="inspector">
           <SponsorBanner placement="editor" />
           <div className="tab-bar" role="tablist" aria-label="右侧面板">
+            <button role="tab" aria-selected={rightTab === "pages"} data-testid="inspector-pages-tab"
+                    onClick={() => setRightTab("pages")}>页面</button>
             <button role="tab" aria-selected={rightTab === "layers"}
                     onClick={() => setRightTab("layers")}>图层</button>
             <button role="tab" aria-selected={rightTab === "history"}
                     onClick={() => setRightTab("history")}>历史</button>
             <button role="tab" aria-selected={rightTab === "ai"} data-testid="inspector-ai-tab"
                     onClick={() => setRightTab("ai")}>AI 助手</button>
+          </div>
+          <div id="page-panel" hidden={rightTab !== "pages"}>
+            {rightTab === "pages" && (
+              <PagePanel pages={trueDoc?.pages || []} activeId={truePageId} srcMap={trueThumbs}
+                         onSelect={(id) => { setTruePageId(id); setCanvasMode("layers"); }}
+                         onAdd={addTruePage} onDelete={deleteTruePage} onMove={moveTruePage} />
+            )}
           </div>
           <div id="layer-panel" hidden={rightTab !== "layers"}>
             {canvasMode === "layers" ? (
@@ -970,6 +1099,10 @@ export default function EditorPage() {
         onChange={(e) => e.target.files && void onUpload(e.target.files[0])}
       />
       {toast && <div className="toast">{toast}</div>}
+      {exportOpen && trueDoc && (
+        <ExportDialog pages={trueDoc.pages} onClose={() => setExportOpen(false)}
+                      onDownload={(opts) => void downloadPages(opts)} />
+      )}
     </div>
   );
 }
