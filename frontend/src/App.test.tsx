@@ -550,6 +550,32 @@ describe("App /editor 文字素材库与画布样式栏", () => {
     expect(screen.getByTestId("ed-text-toolbar")).toBeTruthy();
   });
 
+  it("双击画布文字进入 inplace 输入框，编辑后画布文字更新", async () => {
+    renderEditor();
+    fireEvent.click(screen.getByTestId("ed-left-text"));
+    fireEvent.click(screen.getByTestId("ed-text-material-hero-sale"));
+    const layer = await screen.findByTestId("ed-canvas-text");
+    fireEvent.doubleClick(layer);
+    const input = await screen.findByTestId("ed-canvas-text-input") as HTMLTextAreaElement;
+    expect(input.value).toContain("爆款");
+    fireEvent.change(input, { target: { value: "圣诞惊喜" } });
+    await waitFor(() => expect(screen.getByTestId("ed-canvas-text").textContent).toContain("圣诞惊喜"));
+  });
+
+  it("富文本工具栏：对齐/竖排/透明度/格式刷控件齐全", async () => {
+    renderEditor();
+    fireEvent.click(screen.getByTestId("ed-left-text"));
+    fireEvent.click(screen.getByTestId("ed-text-material-hero-sale"));
+    await screen.findByTestId("ed-text-toolbar");
+    expect(screen.getByTestId("ed-text-align-center")).toBeTruthy();
+    expect(screen.getByTestId("ed-text-valign-middle")).toBeTruthy();
+    expect(screen.getByTestId("ed-text-direction")).toBeTruthy();
+    expect(screen.getByTestId("ed-text-opacity")).toBeTruthy();
+    expect(screen.getByTestId("ed-text-ratio-lock")).toBeTruthy();
+    expect(screen.getByTestId("ed-text-copy-style")).toBeTruthy();
+    expect(screen.getByTestId("ed-text-lock")).toBeTruthy();
+  });
+
   it("顶部样式栏修改字号与颜色会作用到画布文字", async () => {
     renderEditor();
     fireEvent.click(screen.getByTestId("ed-left-text"));

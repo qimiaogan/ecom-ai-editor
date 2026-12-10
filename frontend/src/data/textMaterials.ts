@@ -5,7 +5,17 @@ export type TextStylePreset = {
   font_style?: "normal" | "italic";
   text_decoration?: "none" | "underline";
   color?: string;
-  align?: "left" | "center" | "right";
+  align?: "left" | "center" | "right" | "justify";
+  // 增强文字属性（对齐参照图的工具栏）
+  valign?: "top" | "middle" | "bottom";
+  direction?: "horizontal" | "vertical";
+  letter_spacing?: number;
+  line_height?: number;
+  opacity?: number;
+  flip_h?: boolean;
+  flip_v?: boolean;
+  locked?: boolean;
+  effect?: "none" | "underline-wave" | "highlight";
 };
 
 export type TextMaterial = {

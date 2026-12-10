@@ -13,6 +13,7 @@ import AssetLibrary from "../components/AssetLibrary";
 import HistoryPanel from "../components/HistoryPanel";
 import AiInspectorPanel from "../components/AiInspectorPanel";
 import AiChatPopup from "../components/AiChatPopup";
+import TextToolbar from "../components/TextToolbar";
 import LayerPanel, { type LayerView } from "../components/LayerPanel";
 import ProviderSettings from "../components/ProviderSettings";
 import SponsorBanner from "../components/SponsorBanner";
@@ -58,11 +59,14 @@ function sanitizeTemplateDoc(d: TrueDocument): TrueDocument {
 }
 type EditorTextOverlay = {
   id: string; content: string; name: string; x: number; y: number;
+  width: number; height: number; layerOrder: number;
 } & Required<TextStylePreset>;
 const EDITOR_TEXT_MIME = "application/x-rb-editor-text";
 const EDITOR_TEXT_DEFAULTS: Required<TextStylePreset> = {
   font_family: "Arial", font_size: 48, font_weight: "normal", font_style: "normal",
   text_decoration: "none", color: "#1d2129", align: "left",
+  valign: "top", direction: "horizontal", letter_spacing: 0, line_height: 1.2,
+  opacity: 1, flip_h: false, flip_v: false, locked: false, effect: "none",
 };
 const EDITOR_NAV: { key: EditorLeftTab; label: string; icon: string }[] = [
   { key: "templates", label: "模板", icon: "/icons/nav/templates.svg" },
@@ -115,6 +119,8 @@ export default function EditorPage() {
   const [textSearch, setTextSearch] = useState("");
   const [editorTexts, setEditorTexts] = useState<EditorTextOverlay[]>([]);
   const [selectedEditorTextId, setSelectedEditorTextId] = useState<string | null>(null);
+  const [textStyleClipboard, setTextStyleClipboard] = useState<TextStylePreset | null>(null);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
   // 左侧「我的」面板数据：空间文件 + 收藏夹。
@@ -235,7 +241,14 @@ export default function EditorPage() {
     loadedTextsFor.current = activeId;
     try {
       const saved = localStorage.getItem(`retouch.texts.${activeId}`);
-      const restored: EditorTextOverlay[] = saved ? JSON.parse(saved) : [];
+      // 旧存档可能缺新增字段，逐字段补齐（避免 TS2783：同名默认值被覆盖）。
+      const restored: EditorTextOverlay[] = saved ? JSON.parse(saved).map((raw: Partial<EditorTextOverlay>) => {
+        const merged = { ...EDITOR_TEXT_DEFAULTS, ...raw };
+        return {
+          ...merged,
+          width: raw.width ?? 320, height: raw.height ?? 80, layerOrder: raw.layerOrder ?? 0,
+        } as EditorTextOverlay;
+      }) : [];
       setEditorTexts(restored);
       setSelectedEditorTextId(restored.length ? restored[restored.length - 1].id : null);
     } catch { setEditorTexts([]); }
@@ -677,6 +690,7 @@ export default function EditorPage() {
     const overlay: EditorTextOverlay = {
       id: `et-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
       content, name, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)),
+      width: 320, height: 80, layerOrder: editorTexts.length,
       ...EDITOR_TEXT_DEFAULTS, ...preset,
     };
     setEditorTexts((prev) => [...prev, overlay]);
@@ -686,7 +700,40 @@ export default function EditorPage() {
     addEditorTextAt(content, name, preset, 90 + editorTexts.length * 24, 90 + editorTexts.length * 24);
   const patchEditorText = (patch: Partial<EditorTextOverlay>) => {
     if (!selectedEditorTextId) return;
-    setEditorTexts((prev) => prev.map((t) => t.id === selectedEditorTextId ? { ...t, ...patch } : t));
+    setEditorTexts((prev) => prev.map((t) => {
+      if (t.id !== selectedEditorTextId || t.locked) return t;
+      return { ...t, ...patch };
+    }));
+  };
+  const deleteEditorText = () => {
+    if (!selectedEditorTextId) return;
+    setEditorTexts((prev) => prev.filter((t) => t.id !== selectedEditorTextId));
+    setSelectedEditorTextId(null);
+    setEditingTextId(null);
+  };
+  const moveEditorText = (delta: number) => {
+    if (!selectedEditorTextId) return;
+    setEditorTexts((prev) => {
+      const sorted = [...prev].sort((a, b) => a.layerOrder - b.layerOrder);
+      const i = sorted.findIndex((t) => t.id === selectedEditorTextId);
+      const j = i + delta;
+      if (i < 0 || j < 0 || j >= sorted.length) return prev;
+      [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
+      return sorted.map((t, k) => ({ ...t, layerOrder: k }));
+    });
+  };
+  const copyTextStyle = () => {
+    if (!selectedText) return;
+    const { font_family, font_size, font_weight, font_style, text_decoration, color, align,
+      valign, direction, letter_spacing, line_height, opacity, flip_h, flip_v, effect } = selectedText;
+    setTextStyleClipboard({ font_family, font_size, font_weight, font_style, text_decoration,
+      color, align, valign, direction, letter_spacing, line_height, opacity, flip_h, flip_v, effect });
+    notify("格式已复制，选中另一段文字点「应用格式」");
+  };
+  const pasteTextStyle = () => {
+    if (!selectedEditorTextId || !textStyleClipboard) return;
+    setEditorTexts((prev) => prev.map((t) =>
+      t.id === selectedEditorTextId && !t.locked ? { ...t, ...textStyleClipboard } : t));
   };
 
   const dragTextRef = useRef<{ id: string; startX: number; startY: number; x: number; y: number } | null>(null);
@@ -878,32 +925,10 @@ export default function EditorPage() {
           <div className="workspace-toolbar">
             <span className="toolbar-status">{images.length ? `${images.length} 张图片` : "暂无图片"}</span>
             {selectedText ? (
-              <div className="ed-text-toolbar" data-testid="ed-text-toolbar">
-                <input className="ed-text-content-input" data-testid="ed-text-content" aria-label="文字内容"
-                       value={selectedText.content}
-                       onChange={(e) => patchEditorText({ content: e.target.value })} />
-                <select data-testid="ed-text-font" aria-label="字体" value={selectedText.font_family}
-                        onChange={(e) => patchEditorText({ font_family: e.target.value })}>
-                  {["Arial", "微软雅黑", "思源黑体", "HarmonyOS Sans SC"].map((f) => <option key={f} value={f}>{f}</option>)}
-                </select>
-                <input type="number" min="8" max="400" data-testid="ed-text-size" aria-label="字号"
-                       value={Math.round(selectedText.font_size)}
-                       onChange={(e) => patchEditorText({ font_size: Number(e.target.value) })} />
-                <button data-testid="ed-text-bold" aria-pressed={selectedText.font_weight === "bold"}
-                        onClick={() => patchEditorText({ font_weight: selectedText.font_weight === "bold" ? "normal" : "bold" })}>B</button>
-                <button data-testid="ed-text-italic" aria-pressed={selectedText.font_style === "italic"}
-                        onClick={() => patchEditorText({ font_style: selectedText.font_style === "italic" ? "normal" : "italic" })}><i>I</i></button>
-                <button data-testid="ed-text-underline" aria-pressed={selectedText.text_decoration === "underline"}
-                        onClick={() => patchEditorText({ text_decoration: selectedText.text_decoration === "underline" ? "none" : "underline" })}><u>U</u></button>
-                <input type="color" data-testid="ed-text-color" aria-label="文字颜色" value={selectedText.color}
-                       onChange={(e) => patchEditorText({ color: e.target.value })} />
-                {(["left", "center", "right"] as const).map((a) => (
-                  <button key={a} data-testid={`ed-text-align-${a}`} aria-pressed={selectedText.align === a}
-                          onClick={() => patchEditorText({ align: a })}>
-                    {a === "left" ? "左对齐" : a === "center" ? "居中" : "右对齐"}
-                  </button>
-                ))}
-              </div>
+              <TextToolbar text={selectedText} onChange={patchEditorText}
+                           onDelete={deleteEditorText} onMove={moveEditorText}
+                           clipboard={textStyleClipboard} onCopyStyle={copyTextStyle}
+                           onPasteStyle={pasteTextStyle} />
             ) : (
               <div className="canvas-actions">
                 <button aria-label="裁剪" title="居中裁剪 80%" disabled={!activeId}
@@ -999,20 +1024,34 @@ export default function EditorPage() {
             />
             {editorTexts.length > 0 && (
               <div className="ed-canvas-texts">
-                {editorTexts.map((t) => (
+                {[...editorTexts].sort((a, b) => a.layerOrder - b.layerOrder).map((t) => (
                   <div key={t.id} data-testid="ed-canvas-text"
-                       className={`ed-canvas-text${t.id === selectedEditorTextId ? " active" : ""}`}
+                       className={`ed-canvas-text${t.id === selectedEditorTextId ? " active" : ""}${t.effect === "highlight" ? " hl" : ""}`}
                        style={{
-                         left: t.x, top: t.y, fontFamily: t.font_family, fontSize: `${t.font_size}px`,
+                         left: t.x, top: t.y, width: t.width, height: t.height,
+                         fontFamily: t.font_family, fontSize: `${t.font_size}px`,
                          fontWeight: t.font_weight, fontStyle: t.font_style,
-                         textDecoration: t.text_decoration === "underline" ? "underline" : "none",
+                         textDecoration: t.text_decoration === "underline" ? "underline"
+                           : t.effect === "underline-wave" ? "underline wavy" : "none",
                          color: t.color, textAlign: t.align,
+                         justifyContent: t.valign === "top" ? "flex-start" : t.valign === "middle" ? "center" : "flex-end",
+                         flexDirection: t.direction === "vertical" ? "column" : "row",
+                         letterSpacing: `${t.letter_spacing}px`, lineHeight: t.line_height,
+                         opacity: t.opacity,
+                         transform: `scaleX(${t.flip_h ? -1 : 1}) scaleY(${t.flip_v ? -1 : 1})`,
                        }}
                        onPointerDown={(e) => onTextPointerDown(e, t)}
                        onPointerMove={onTextPointerMove}
                        onPointerUp={onTextPointerUp}
+                       onDoubleClick={(e) => { e.stopPropagation(); setSelectedEditorTextId(t.id); setEditingTextId(t.id); }}
                        onClick={() => setSelectedEditorTextId(t.id)}>
-                    {t.content}
+                    {editingTextId === t.id ? (
+                      <textarea autoFocus data-testid="ed-canvas-text-input"
+                                value={t.content}
+                                onChange={(e) => patchEditorText({ content: e.target.value })}
+                                onBlur={() => setEditingTextId(null)}
+                                onKeyDown={(e) => { if (e.key === "Escape") setEditingTextId(null); }} />
+                    ) : t.content}
                   </div>
                 ))}
               </div>

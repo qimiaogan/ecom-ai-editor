@@ -1,0 +1,20 @@
+.txt-toolbar {
+  display: flex; flex-direction: column; gap: 4px;
+  width: 100%; padding: 6px 8px; border: 1px solid #e5e6eb;
+  border-radius: 8px; background: #fff; font-size: 11px;
+}
+.txt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.txt-toolbar select, .txt-toolbar input[type=number] {
+  padding: 3px 5px; border: 1px solid #e5e6eb; border-radius: 4px; font-size: 11px;
+}
+.txt-toolbar input[type=number] { width: 52px; }
+.txt-toolbar input[type=range] { width: 80px; }
+.txt-toolbar button {
+  padding: 3px 7px; border: 1px solid #e5e6eb; border-radius: 4px;
+  background: #fff; color: #4e5969; cursor: pointer; font-size: 11px;
+}
+.txt-toolbar button[aria-pressed=true] {
+  background: var(--brand-soft, #e8f3ff); border-color: #1664ff; color: #1664ff;
+}
+.txt-toolbar button.danger { color: #f53f3f; border-color: #f5c9c9; }
+.txt-label { color: #86909c; font-size: 10px; margin-left: 4px; }

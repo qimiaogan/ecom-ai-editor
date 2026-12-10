@@ -1,5 +1,18 @@
 # HANDOFF
 
+更新时间：2026-12-11（任务 164：富文本工具栏增强 + 画布内 inplace 文字编辑，前端 262 passed）
+
+## 2026-12-11 富文本工具栏增强（任务 164）
+- 用户给三张参照图：文字工具栏要水平/垂直对齐、文本方向、间距、尺寸+比例锁、透明度、翻转、图层顺序、格式刷、锁定；文字直接在画布输入框里编辑而非工具栏输入。
+- **实现**：
+  - `data/textMaterials.ts` 的 `TextStylePreset` 扩展 valign/direction/letter_spacing/line_height/opacity/flip_h/flip_v/locked/effect，align 加 justify。
+  - 新建 `TextToolbar.tsx/.css/.test.tsx`（5 用例）：字体/字重/字号/B I U/颜色/划重点/波浪特效 + 水平4种/垂直3种对齐 + 竖排 + 字距/行距/宽/高/比例锁/透明度 + 水平垂直翻转/上移下移/格式刷/应用格式/锁定/删除，全部控件保留原 testid 兼容。
+  - EditorPage：`EditorTextOverlay` 加 width/height/layerOrder；格式刷剪贴板 state；inplace 编辑 state；双击画布文字进入 textarea 直接编辑（esc/blur 退出，内容实时写回）；旧 localStorage 存档字段补齐；工具栏内容输入移除（改画布输入）。
+  - TrueLayersPage `addTextMaterial` 把 justify 收窄为 left（TrueLayer.align 只接受三种）。
+- **TDD**：TextToolbar 5 用例 + App.test 2 集成用例（双击 inplace 输入、富文本控件齐全）全绿。
+- **真机验证**：文字素材点击后画布出现文字，工具栏 19 个控件全在；双击画布文字出现 textarea 输入框（值=文字内容）；点居中/垂直居中/竖排/透明度后画布 `textAlign=center / flexDirection=column / justifyContent=center` 生效；截图 `rich-text-toolbar.png`；console error=0。
+- 门禁：前端 **262 passed/34 文件** + tsc 0。待提交/push。
+
 更新时间：2026-12-11（任务 163：去掉团队功能入口（等后续设计），前端 255 passed）
 
 ## 2026-12-11 去掉团队功能（任务 163）

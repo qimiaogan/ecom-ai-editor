@@ -238,6 +238,7 @@ export default function TrueLayersPage() {
     void api.addLayer(imageId, page.id, {
       type: "text", name, content, x: 120, y: 120, width: 520, height: 110,
       z: page.layers.length, ...style,
+      align: style.align === "justify" ? "left" : style.align,
     }, doc?.revision).then((d) => {
       commitDoc(d);
       const created = d.pages.find((p) => p.id === page.id)?.layers.find((l) => !before.has(l.id));

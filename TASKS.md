@@ -2,11 +2,16 @@
 
 ## 当前状态（2026-12-10）
 - **已做**：任务 01–136 全部 `[x]`；任务 138–149 已完成（137 为合并/跳过项）；任务 150「统一编辑器设计」完成；任务 151–158 已完成编辑器统一 + 画布修复 + 图层坐标根治 + 点击模板不跳工具 + 左侧真模板库可选套用。
-- **下一步**：任务 163 按用户「团队功能先去掉，等我后面设计」移除编辑器与图层页的团队 tab/面板及测试契约，真机确认团队入口全消失、console 0，255 passed + tsc 0。详见 `HANDOFF.md` 任务 163。
+- **下一步**：任务 164 按用户参照图实现富文本工具栏（水平/垂直对齐、竖排、间距、尺寸+比例锁、透明度、翻转、层级、格式刷、锁定、划重点/fx）+ 画布 inplace 双击输入编辑，前端 262 passed + tsc 0，真机控件齐全且属性生效、console 0。详见 `HANDOFF.md` 任务 164。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，参照羚珑富文本工具栏 + 画布内输入）
+> 文件白名单：`frontend/src/components/TextToolbar.*`、`frontend/src/data/textMaterials.ts`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/pages/TrueLayersPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/rich-text-toolbar.png`。
+
+- [x] **164 富文本工具栏增强 + 画布 inplace 文字编辑**：扩展 TextStylePreset 新属性；新建 TextToolbar（19 控件：对齐/竖排/间距/尺寸锁/透明度/翻转/层级/格式刷/锁定/划重点/fx 等，兼容原 testid）；EditorPage 双击画布文字弹 textarea 直接输入，格式刷剪贴板与图层顺序。TDD 5 组件 + 2 集成用例。真机 19 控件齐全、双击输入、对齐/竖排/垂直居中属性生效、console 0，262 passed + tsc 0。待提交/push。
 
 ## 已完成队列（2026-12-11，用户「团队功能先去掉，等我后面设计」）
 > 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/pages/TrueLayersPage.tsx`、`frontend/src/App.test.tsx`、`frontend/src/pages/TrueLayersPage.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/team-removed.png`。
