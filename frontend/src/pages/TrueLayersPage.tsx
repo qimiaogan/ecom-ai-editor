@@ -9,7 +9,7 @@ import type { TextStylePreset } from "../data/textMaterials";
 import { createBlankCanvasFile } from "../lib/blankCanvas";
 import "./TrueLayersPage.css";
 
-type LeftTab = "ai" | "templates" | "text" | "assets" | "tools" | "team" | "mine" | "matting";
+type LeftTab = "ai" | "templates" | "text" | "assets" | "tools" | "mine" | "matting";
 type RightTab = "ai" | "pages" | "layers";
 type BrushMode = "off" | "fg" | "bg";
 
@@ -447,7 +447,6 @@ export default function TrueLayersPage() {
             ["text", "文字", "/icons/tools/text-to-image.svg"],
             ["assets", "素材", "/icons/nav/space.svg"],
             ["tools", "工具", "/icons/tools/adjust.svg"],
-            ["team", "团队", "/icons/nav/favorite.svg"],
             ["mine", "我的", "/icons/nav/space.svg"],
           ] as [LeftTab, string, string][]).map(([k, label, icon]) => (
             <button key={k} data-testid={`tl-left-${k}`} aria-current={leftTab === k}
@@ -577,10 +576,6 @@ export default function TrueLayersPage() {
                     style={{ maskImage: "url(/icons/tools/adjust.svg)", WebkitMaskImage: "url(/icons/tools/adjust.svg)" }} />
               <span>AI 助手（右侧）</span>
             </button>
-          </div>
-          <div className="tl-ai" data-testid="tl-team-panel" hidden={leftTab !== "team"}>
-            <h2>团队</h2>
-            <p className="tl-hint">团队共享暂未开放。当前版本仅支持个人图层稿与本地模板。</p>
           </div>
           <div className="tl-ai" data-testid="tl-mine-panel" hidden={leftTab !== "mine"}>
             <h2>我的</h2>

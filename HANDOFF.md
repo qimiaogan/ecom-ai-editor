@@ -1,5 +1,13 @@
 # HANDOFF
 
+更新时间：2026-12-11（任务 163：去掉团队功能入口（等后续设计），前端 255 passed）
+
+## 2026-12-11 去掉团队功能（任务 163）
+- 用户「团队功能先去掉，等我后面设计」——移除编辑器与图层页的团队 tab/面板，不留死入口（对齐 UI 铁律第 6 条）。
+- **改动**：`EditorPage.tsx` 的 `EditorLeftTab` 类型/`EDITOR_NAV`/`ed-panel-team` 面板全移除；`TrueLayersPage.tsx` 的 `LeftTab` 类型/左栏 team 项/`tl-team-panel` 全移除。测试契约同步：`App.test.tsx` 两处 keys 去 team 且标题改「7 项」，`TrueLayersPage.test.tsx` @n1 去 team、@n4 去团队占位断言。
+- **真机验证**：左侧导航只剩 模板/文字/素材/工具/AI助手/我的（+下方对话按钮），团队按钮/面板/文案全消失；console error=0，截图 `team-removed.png`。
+- 门禁：前端 **255 passed/32 文件** + tsc 0。待提交/push。
+
 更新时间：2026-12-11（任务 162：AI 助手移到左侧 + 我的下方弹出对话按钮，前端 255 passed）
 
 ## 2026-12-11 AI 助手左移 + 弹出对话（任务 162）

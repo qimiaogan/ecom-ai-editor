@@ -511,9 +511,9 @@ describe("统一侧边栏", () => {
 });
 
 describe("App /editor 左侧竖向按钮导航", () => {
-  it("6 项竖向按钮常驻，工具带 AI 徽标，模板 role=tab 兼容", async () => {
+  it("7 项竖向按钮常驻（团队暂去掉），工具带 AI 徽标，模板 role=tab 兼容", async () => {
     renderEditor();
-    for (const k of ["templates", "text", "assets", "tools", "team", "mine"]) {
+    for (const k of ["templates", "text", "assets", "tools", "ai", "mine"]) {
       const btn = screen.getByTestId(`ed-left-${k}`);
       expect(btn.getAttribute("role")).toBe("tab");
       expect(btn.querySelector(".ed-nav-icon")).toBeTruthy();
@@ -526,7 +526,7 @@ describe("App /editor 左侧竖向按钮导航", () => {
 
   it("点击竖向按钮逐项切换左侧面板并同步选中态", async () => {
     renderEditor();
-    const keys = ["templates", "text", "assets", "tools", "team", "mine"];
+    const keys = ["templates", "text", "assets", "tools", "ai", "mine"];
     for (const k of keys) {
       fireEvent.click(screen.getByTestId(`ed-left-${k}`));
       await waitFor(() => expect(screen.getByTestId(`ed-panel-${k}`).hasAttribute("hidden")).toBe(false));

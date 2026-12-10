@@ -26,7 +26,7 @@ import type { HistoryItem, UploadedImage } from "../types";
 import { createBlankCanvasFile } from "../lib/blankCanvas";
 import "../app.css";
 
-type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "team" | "ai" | "mine";
+type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "ai" | "mine";
 // 画布模式：整图（工具台/翻转/对比/批量）与图层稿（真图层拖动/模板套用）并存，两套能力都不丢。
 type CanvasMode = "image" | "layers";
 
@@ -69,7 +69,6 @@ const EDITOR_NAV: { key: EditorLeftTab; label: string; icon: string }[] = [
   { key: "text", label: "文字", icon: "/icons/tools/text-to-image.svg" },
   { key: "assets", label: "素材", icon: "/icons/nav/space.svg" },
   { key: "tools", label: "工具", icon: "/icons/tools/adjust.svg" },
-  { key: "team", label: "团队", icon: "/icons/nav/favorite.svg" },
   { key: "ai", label: "AI 助手", icon: "/icons/tools/adjust.svg" },
   { key: "mine", label: "我的", icon: "/icons/nav/space.svg" },
 ];
@@ -857,10 +856,6 @@ export default function EditorPage() {
                 <AssetLibrary selectedId={selectedAssetId} onSelect={setSelectedAssetId}
                               onChange={() => setAssetVersion((v) => v + 1)} />
               )}
-            </div>
-            <div className="ed-simple-panel" data-testid="ed-panel-team" hidden={leftTab !== "team"}>
-              <h2>团队</h2>
-              <p>团队共享暂未开放。当前版本仅支持个人图层稿与本地模板。</p>
             </div>
             <div className="ed-simple-panel" data-testid="ed-panel-ai" hidden={leftTab !== "ai"}>
               {leftTab === "ai" && (

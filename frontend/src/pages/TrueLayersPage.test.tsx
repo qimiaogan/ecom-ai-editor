@@ -246,9 +246,9 @@ describe("TrueLayersPage @t1..@t6", () => {
     expect(screen.getByTestId("tl-layers").querySelectorAll(".tl-layer").length).toBe(before);
   });
 
-  it("@n1 左栏为 6 项导航，工具带 AI 徽标，抠图 legacy 入口保留", async () => {
+  it("@n1 左栏导航（团队暂去掉），工具带 AI 徽标，抠图 legacy 入口保留", async () => {
     renderPage();
-    for (const k of ["templates", "text", "assets", "tools", "team", "mine"]) {
+    for (const k of ["templates", "text", "assets", "tools", "mine"]) {
       const btn = screen.getByTestId(`tl-left-${k}`);
       expect(btn.querySelector(".tl-left-icon")).toBeTruthy();
       expect(btn.textContent?.trim().length).toBeGreaterThan(0);
@@ -330,7 +330,7 @@ describe("TrueLayersPage @t1..@t6", () => {
     expect(api.addLayer).not.toHaveBeenCalled();
   });
 
-  it("@n4 我的显示当前稿并可保存为模板，团队为诚实占位", async () => {
+  it("@n4 我的显示当前稿并可保存为模板", async () => {
     renderPage();
     await upload();
     fireEvent.click(screen.getByTestId("tl-left-mine"));
@@ -343,8 +343,6 @@ describe("TrueLayersPage @t1..@t6", () => {
     expect(Array.isArray(saved)).toBe(true);
     expect(saved[0].layers.length).toBeGreaterThan(0);
     await waitFor(() => expect(api.listTemplates).toHaveBeenCalled());
-    fireEvent.click(screen.getByTestId("tl-left-team"));
-    expect(screen.getByTestId("tl-team-panel").textContent).toContain("暂未开放");
   });
 
   it("@b1 未上传图片时拖入模板图层不写图层", async () => {
