@@ -71,6 +71,23 @@ def test_s4_unfavorite(client: TestClient) -> None:
     assert all(f["target_id"] != aid for f in client.get("/api/library/favorites", headers=_hdr("alice")).json()["items"])
 
 
+# ---- @s4b 模板收藏（任务 142） ----
+def test_s4b_favorite_template(client: TestClient) -> None:
+    r = client.post("/api/library/favorites", json={"target_type": "template", "target_id": "ling-12345"}, headers=_hdr("alice"))
+    assert r.status_code == 200, r.text
+    favs = client.get("/api/library/favorites", headers=_hdr("alice")).json()["items"]
+    item = next((f for f in favs if f["target_type"] == "template" and f["target_id"] == "ling-12345"), None)
+    assert item is not None
+    assert item.get("title") == "系统模板"  # 未知模板 id 兜底标题
+
+
+def test_s4b_template_favorite_rejects_long_id(client: TestClient) -> None:
+    r = client.post("/api/library/favorites",
+                    json={"target_type": "template", "target_id": "x" * 80},
+                    headers=_hdr("alice"))
+    assert r.status_code == 422
+
+
 # ---- @s5 软删 + 恢复原位 ----
 def test_s5_soft_delete_and_restore(client: TestClient) -> None:
     aid = _create_asset(client, "alice", "恢复测试")

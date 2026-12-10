@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import AppShell from "../components/AppShell";
 import * as api from "../api/client";
 import type { FavoriteItem, RecycleItem, UserAsset } from "../api/client";
 import "./LibraryPage.css";
@@ -40,24 +41,19 @@ export default function LibraryPage() {
   };
 
   return (
-    <div className="library-page">
-      <header className="lib-topbar">
-        <div className="brand"><span className="brand-mark">RB</span><strong>RetouchBench</strong></div>
+    <AppShell
+      rootClassName="library-page"
+      topbarClassName="lib-topbar"
+      sidebarClassName="lib-nav"
+      mainClassName="lib-main"
+      mainTestId="library-page"
+      actions={
         <div className="lib-actions">
           <Link className="btn" to="/">素材首页</Link>
           <Link className="btn btn-primary" to="/editor">上传商品图</Link>
         </div>
-      </header>
-      <div className="lib-body">
-        <aside className="lib-nav">
-          {TABS.map((t) => (
-            <Link key={t.key} to={t.to} className={t.key === tab ? "active" : ""}>{t.label}</Link>
-          ))}
-          <div className="lib-nav-spacer" />
-          <Link to="/?view=hot">热门推荐</Link>
-          <Link to="/?view=templates">模板中心</Link>
-        </aside>
-        <main className="lib-main" data-testid="library-page">
+      }
+    >
           {error && <div className="lib-error" data-testid="library-error">{error}</div>}
           {busy && <div className="lib-busy">处理中…</div>}
           <div className="lib-section-head"><h2>{TABS.find((t) => t.key === tab)?.label}</h2></div>
@@ -90,6 +86,10 @@ export default function LibraryPage() {
                       <div className="lib-thumb">{f.thumb ? <img src={f.thumb} alt={f.title} /> : f.title.slice(0, 1)}</div>
                       <div className="lib-meta"><strong>{f.title}</strong><small>{f.target_type}</small></div>
                       <div className="lib-ops">
+                        {f.target_type === "template" && (
+                          <Link data-testid={`lib-fav-open-${f.target_id}`}
+                                to={`/template/${encodeURIComponent(f.target_id)}`}>查看</Link>
+                        )}
                         <button onClick={() => void run(() => api.removeFavorite(f.target_type, f.target_id))}>取消收藏</button>
                       </div>
                     </article>
@@ -122,8 +122,6 @@ export default function LibraryPage() {
               )}
             </section>
           )}
-        </main>
-      </div>
-    </div>
+    </AppShell>
   );
 }

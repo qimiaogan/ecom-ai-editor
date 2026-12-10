@@ -25,6 +25,19 @@ export interface TrueDocument {
 }
 export interface TrueTemplate {
   id: string; name: string; owner: string; pages: TruePage[];
+  cover?: string | null;
+  category?: string | null;
+  industry?: string | null;
+  festival?: string | null;
+  promotion?: string | null;
+  style?: string | null;
+  color?: string | null;
+  layout?: string | null;
+  ratio?: string | null;
+  source?: string | null;
+  source_url?: string | null;
+  layer_count?: number;
+  created_at?: number;
 }
 
 export function fetchLayerDocument(imageId: string): Promise<TrueDocument> {
@@ -300,7 +313,7 @@ export function deleteUserAsset(id: string): Promise<{ id: string }> {
 export function listFavorites(): Promise<{ items: FavoriteItem[] }> {
   return req("/library/favorites");
 }
-export function addFavorite(target_type: "material" | "asset", target_id: string): Promise<{ ok: boolean }> {
+export function addFavorite(target_type: "material" | "asset" | "template", target_id: string): Promise<{ ok: boolean }> {
   return req("/library/favorites", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ target_type, target_id }) });
 }

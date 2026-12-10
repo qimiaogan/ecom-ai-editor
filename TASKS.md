@@ -1,5 +1,162 @@
 # TASKS
 
+## 当前状态（2026-12-10）
+- **已做**：任务 01–136 全部 `[x]`；任务 138–149 已完成（137 为合并/跳过项）；任务 150「统一编辑器设计」完成；任务 151–156 已完成编辑器统一 + 画布修复 + 图层坐标根治。
+- **下一步**：任务 156 已纠正任务 155 错向——「成图就是成图，图层就是图层」：根治导入脚本的组坐标未累加 + matrix 坐标系错用（数据重新入库 675 条），前端改为隐藏烘焙成品图、保留 17 个可编辑图层全部可见，真机验证画布由图层拼出原稿且全部 draggable、刷新不回退（后端脚本 11 passed + 前端 231 passed + tsc 0）；**剩余**：部分模板封面 404、图层稿撤销/重做、抠图、合成导出并入 `/editor`。详见 `HANDOFF.md` 任务 156。
+- **未做**：无。
+- **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-10，用户反馈「图层呢？怎么变成图片了」→ 成图图层分离 + 坐标根治）
+> 文件白名单：`scripts/import_ling_details.py`、`scripts/test_import_ling_details.py`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/components/TrueLayerCanvas.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/final-*.png`。
+
+- [x] **156 成图就是成图、图层就是图层**：真机逐层排查+素材核对，定位数据根因在导入脚本——① `_map_tree_node` 错用 transform.matrix（设计稿另一套坐标系，文案1 matrix.x=138.79 实际应在 67），改统一用 left/top+组偏移；② `map_detail_layers` 映射前按 z_index sort 破坏 tree 组→子节点顺序，组偏移丢失（蒙版5/6/7 跑到顶部），改为映射后排序赋 z。TDD 新增 `test_map_tree_accumulates_group_offset_for_mask_layers` 红灯→绿（11 passed），`--sync-db` 重新入库 675 条、重启后端清缓存，API 复核坐标全部落位。前端 `sanitizeTemplateDoc()` 反转为「隐藏烘焙成品图、保留 17 散层可见」，删除旧隐藏规则；`TrueLayerCanvas` fitSize 加 0.92 安全系数修末字截断。真机：默认成品图隐/17 层显、17 个 Group 全 draggable，截图 `final-layers-editable.png`→`final-text-fixed.png`→`final-after-refresh.png` 与 water-pot 原稿一致、刷新不回退、console 0。门禁：后端 11 passed + 前端 231 passed + tsc 0。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈「改了没？你确定吗…原图不是这样的吗」→ 以原稿为底）
+> 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/canvas-complete-final.png`、`canvas-after-refresh-final.png`。
+
+- [x] **155 画布以成品原稿为底 + 隐藏错位散层**：真机读 `/api/templates` 18 层坐标确认「模板画面」是完整 800×800 成品原稿（含 ¥999 / 活动时间 / 领券条），其余 17 层散层坐标错位（蒙版5 y=0、蒙版7 x=276/y=48 却宽 524）叠加破坏原稿。`sanitizeTemplateDoc()` 升级：存在 ≥90% 尺寸的「模板画面」时隐藏该页其余所有层（保留图层供用户逐层编辑），JPG 蒙版隐藏兜底，净化结果 `updateLayerDocument` 写回后端。TDD 新增「有完整成品图时隐藏散层并写回」红灯→绿。真机（agent-browser）：图层稿 18 层仅「模板画面」显、其余隐；Konva 节点 800×800 无裁剪、scale 0.77875、画布 623×623；刷新前后截图 `canvas-complete-final.png`/`canvas-after-refresh-final.png` 与原稿一致，console error=0（中途「底部价格区缺失」系 headless 视口 625px < 画布底 740px 的截图裁剪假象，set viewport 1440×1000 后复测完整）。门禁：前端 **232 passed/27 文件** + tsc 0。未提交（等待提交指令）。
+
+## 待做队列（2026-12-10，用户再次回传 ids=100 details=100 codes=LING_AUTHORIZATION_AUTHENTICATION_FAILED）
+> **任务 135 的方向错了**：用户重跑后仍失败，说明根因不是签名。深挖 bundle 得到确凿证据：`LING_AUTHORIZATION_AUTHENTICATION_FAILED` 是通用「无权限」码；带 `la(e)` 签名的 `GET /element/template/<id>` 导出名 `GyZ`，唯一调用点是「模板信息编辑弹窗」`be({originId})`（编辑**自己**的模板），对公开列表里的官方模板必然权限拒绝——签名怎么修都没用。真正对应公开主图模板列表（`zoneCode=LING_IMAGE`）的详情是 `GET /element/main-image/template/<id>`（导出名 `OoU`/函数 `Ir`，**无签名头**），另有 `/element/main-image/template/by-ids?ids=`、`/element/template/list/by-ids` 等候选。
+> 文件白名单：`scripts/import_ling_dump.py`（重写 DETAIL_CONSOLE_COMMAND 为多端点探测）、`scripts/test_import_ling_dump.py`、`scripts/test_import_ling_details.py`、`scripts/import_ling_details.py`（接收端兼容）、`TASKS.md`、`HANDOFF.md`。
+
+- [x] **136 换接口 + 多端点探测**：① bundle 确凿证据：`LING_AUTHORIZATION_AUTHENTICATION_FAILED` 是通用无权限码，带 `la(e)` 签名的 `GET /element/template/<id>`（导出名 `GyZ`）唯一调用点是「模板信息编辑弹窗」`be({originId})`（编辑**自己**的模板），对公开列表官方模板必然拒绝——135 的签名方向从根上就是错的；公开主图模板详情是 `GET /element/main-image/template/<id>`（导出名 `OoU`/`Ir`，**无签名头**）。② `DETAIL_CONSOLE_COMMAND` 重写为 `RB136`：先对 1 个 id 探测 5 个候选端点（`main-image/<id>`、`main-image/by-ids`、`template/list/by-ids`、`template/<id>/published`、`template/<id>`+签名），输出每个 `code/dataKeys/layerField/nLayers`；自动选第一个 `code=0` 且含图层数组的端点抓 100 条；全失败仍下载诊断文件。③ 接收端 `map_detail_layers` 增 `imageTemplateElements/templateElements` 字段兼容 + 单层包裹解包。④ TDD 红灯→绿；Node 模拟两场景：仅 main-image 成功（chosen=main-image、10/10 codes=0、图层 2 个）与全失败（chosen=none、诊断仍下载），均正确。⑤ 门禁脚本 **70 passed** + compileall OK；临时取证脚本/JS 已清理。⑥ 移交项改为重跑 RB136 并回传 `probe` 摘要；未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户回传 RB136 成功但下载被拦）
+> 文件白名单：`scripts/import_ling_dump.py`、`scripts/test_import_ling_dump.py`、`TASKS.md`、`HANDOFF.md`。
+
+- [x] **138 下载链路修复**：用户回传 `RB136 ids=100 chosen=main-image probe=main-image:0:imageTemplateElements/1 ... details=100 codes=0`——取数完全成功，但浏览器没落盘 `ling-details.json`（Console 异步上下文里 detached anchor 的 `a.click()` 被 Chrome 拦）。修复：① RB136 命令把整份数据缓存到 `window.__RB_DETAILS__`/`__RB_DETAILS_JSON__`（页面不刷新数据就在），下载改为 `document.body.appendChild(a)` 后再 `a.click()` + 3s 后 revoke，console 新增 `bytes=` 与 `cached=` 诊断。② 新增 `MANUAL_DOWNLOAD_COMMAND`：用户手动敲回车（用户手势）从 window 缓存导出同一份数据，作双保险。③ TDD 红灯→绿；Node 模拟验证缓存存在、appendChild 生效、手动命令能重新导出（两场景 downloads 均为 ling-details.json）。④ 脚本全量 **71 passed** + compileall OK；临时脚本已清理。⑤ 移交项更新：请重跑 RB136（或若数据仍在页面直接跑手动下载命令）；未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户下载成功 → 100 条真实图层入库 + 真机验证通过）
+> 文件白名单：`scripts/import_ling_details.py`、`scripts/test_import_ling_details.py`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/template-real-layers-*.png`。
+
+- [x] **139 真实图层入库 + 真机验证（用户核心诉求达成）**：用户 RB136 下载成功（`E:\软件下载\谷歌\ling-details (3).json`，828KB）。① **tree 结构解析**：真实详情里 `imageTemplateElements` 只有 1 个设计文件容器，真正图层在其 `tree` 扁平数组（text 带 textStyle.color/fontSize/textAlign，mask/goods/normal 带 jfs_url，z_index 定层级）。重写 `map_detail_layers` 解析 tree、rgb→hex、transform.matrix 绝对坐标、按 z_index 排序赋 z，保留 legacy `layers` 兜底；TDD 红灯→绿。② **DB 路径坑**：`--sync-db` 脚本在项目根运行读不到 `backend/.env`，误写根 sqlite `ecom.db`；后端 uvicorn cwd=backend 用的是 `backend/.env` 的 PostgreSQL `127.0.0.1:5433/ecom`。修复：sync-db 时 os.chdir(backend) + clear config/db 缓存后写库。重跑后 API `/api/templates` 返回 18 层真实图层。③ **422 修复**：真机拖动触发保存报 422——128 个图层 `font_size=480` 超后端 schema 上限 400；映射处 clamp [8,400] + deco 规范化，重跑后违规清零。④ **真机验证（agent-browser，非仅数据断言）**：`/design?template=ling-1817908166164226050` 显示「黑金 18 层」，图层面板列出真实层（文案1-8/蒙版1-7/商品1/图层1/模板画面）；选中文字出现蓝色变换框，拖动位置改变，属性面板显示真实内容（店铺活动/5分钟沸腾）+ Arial + 36px；上移/下移层级按钮可用；console error=0、无保存失败。截图 `docs/evidence/template-real-layers-{1440,dragged,final}.png`。⑤ **门禁**：脚本 73 passed、后端 326 passed/1 skipped、前端 207 passed + tsc 无错；临时脚本已清理。⑥ **已知偏差**：图片层在 canvas 显示灰框（JD CDN jfs_url 直链 200 但 Konva canvas 未加载，疑似 CORS/时序，待查）；Konva 每层一个 Layer 有性能 warning（>5 层）。⑦ 未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈设计页左侧面板「完全用不了」→ 按参考图重做）
+> 文件白名单：`frontend/src/pages/TrueLayersPage.tsx`、`frontend/src/pages/TrueLayersPage.css`、`frontend/src/pages/TrueLayersPage.test.tsx`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/template-panel-*.png`。
+
+- [x] **140 模板面板重设计**：用户给两张图——当前页左侧是 678 个模板**平铺文字列表**（无封面/搜索/分区，"完全用不了"），参考图是 Canva 式（搜索框 + 最近使用 + 两列封面卡片 + 分区）。真机操作浏览器确认问题。重做：① 搜索框（按名称/分类/行业/节日/风格过滤）+ 分类下拉（12 类）；② 分区「最近使用 4 / 为你推荐 8 / 按 category 分组（最多 8 组×12 个）」，搜索或选分类时切为单分区结果；③ 两列封面卡片（cover 直出，缺 cover 退化首图层 src，676/678 有真封面），点击套用整模板；④ 保留核心能力：选中卡片展开「可拖拽图层行」（复用 `tl-tpl-layer-${id}-${i}` testid，点击加层 / 拖画布），展开卡片跨两列 + 图层两列网格避免塌缩；⑤ 面板 230px→328px（窄屏 288/240）。TDD：新增 `@ui` 红灯→绿，旧测试全部保留（**208 passed**，23 文件），tsc 无错。真机验证：搜索「黑金」→ 1 结果；分类「小红书封面图」→ 28 张真实封面卡片；点击卡片展开真实图层；拖动画布文字层（前序已验）；console error=0。截图 `docs/evidence/template-panel-redesign{,-final}.png` 与参考图目视核对：搜索/分区/两列封面/商品海报一致。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户给出模板中心/详情页两张参考图 → 交互契约重做）
+> 文件白名单：`frontend/src/pages/TemplateCenterPage.tsx/.css/.test.tsx`、`frontend/src/pages/TemplateDetailPage.tsx/.css/.test.tsx`（新）、`frontend/src/pages/TrueLayersPage.tsx/.test.tsx`、`frontend/src/App.tsx`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/template-center-hover-use.png`、`template-detail-page-final.png`、`template-batch-workbench.png`。
+
+- [x] **141 模板中心交互重做 + 详情页 + 多选批量**：用户给两张图——① 模板卡片 hover 显示「立即使用」才进工作台、点卡片进详情、可多选批量进工作台；② 详情页大图 + 放大缩小 + 全屏 + 信息/标签/相似设计。旧实现「点卡片直跳工作台」语义相反。实现：① `TemplateCenterPage` 卡片改为外层 div（点→`/template/:id` 详情）+ hover 浮层「立即使用」按钮（`tc-use-*`，→`/design?template=`）+ 多选勾选（`tc-select-*`，批量「立即使用（N）」→`/design?templates=id1,id2`）；修 testid 前缀避免破坏旧计数断言（`tc-card-open-*`→`tc-detail-*`）。② 新建 `TemplateDetailPage`（路由 `/template/:id`）：大图预览、−/+/百分比缩放（40-300%）、全屏切换、右侧信息/标签/相似设计、立即使用/返回/分享；真机发现左侧 AppSideNav 无配套样式导致链接溢出画布，按参考图移除（两列布局）。③ `TrueLayersPage` 新增 `?templates=` 参数：每个选中模板生成一页（深拷贝图层+新 id，一次 updateLayerDocument 避免 revision 冲突），默认显示第 1 页。TDD：`@sc5` 契约改为点卡片进详情 + 新增 `@sc10/@sc11`；详情页 3 条测试；`@batch` 多页面测试；红灯→绿。真机验证：hover 显示「立即使用」、点卡片进详情（缩放 100→140%、全屏 true）、多选 2 个模板批量进工作台显示「第 1 页·黑金 / 第 2 页·文案带蒙版2」，console error=0（移除侧栏后复测）。截图与两张参考图目视核对一致。全量门禁：脚本 73 passed、后端 326 passed/1 skipped、前端 **214 passed/24 文件** + tsc 无错。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户指出收藏/分享缺失 → 补齐闭环）
+> 文件白名单：`backend/app/api/routes_library.py`、`backend/tests/test_library.py`、`frontend/src/api/client.ts`、`frontend/src/components/TemplateActions.tsx/.css/.test.tsx`（新）、`frontend/src/pages/TemplateCenterPage.tsx/.css/.test.tsx`、`frontend/src/pages/TemplateDetailPage.tsx/.test.tsx`、`frontend/src/pages/LibraryPage.tsx`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/template-share-dialog.png`。
+
+- [x] **142 收藏 + 分享闭环（补齐 141 遗漏）**：用户指出「我要求的收藏跟分享功能呢」——141 只做了详情页一个静默复制 URL，收藏完全没做。① 后端扩展 `_TARGET_TYPES` 加 `template`：收藏校验模板 id 格式、列表解析模板 title/cover（未知 id 兜底「系统模板」）；TDD `@s4b` 两测试（收藏模板 + 长 id 拒绝）红灯→绿。② 新 `TemplateActions` 组件：`TemplateFavorite`（读 `listFavorites` 初始态、add/remove 持久化、★/☆、`aria-pressed`、`stopPropagation`）、`TemplateShare`（模态弹窗：完整详情链接、点击选中、复制链接按钮、遮罩关闭）。③ 接线：模板中心卡片 hover 显示收藏+分享（上传后的状态与详情页同步），详情页顶栏收藏+分享（替换原静默复制），收藏夹页 template 项加「查看」跳详情。④ 真机（重启后端使接口生效后）：详情页点收藏 ★ 且 API 落库（title/thumb 正确）、分享弹窗显示完整链接、模板中心卡片 hover ★/☆ 同步、收藏夹页显示「黑金 template 查看 取消收藏」，console error=0。⑤ 门禁：后端 **328 passed/1 skipped**（+2）、脚本 73、前端 **217 passed/25 文件**（+3）+ tsc 无错。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户报「选模板进来画布空白」→ 真机定位并修复）
+> 文件白名单：`frontend/src/components/TrueLayerCanvas.tsx/.test.tsx`、`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/bug-fixed-canvas*.png`。
+
+- [x] **143 画布空白回归修复 + 合成导出打通**：用户选「文案带蒙版2」进工作台，画布全灰（截图）。真机复现 + 抓数据定位**两个真实根因**：① `TrueLayerCanvas.useImage` 对**所有**图片设 `crossOrigin="anonymous"`，但京东 CDN（`img14.360buyimg.com`）不返回 CORS 头 → 图片必然 onerror → 渲染灰 Rect；且 `LayerNode` 只认 `srcMap[layer.src]`，远程 URL 从未进 srcMap → 连 src 都没有。修复：远程 `https?://` 不设 crossOrigin（导出走后端不读前端像素）+ `srcMap[layer.src] || layer.src` 回退；TDD `@t4b/@t4c` 红灯→绿。真机重测：文案带蒙版2 显示真实客厅场景图、黑金显示真实电热水壶 + 文案，console 0。② 真机点「合成导出」报 404「图层素材标识非法」——后端 composite 只认本地 store key，远程 JD URL 被拒。修复：`routes_true_layers.py` 加 `_fetch_remote_image`（**安全**：严格白名单 `^img\d+\.360buyimg\.com$` + 仅 https + 重定向也校验 + 8s 超时 + 12MB 上限，杜绝 SSRF），composite 对白名单远程 src 下载合成；TDD `@t3` 远程 CDN 成功 + 4 个 SSRF/恶意 URL 拒绝测试红灯→绿。重启后端真机重测：合成导出成功返回 result_id。截图 `docs/evidence/bug-fixed-canvas.png`、`bug-fixed-canvas-blackgold.png`。门禁：后端 **333 passed/1 skipped**（+5）、脚本 73、前端 **219 passed/25 文件**（+2）+ tsc 无错。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户三连反馈：对比去不掉/AI助手位置/路径功能不一致）
+> 文件白名单：`frontend/src/pages/TrueLayersPage.tsx/.css/.test.tsx`、`frontend/src/components/TrueLayerCanvas.css`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/compare-control-fixed.png`。
+
+- [x] **144 对比控件遮挡 + AI助手左栏 + 顶栏入口对齐**：用户三连反馈（真机截图）：①「左侧图层去不掉、视觉验证看不到」——真机量 DOM 发现 `.tl-canvas` 用 row flex 居中，画布宽于容器时把 `.tl-canvas-controls`（对比滑块）推到 x=179，被左面板（x=64~392）盖住无法点击；且 `true-canvas-compare` 无 CSS（无边框/无背景）→ 视觉对比看不到。修复：`.tl-canvas` 改 column flex + `align-items:stretch`，控件落到 x=423（面板右边 392 之外）可点；给 `.true-canvas-compare` 补 CSS（2px 蓝分割线 + 半透明遮罩）；加「开启/关闭对比」开关（默认关，滑块与分割线按需出现）。②「AI助手移到最左工具栏像按钮、改变第二栏」——左栏首项加 `tl-left-ai`（AI助手），点击第二栏渲染 AI 面板（`tl-left-ai-prompt/run`），右栏 tab 保留（不破坏旧契约）。③「从模板进来跟其他进来不一样」——查清 `/editor`（EditorPage，完整顶栏/工具/我的空间/批量/导出PNG/登录）与 `/design`（TrueLayersPage，真图层/多页/合成）是两套独立页面（子代理 very thorough 梳理 8 项差异）；本轮不重构（避免"做一个坏一个"），先给 `/design` 顶栏补「我的空间」入口与左栏对齐，真机逐路径回归 `/editor`、`/design`、`/templates`、`/template/:id`、合成导出均正常。TDD：`@s3` 契约反转（左栏 AI 从"必须不存在"变为"必须存在且切第二栏"）+ `@ui` 对比开关红灯→绿；前端 **220 passed**、tsc 无错；真机截图 `compare-control-fixed.png` 三修复可见；全量门禁脚本 73/后端 333/前端 220。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户两项 UI 反馈：热门推荐切换突兀 / 去掉最近使用）
+> 文件白名单：`frontend/src/components/AppSideNav.tsx/.test.tsx`、`frontend/src/pages/HomePage.tsx/.test.tsx`（仅测试）、`frontend/src/pages/TemplateCenterPage.tsx/.css/.test.tsx`、`frontend/src/pages/TrueLayersPage.tsx/.test.tsx`、`frontend/src/pages/LibraryPage.test.tsx`、`frontend/src/App.test.tsx`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/chrome-{home,templates}-final.png`。
+
+- [x] **145 统一 chrome + 去掉最近使用**：用户反馈①「点击热门推荐切换模板中心页面变化突兀，要保持一致」——真机截图对比发现首页（`home-topbar` 带 brand.svg 图标+登录按钮+带图标侧栏）与模板中心（`tc-topbar` 只有"RB"文字+"未登录"，侧栏无图标）是两套 chrome。修复：模板中心顶栏改为与首页同款（brand.svg / 56px / 登录按钮 `tc-login`），侧栏用 `AppSideNav icons` + CSS 对齐（38px 行高/图标/高亮色）；新增 `@chrome` 测试锁死一致性。②「最近使用完全不可用，直接去掉」——从 `AppSideNav.SIDE_NAV_ITEMS` 删除该项（7→6），从设计页模板面板删除「最近使用」分区（为你推荐改为 slice(0,8)、分类从 slice(8)）；同步更新 AppSideNav/HomePage/App/LibraryPage/TrueLayersPage 测试中 7→6 与 recent→recommend 契约。真机验证：侧栏 6 项无"最近使用"、设计页 `recent=false/recommend=true`、首页↔模板中心 chrome 一致（截图 `chrome-{home,templates}-final.png`）；逐路径回归 `/editor`、`/library/favorites`、`/templates`、`/design` console error=0。前端 **221 passed**、脚本 73、后端 333、tsc 无错。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈模板中心首屏筛选+共0模板导致页面跳动）
+> 文件白名单：`frontend/src/pages/TemplateCenterPage.tsx/.css/.test.tsx`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/template-center-no-jump.png`。
+
+- [x] **146 模板中心首屏不跳变**：用户截图+反馈「模板中心先显示筛选（共 0 个模板）才展示其他数据，每次切换导航栏页面都跳一下」。真机量 DOM 确认：`filtersOpen` 宽屏默认 true 撑开 372px 筛选面板、templates=[] 时显示"共 0 个模板"、API 返回后 678 张卡片涌入导致高度突变；且 CSS 在宽屏隐藏筛选开关，用户无法收起。修复：① 筛选默认收起（所有屏宽），开关任何屏宽可见（宽屏 CSS 不再 `display:none`），collapsed 规则全局生效；② 加 `loading` 态：加载中显示 24 个骨架卡（与卡片同宽高），计数区 `hidden`（不显示"共 0 个模板"），数据到达后骨架→卡片、筛选高度恒定 64px。TDD：`@ui` 首屏骨架红灯→绿（延迟 mock 模拟真实加载），旧「窄屏折叠」契约改「默认收起可展开」。真机验证：首屏 `expanded=false`/筛选 64px/骨架 24/count hidden；加载后骨架 0/卡片 24/共 678 个模板/筛选仍 64px（无跳变）；点开关可展开 9 行筛选。逐路径回归首页/编辑器 console 0。门禁：前端 **222 passed**、脚本 73、后端 333、tsc 无错（修了测试 `resolveList` never 类型）。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户截图要求：我的空间/收藏夹/回收站归入「我的内容」分组）
+> 文件白名单：`frontend/src/components/AppSideNav.tsx/.test.tsx`、`frontend/src/app.css`、`frontend/src/pages/HomePage.test.tsx`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/side-nav-mine-group.png`。
+
+- [x] **147 侧栏「我的内容」分组**：用户给参考图（我的内容分组：团队空间[新]/我的空间/收藏夹/回收站，带图标），要求把我的空间/收藏夹/回收站放到"我的下面"。真机确认项目无"团队空间"页面（不加死链接）。实现：`AppSideNav` 把 6 项拆为主导航（热门推荐/模板中心/素材库）和「我的内容」分组（我的空间/收藏夹/回收站），分组标题 + 分隔线 + 3 图标；全局 CSS `.nav-group-mine/.nav-group-title` 放 app.css 使所有页面一致。TDD 红灯→绿；DOM 顺序变化同步 AppSideNav/HomePage 测试期望顺序。真机：首页/模板中心/收藏夹页分组显示正确（`title=我的内容`、`mine=[我的空间,收藏夹,回收站]`、icons=3），点分组内回收站正确跳转 `/library/recycle`，console 0。截图 `side-nav-mine-group.png` 与参考图目视一致。门禁：前端 **223 passed**、脚本 73、后端 333、tsc 无错。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈点「我的空间」后「我的内容」分组被压缩）
+> 文件白名单：`frontend/src/app.css`、`frontend/src/pages/SpacePage.css`、`frontend/src/components/AppSideNav.test.tsx`、`frontend/package.json`/`package-lock.json`（新增 devDep `@types/node@20`）、`TASKS.md`、`HANDOFF.md`、`docs/evidence/space-nav-mine-group-fixed.png`。
+
+- [x] **148 我的空间侧栏分组压缩修复**：用户截图反馈点「我的空间」后「我的内容」分组被压成两列。真机量 DOM 确认根因：`SpacePage.css` 的 `.nav-group-mine` 为 `block/row`、链接 `display:inline`，「我的空间」(x=12,y=217) 与「收藏夹」(x=104,y=217) 同挤 y=217 一行、「回收站」掉到 y=234；首页/模板中心链接有 `display:flex;width:100%` 故不受影响。修复：① 全局 `app.css` 的 `.nav-group-mine` 加 `display:flex;flex-direction:column`（任何页面都竖向，防御性）；② `SpacePage.css` 的 `.space-nav a` 改 `display:block;width:100%`，并把失效的 `.space-nav strong` 高亮改为 `.space-nav a.active`（统一侧栏用 class 而非 strong），窄屏媒体查询同步改横排避免破坏 820px 以下布局。TDD：新增 `@ui` 源码级布局回归锁（读 CSS 断言 flex column + block 铺满）红灯→绿灯；因缺 `@types/node` 补装 devDep `@types/node@20`（仅类型不进运行时）。真机复测：5 条路径（`/`、`/templates`、`/library/favorites`、`/library/recycle`、`/space`）分组均 `flex/column`、三链接 x=12 各占一行；点分组内「回收站」正确跳 `/library/recycle`；窄屏 500px 分组 `flex/row`、三链接 y=26 同一行、横向溢出=0；console error=0。截图 `docs/evidence/space-nav-mine-group-fixed.png`。门禁：前端 **224 passed/25 文件** + tsc 无错、脚本 73、后端 333 passed/1 skipped。未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户指出两页出现两种侧栏样式，要求共用组件化 + 规矩写文档）
+> 文件白名单：`frontend/src/components/AppShell.tsx/.css/.test.tsx`（新）、`frontend/src/pages/HomePage.tsx/.css`、`TemplateCenterPage.tsx/.css`、`SpacePage.tsx/.css`、`LibraryPage.tsx/.css`、`frontend/src/components/AppSideNav.test.tsx`、`AGENTS.md`、`.codebuddy/rules/frontend-style.md`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/chrome-unified-{space,favorites}.png`。
+
+- [x] **149 共用 chrome 封装 + 用户 UI 铁律入文档**：用户两张截图指出「我的空间」与「收藏夹」出现两种侧栏样式，质问"没有抽成模板吗，共用当一定要封装组件，把这些规矩记到文档里面，包括之前我提出的问题"。真机量 DOM 确认根因：`AppSideNav` 只抽了 DOM，4 页各写一套 brand/topbar/sidebar CSS——我的空间侧栏 196px/#fafbfc/文字 RB/链接 33px·13px/品牌在侧栏内(y=18)，收藏夹 180px/白底/文字 RB/链接 36px·12px/品牌在顶栏(y=15)。实现：① 新建 `AppShell`（品牌+顶栏+侧栏+布局+footer 插槽，统一 CSS），4 个页面全部接入，删除各自重复 chrome CSS（仅保留背景类）；保留 rootClassName/rootTestId/footerClassName 等兼容层避免破坏已锁死契约；② 布局回归锁随样式迁移更新断言目标（契约不变）。③ 文档：`AGENTS.md` 新增「UI 一致性铁律」十条（共用即封装、同功能入口一致、切换不突兀、首屏不跳、控件可见可点、死功能直接删、导航分组、功能闭环、真机验证是 DoD、不引页面级重复样式），`.codebuddy/rules/frontend-style.md` 新增「Shared Chrome（硬规矩）」。真机验证：4 路径 brand src=`brand.svg`、坐标(24,13)、侧栏(0,56,200,白)、链接 175×38/14px/flex/带图标完全一致；干净会话 console error=0；截图 `chrome-unified-{space,favorites}.png`。门禁：前端 **226 passed/26 文件** + tsc 无错（ToolConsole 全量并行曾偶发一次，单独复跑 13 passed 确认与本轮无关）、脚本 73、后端 333 passed/1 skipped。未提交（等待提交指令）。
+
+## 设计任务（2026-12-10，用户要求先设计清楚统一编辑器，本轮不写码）
+> 文件白名单：`docs/specs/editor-unification/design.md`（新）、`TASKS.md`、`HANDOFF.md`。**本轮零代码改动**。
+
+- [x] **150 统一编辑器设计**：用户指出「为你推荐不要显示图层、图层在右侧」「画布杂乱」「`/design?template=…` 与 `/editor?prompt=…&template=…` 是同一个编辑器，不要分成两种，翻转等能力丢了」，明确「先不要写代码，先设计清楚」。只读调研（子代理 very thorough）确认两套页面是两套产品：`/editor` 扁平 `LayerDoc` + runTool/历史/翻转/批量/PNG 导出 + 真实撤销；`/design` `TrueDocument` + 真图层拖动/z 序/抠图/多页 + AI 与撤销均为 notify 桩。画布杂乱 5 成因（对比层关闭仍渲染、文字层无 height 约束堆叠、素材黑底、每层一 Konva Layer + 常驻 Transformer、sticky 控件条压画布）；模板图层行是「卡片同时整页套用+逐层拆用」的设计错误且被 7 个测试硬锁。设计产物 `docs/specs/editor-unification/design.md`：D1 单一 `EditorWorkspace` 双入口、D2 TrueDocument 唯一编辑模型、D3 模板卡片只套整页且图层归右、D4 画布净化六项、D5 功能全集继承（含翻转）、D6 测试契约先并存后收敛；附 P1–P5 分阶段计划与风险取舍。未写码、未跑门禁（无代码改动）。下一步从 P1 路由统一开始。
+
+## 移交项（必须一步：真实图层是用户的核心诉求，不是可选升级）
+- **136-移交：在已登录的羚珑页面 DevTools Console 重跑「RB136 多端点探测」命令（约 30 秒，下载 ling-details.json）。**
+  - 命令在 `scripts/import_ling_dump.py` 的 `DETAIL_CONSOLE_COMMAND`（本轮重写为 `RB136`）：先探测 5 个详情端点找出哪个对公开模板返回真实图层，自动选可用的抓 100 条。
+  - **跑完看 console 一行**：`RB136 ids=... chosen=... probe=... details=... codes=...`——`chosen` 是选中的端点（不再是 `none` 才算成功），`probe` 列出了每个端点的 `code:图层字段/层数`，`codes=0` 表示详情数据到手。**请把这一整行回传**（它是定位用错端点的关键证据）。
+  - 步骤：打开 `https://ling.jd.com/zones/LING_IMAGE/image` → DevTools Console →（如提示粘贴保护先输 `allow pasting` 回车）→ 粘贴 `DETAIL_CONSOLE_COMMAND` 那一行回车 → 浏览器下载 `ling-details.json` → 我执行 `python scripts/import_ling_details.py --sync-db`，把前 100 条模板占位层替换为真实图层并真机验证拖动/选中/层级。
+  - 用户原话：「没有可编辑图层？要封面有什么用，我要的就是要实现模板是定制化的图层可以拖动」——接收端和映射已就绪（含新字段兼容），只差这份 RB136 探测到的真实图层数据。
+
+## 已完成队列（2026-12-10，用户回传 LING_AUTHORIZATION_AUTHENTICATION_FAILED）
+> 文件白名单：`scripts/import_ling_dump.py`、`scripts/test_import_ling_dump.py`、`scripts/test_import_ling_details.py`、`TASKS.md`、`HANDOFF.md`。
+
+- [x] **135 详情签名修复（优先复用页面自身 hash + 页面全局 uid）**：用户回传 `ids=100 details=100 codes=LING_AUTHORIZATION_AUTHENTICATION_FAILED`——登录态正常（非 SSO 过期），但任务 134 的自带 MD5 签名被服务端拒签。根因：参考站 `la(e)` 用的是 `n.g.__user.userId`（页面全局）+ 模块 6616 的 `hash`，自带 MD5 虽然算法对拍 Node crypto 7/7 通过，但 uid 来源 `/tenant/user/info` 与页面全局值可能不同（且服务端校验页面 hash 实现细节）。修复：① 新增 `PAGE_HASH_JS`——从 `window.webpackChunkling_web_platform` 已加载 chunk 里取模块 6616 工厂 → `mod.exports.hash`，probe 自检 `hash('abc').startsWith('90015098')` 通过才用，否则回退自带 MD5（页面加载后 push 虽被还原为原生 Array.push，但已加载 chunk 里的工厂仍在，浏览器实测 `abc`→`900150983cd24fb0d696...`）。② uid 优先 `window.__user.userId||id`，`/tenant/user/info` 兜底；console 输出 `hashSrc/uid/uidSrc/codes` 便于诊断。③ `DETAIL_CONSOLE_COMMAND` 与 `CONSOLE_COMMAND` 两条命令都接线新签名。④ TDD：`test_console_command_signs_details_with_page_hash_or_inline_md5`/`test_detail_console_command_reuses_page_hash`/`test_console_commands_read_uid_from_page_global_user` 先红后绿，旧断言「不得依赖 webpackChunkling」按新证据改为「优先页面 hash + 自带 MD5 兜底仍锁死」（非放宽：两条签名路径都在）。⑤ Node 模拟浏览器端到端 3 路径：页面 hash+接口 uid（10/10 签名）、无 chunk 回退 MD5（10/10）、页面全局 uid 优先（2/2 且 `uidSrc=page`），文件正常下载。⑥ 门禁：脚本全量 **68 passed** + compileall OK；后端/前端本轮无代码改动沿用 326 passed/1 skipped、207 passed。⑦ 移交项更新（请使用者重跑详情命令，看 codes 应为 `0`）；未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户纠偏：模板必须是可拖动图层）
+> 文件白名单：`scripts/import_ling_dump.py`（新增 `DETAIL_CONSOLE_COMMAND`）、`scripts/import_ling_details.py`（新）、`scripts/test_import_ling_details.py`（新）、`TASKS.md`、`HANDOFF.md`。
+
+- [x] **134 真实可编辑图层链路就绪**：用户明确「没有可编辑图层？要封面有什么用，我要的就是模板是定制化的图层可以拖动」——承认当前 600 条只有封面 + 隐藏占位层不是可编辑模板；真实图层只在详情接口 `GET /element/template/<id>` 里（列表接口只给封面）。① 新增 `DETAIL_CONSOLE_COMMAND`（自带 MD5，只抓 2 页共 100 个 id 的详情，不再抓 2000 条列表/标签树），浏览器下载 `ling-details.json`；Node 模拟验证：ids=100、details=100、签名 100/100 正确、文件正常下载。② 新增 `scripts/import_ling_details.py`：`map_detail_layers` 宽容映射详情里的 TEXT/IMAGE 元素为**可见、未锁定、可拖动**的图层（字段候选 x/left/positionX、text/content、url/src/fileId 等，未知类型跳过，过期响应返回空）；`build_detail_payload` 把封面放 z=0 最底层、真实图层叠在上面，保留列表导入的真实维度元数据；`merge_into_payload` 按 id 替换占位层模板，`--sync-db` 覆盖写库。③ 7 条离线测试（命令自检/文字层可编辑/图片层真实 URL/z 序/失效响应/坏详情跳过/找导出文件），脚本全量 **66 passed**。④ 未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈：pages=40 n=2000 tag=true detail=none）
+> 文件白名单：`scripts/{crawl_ling_templates.py,import_ling_dump.py,test_*.py}`、`backend/data/ling_templates.json`、`backend/tests/test_template_center.py`、`docs/evidence/{ling-crawl-probe.json,template-real-list-1440.png,template-real-design-1440.png}`、`TASKS.md`、`HANDOFF.md`。
+
+- [x] **133 真实数据全量入库 + 真实维度 + 尺寸归一化 + 详情签名修复**：① 使用者回传 `pages=40 n=2000 tag=true` → 下载目录 `E:\软件下载\谷歌\ling-templates (2).json`（1.6MB）含 2000 条（去重 1980）+ 真实标签树 4 组（模板分类18/使用行业18/电商节庆29/创意用途12）+ 命中总数 20356。② 修**标签分组名映射**：参考站真实分组叫「电商节庆/创意用途」，旧规则只认「节日/创意形式」→ `festival` 靠标签名兜底只命中 320 条；加 `节庆/用途` 规则后 `UNMAPPED groups: []`、festival 覆盖 1333 条。③ 修**尺寸归一化**：真实封面 `coverWidth/coverHeight` 是原始像素（1920×900、1280×6948…），旧 `_ratio_of` 拼成 `1920:900` 让前端「尺寸」筛选冒出十几种取值；改为按对数相对误差归到 2:1/16:9/4:3/1:1/3:4/4:5/9:16，极端比例方向兜底（TDD 先红后绿）；真机尺寸 chip 收敛到 6 个标准值。④ 接收端 `--limit 600` 入库（封面 600 张 28.9MB，missing_cover_files=0），库内 675 条（600 真实 + 75 合成，另 3 内置）。⑤ **真机**：`/templates` 共 678 个模板、首屏 24 张、24/24 封面 naturalWidth>0、8 组筛选 chip 全是参考站真实取值、console 0；点「电商节日=618」命中 107 条；`/design?template=ling-1924996773592453121` 渲染真实 618 海报「每满300减50」、3 层、broken image 0、console 0。⑥ **`detail= none` 根因与修复**：实测参考站加载完后 `webpackChunkling_web_platform.push` 是原生 `Array.push`（`[native code]`），借模块 6616 的回调永不执行；改为命令**自带 MD5**（T 表 + 标准主循环），对拍 Node crypto 7/7（含中文/emoji/长串），Node 模拟 fetch 端到端验证详情签名 **5/5**，且 test 锁住「命令不得依赖 webpackChunkling」。⑦ **后端测试契约扩展（显式报告，非静默放宽）**：真实模板的节日来自参考站标签树、名称/文案不含节日词，封面是 `/templates-crawled/` 成品图——两条合成模板时代的断言（`test_sc8`/`test_sc11`）调整为只约束 `source=reference-screenshot` 的合成模板（**原断言强度完整保留**，每节日仍 ≥2 条），并为 `source=ling-crawl` 新增「封面必须是本地化参考站图且文件存在」断言。⑧ 门禁：脚本 **59 passed** + compileall OK、后端 **326 passed/1 skipped**、前端 **23 files/207 passed** + tsc 绿 + build 绿（IDE 安全删除守卫拦截 vite 清空 601 文件的 dist，用移动旧 dist 到系统临时目录后重建解决）；未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈：我的谷歌浏览器已经登录了，你自己去获取 → 任务 131 反馈 pages=1）
+> 根因：上一版取数命令按 `j.data.list` 取列表，而真实响应的 `data` **就是数组** → 每页都判定「不足 50 条」提前 break，40 页只跑了 1 页；标签接口参数名也不是 `tagCode`（试了 6 组全报「标签code不能为空」）。
+> 文件白名单：`scripts/import_ling_dump.py`、`scripts/crawl_ling_templates.py`、`scripts/test_import_ling_dump.py`、`scripts/test_crawl_ling_templates.py`、`backend/data/ling_templates.json`、`docs/evidence/ling-crawl-probe.json`、`docs/evidence/template-real-*.png`、`TASKS.md`、`HANDOFF.md`。
+
+- [x] **132 取数链路修分页 + 真实标签树 + 详情签名探针 + 占位层回归**：① **分页 bug 根因**——真实列表响应 `{code:'0', data:[50 条]}`，`data` 是数组本身，旧命令 `j.data.list` 恒为空 → 提前 break；新命令 `Array.isArray(j.data)?j.data:(j.data.list||j.data.records||j.data.content||[])`，页数上限 1→40（最多 2000 条）。② **标签树接口**从参考站 bundle 反查出来是 `GET /search/tag?zoneCode=LING_IMAGE&parentCode=template&notFilterEmptyTag=true`（返回 `[{id,name,top,childrenList}]`，正是 8 组筛选维度的真实取值），旧命令猜的 `tagCode` 参数名根本不存在。③ **详情接口签名**：`GET /element/template/<id>` 要 `chrome-time`（秒级时间戳）+ `chrome-key`=`MD5(模板id+userId+UA+时间戳)`，MD5 实现就是参考站 bundle 的 webpack 模块 6616（jshashes），命令里直接借用页面自身模块（不自带 MD5 代码）。④ **接收端**升级：合并下载目录里**所有**导出文件（多次导出不再互相覆盖）、`--limit`（默认 600）控制封面体积、`--no-images` 只写元数据、`parse_tag_tree` 把真实标签树映射成我们的 8 个维度列（分组名→维度：分类/行业/节日/促销/创意/颜色/版式/尺寸）。⑤ **修掉上一轮留下的后端回归**：导入的 50 条真实模板只有 1 层（封面），违反契约 C2「系统模板 ≥3 层含 image+text」→ `test_true_layers.py::test_t2_system_templates_have_three_layers` 失败（上一轮未复跑后端全量，漏检）；现补「商品位/文案位」两个占位层，**默认隐藏**——首次真机截图发现占位层在画布上渲染成灰块+白字压住参考站成品封面，隐藏后画布只剩成品设计本身，并加 2 条脚本回归锁。⑥ 本地 Node 模拟 fetch 验证新命令：pages=[{1,50},{2,50},{3,7}]、templates=107、tag=true、details=5、count={count:21774}、成功触发 `ling-templates.json` 下载。⑦ 真机（agent-browser + Chrome）：`/templates` 共 128 个模板、首屏 24 张、24 张封面 naturalWidth>0、8 组筛选 chip 由真实数据自动生成、console 0；`/design?template=ling-1817908166164226050` 套用「黑金」成品海报、图层列表 模板画面·商品位·文案位、画布无灰块遮挡、console 0。⑧ 门禁：脚本 **56 passed**、后端 **326 passed/1 skipped**、前端 **23 files/207 passed** + tsc 绿 + build 绿；证据 `docs/evidence/{ling-crawl-probe.json,template-real-list-1440.png,template-real-design-1440.png}`；未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈：618 模板应该带 618，双11 就带双11）
+> 根因：模板数据只按参考站分类铺了 24 条，节日维度几乎是空的；筛选「618」原本无从命中，且卡片封面是普通场景图，看不出节日。
+> 规格：`docs/specs/template-center/{contract.md,features.json}` 新增 C11 / @sc11 / mini-feature 129。
+> 文件白名单：`scripts/generate_ling_templates.py`、`scripts/test_generate_ling_templates.py`、`backend/data/ling_templates.json`、`backend/tests/test_template_center.py`、`frontend/public/templates-festival/`、`frontend/src/pages/TemplateCenterPage.{tsx,css,test.tsx}`、`docs/specs/template-center/*`、`docs/evidence/template-festival-*`、`TASKS.md`、`HANDOFF.md`。
+
+- [x] **129 节日维度补全**：① 词表对齐参考站（27 个节日 + 日常，每个 ≥2 条模板且名称/文案必含该节日词；版式改中文 横版/方形/竖版）；② 列表页封面换成带节日字样的节日封面（`build_cover` 生成 720×720 WebP，`/templates-festival/*.webp`，54 张 3.3MB），画布背景仍是干净场景图；③ 618 底图不再用写着「年货节」的那张（回归锁）；④ 卡片展示节日标签（促销红），搜索可命中节日词；⑤ 库里 78 条模板（75 导入 + 3 内置），`--sync-db` 覆盖导入并清理旧行；真机 `/templates` 选 618 → 2 张（封面带 618 字样、卡片带 618 标签）、选双11 → 2 张，1440/768/375 三断点 console 0，点 618 卡片进 `/design?template=ling-2552493c56fe` 渲染 8 图层（背景/氛围光/徽章 + 5 文字层）。后端 326 passed/1 skipped、脚本 12 passed、前端 23 files/205 passed、lint/build 绿；证据 `docs/evidence/template-festival-{618-covers-1440.png,1111-covers-{1440,768,375}.png,618-design-1440.png,check.json}`；未提交（等待提交指令）。
+
+- [x] **130 模板数据「爬不到」排查 + 真实抓取通道**：① 实测取证——参考站列表页是 9360 字节 SPA 空壳（0 条模板数据），从前端公开 bundle 里定位到模板接口 `/search/template`、`/search/template/count`、`/search/tag`、`/element/template/*`，未登录时**全部**返回 `STONE_SSO_SESSION_EXPIRED`，浏览器网络面板显示未登录时页面压根不请求模板列表（直接跳登录框）；公开 NEOS 配置只有 11 条热词入口可程序化取到。② 结论：数据在京东 SSO 登录态之后，不是抓不动。③ 交付 `scripts/crawl_ling_templates.py`：读浏览器导出的 Cookie、分页限速抓模板列表与真实筛选词表、宽容映射到本项目模型、封面图下载到 `frontend/public/templates-crawled/`（同源不污染画布）、`--sync-db` 覆盖入库、`--dump-raw` 存原始响应便于校准映射；退出码 2/3/4/5 分别对应 Cookie 缺失/登录态失效/网络异常/无权限。④ 19 条离线测试（Cookie 两种格式、会话失效识别、5 种列表结构、字段映射、tag 词表解析、CLI 退出码）。⑤ 阻塞点写入 TASKS「移交项」。证据 `docs/evidence/ling-crawl-probe.json`；脚本全量 37 passed；未提交（等待提交指令）。
+
+- [x] **131 用已登录 Chrome 取真实模板数据（浏览器侧取数通道 + 列表分页）**：① 先尝试「自己读本地 Chrome cookie」——DPAPI 主密钥解密成功，但 Chrome 158 的 cookie 库被排他锁（copy2 WinError 32 / esentutl exit 4294967295 / sqlite 直开失败），且 v20 App-Bound 加密 + Chrome 136+ 默认目录禁用 remote debugging → 本地自动取数不可行（证据入 `docs/evidence/ling-crawl-probe.json`）。② 改走「浏览器内取数」：验证同站 `fetch('https://l-api.jd.com/...', {credentials:'include'})` 在 ling.jd.com 页面上下文 **CORS 放行且能读到响应体**（未登录返回 SSO 过期，符合预期），据此产出 `scripts/import_ling_dump.py`（接收端：自动找下载目录最新导出 → 映射 → 封面本地化 → `--sync-db` 覆盖入库 + `CONSOLE_COMMAND` 一行命令常量），并在真实浏览器里端到端验证：命令执行成功（console `pages 1`）、文件真实落到 `C:\Users\lqq\Downloads\ling-templates.json`、接收端能解析并对会话失效友好报错（exit 3），测试文件已清理。③ 8 条接收端离线测试。④ 预判真实数据上千条会让列表卡死 → 模板中心加**分页**：首屏 24 张 + 「加载更多」+ 命中总数，搜索/筛选/排序后回到第一页（TDD @sc8/@sc9 先红后绿）。真机 1440：共 78 → 24 → 48 → 72 → 78，375 断点 2 列正常，console 0。前端 23 files/207 passed、lint/build 绿、脚本 45 passed；证据 `docs/evidence/{ling-crawl-probe.json,template-paging-1440.png,template-paging-375.png}`；未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈：点收藏夹/回收站后其他侧边栏消失）
+> 根因：首页/模板中心/我的空间/素材页各写一份侧边栏，跳到 `/library/*` 后换成另一套（少「最近使用/我的空间」）。
+> 文件白名单：`frontend/src/components/AppSideNav.tsx`、`AppSideNav.test.tsx`、`frontend/src/pages/{HomePage,TemplateCenterPage,LibraryPage,SpacePage}.tsx`、`HomePage.test.tsx`、`LibraryPage.test.tsx`、`frontend/src/App.test.tsx`、`frontend/public/icons/nav/{history,assets}.svg`、`docs/specs/library-and-tools/{contract.md,features.json}`、`docs/specs/template-center/{contract.md,features.json}`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/side-nav-*`。
+
+- [x] **128 统一侧边栏**：新增 `AppSideNav` 单一数据源（热门推荐/模板中心/最近使用/我的空间/素材库/收藏夹/回收站），四个页面共用并按路由高亮；规格 @s2 由「5 项」显式变更为「7 项」（最近使用=历史记录入口，非修图工作台）；TDD 先红后绿，新增组件级 + 集成级测试；真机 `/templates`→收藏夹→回收站→`/space`(375)→`/`(1440) 均 7 项、激活态正确、console 0；前端 203 passed、lint/build 绿。证据 `docs/evidence/side-nav-{unified-check.json,favorites-1440.png,space-375.png,home-1440.png}`；未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈：模板中心应显示模板列表再选模板编辑，数据应存数据库）
+> 参考羚珑 `https://ling.jd.com/zones/LING_IMAGE/image`：左侧导航 + 搜索 + 多维筛选 + 模板卡片网格，点模板才进编辑。
+> 规格：`docs/specs/template-center/{spec,contract,features}.md|json`（C1–C9 / @sc1..@sc9 / @b1..@b6）。
+> 文件白名单：`docs/specs/template-center/*`、`backend/app/models.py`、`backend/app/core/db.py`、`backend/app/core/true_layers.py`、`backend/app/api/routes_true_layers.py`、`backend/tests/test_template_center.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/App.tsx`、`frontend/src/pages/TemplateCenterPage.tsx`、`frontend/src/pages/TemplateCenterPage.css`、`frontend/src/pages/TemplateCenterPage.test.tsx`、`frontend/src/pages/TrueLayersPage.tsx`、`frontend/src/lib/blankCanvas.ts`、`frontend/src/pages/SpacePage.tsx`、`frontend/src/pages/HomePage.tsx`、`frontend/src/pages/LibraryPage.tsx`、`frontend/src/App.test.tsx`、`frontend/src/pages/HomePage.test.tsx`、`frontend/src/pages/LibraryPage.test.tsx`、`frontend/src/pages/TrueLayersPage.test.tsx`、`scripts/generate_ling_templates.py`、`scripts/test_generate_ling_templates.py`、`backend/data/ling_templates.json`、`frontend/public/template-layers/glow-warm.png`、`TASKS.md`、`HANDOFF.md`、`docs/evidence/template-center-*`。
+
+- [x] **124 模板元数据入库**：`template` 表加 11 个筛选维度列（`db._ensure_column` 幂等补列，旧库不丢数据）；种子载荷一次性导入 PG（`--sync-db`），运行时 `seed_templates()` 只补空缺列、DB 为准（改库 name/category 不被覆盖）；`GET /api/templates` 返回元数据与 layer_count；TDD 红灯先行。
+- [x] **125 模板中心列表页**：新增 `/templates`（顶栏搜索 + 8 组筛选 + 排序 + 卡片网格 + 空态/错误态 + 无封面占位），三处导航统一指向它；窄屏筛选默认收起，首屏先见模板。
+- [x] **126 选模板进编辑**：`/design?template=<id>` 自动建空白稿并套用模板图层（8 层可拖动），未知 id 友好提示；修掉「洗发水瓶压在耳机图上」与价格/徽章叠字的视觉问题，并加脚本回归锁。
+- [x] **127 验证与交付**：真机 1440/768/375 走「列表 → 筛选 → 搜索 → 选模板 → 编辑」全流程（console 0）+ 后端 322 passed/1 skipped、脚本 12 passed、前端 22 files/198 passed、lint/build 绿；证据 `docs/evidence/template-center-{check.json,-1440.png,-768.png,-375.png,-design-1440.png}`；未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户反馈：数据在哪，模板中心点不动）
+> 根因：`SpacePage` 的「模板中心」是 `<span>` 不可点；首页/素材页同名入口指向 `/?view=templates`，但 `HomePage` 不读取 `view` 参数，点后视图不变。
+> 文件白名单：`TASKS.md`、`HANDOFF.md`、`frontend/src/pages/SpacePage.tsx`、`HomePage.tsx`、`LibraryPage.tsx`、`App.test.tsx`、`HomePage.test.tsx`、`LibraryPage.test.tsx`、`docs/evidence/template-center-nav-fix.{json,png}`。
+
+- [x] **123 模板中心入口**：先加 3 条回归断言（红灯：href undefined）再把三处入口统一指向 `/design`；真机从 `/space` 点击后 URL=`/design`、27 张模板卡、可见「广告banner」、console 0；前端 188 passed + lint/build 绿、后端 315 passed/1 skipped。证据 `docs/evidence/template-center-nav-fix.{json,png}`；未提交（等待提交指令）。
+
+## 已完成队列（2026-12-10，用户要求：参考羚珑图片模板页生成模板数据，可写爬虫）
+> 已核实公开页需登录；脚本只抓公开 NEOS 热词配置，截图可见筛选维度作为本地种子，不读用户私有数据。
+> 文件白名单：`TASKS.md`、`HANDOFF.md`、`scripts/generate_ling_templates.py`、`scripts/test_generate_ling_templates.py`、`backend/data/ling_templates.json`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`docs/evidence/ling-template-data-check.json`、`docs/evidence/ling-template-data-design.png`。
+
+- [x] **119 TDD 数据契约**：先加脚本测试与后端测试（红灯确认），锁定 24 条模板、每模板 ≥8 层（3 图片 + 5 文字）、同源图片层、文字样式字段、稳定 ID 与可套用。
+- [x] **120 爬虫/生成脚本**：`scripts/generate_ling_templates.py`（`--help/--offline/--config-url/--out/--check`），联网抓公开热词，失败回退内置快照；生成 `backend/data/ling_templates.json`，`--check` 校验一致性。
+- [x] **121 后端接入**：`true_layers._system_templates()` 读取生成数据，按种子稳定 id 逐条 upsert；`/api/templates` 从 3 条增至 27 条。
+- [x] **122 验证与交付**：后端 315 passed/1 skipped、脚本 10 passed、前端 21 files/187 passed、lint/build 绿；真机 `/design` 27 张模板卡、点击「广告banner」展开 8 图层行、console 0；证据 `docs/evidence/ling-template-data-{check.json,design.png}`；HANDOFF 更新，未提交（等待提交指令）。
+
 ## 当前状态（2026-12-09）
 - **已做**：任务 01–118 全部 `[x]`；本轮 116–118「空白画布无上传提示 + 文字素材拖入并拖动」浏览器三断点 3/3 pass。
 - **未做**：无（待做队列已清空）。

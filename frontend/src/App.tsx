@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import EditorPage from "./pages/EditorPage";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import AuthPage from "./pages/AuthPage";
 import CreatePage from "./pages/CreatePage";
 import AdminPage from "./pages/AdminPage";
 import LibraryPage from "./pages/LibraryPage";
 import TrueLayersPage from "./pages/TrueLayersPage";
+import EditorPage from "./pages/EditorPage";
 import SpacePage from "./pages/SpacePage";
+import TemplateCenterPage from "./pages/TemplateCenterPage";
+import TemplateDetailPage from "./pages/TemplateDetailPage";
 import { fetchMe } from "./api/client";
 import "./app.css";
 
@@ -24,6 +26,12 @@ function AdminGuard() {
   return state === "allow" ? <AdminPage /> : <Navigate to="/" replace />;
 }
 
+/** /design 是旧链接兼容：透传所有查询参数到唯一入口 /editor（功能底座是 EditorPage）。 */
+function DesignRedirect() {
+  const loc = useLocation();
+  return <Navigate to={{ pathname: "/editor", search: loc.search, hash: loc.hash }} replace />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -31,8 +39,10 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/home" element={<HomePage />} />
         <Route path="/editor" element={<EditorPage />} />
-        <Route path="/design" element={<TrueLayersPage />} />
+        <Route path="/design" element={<DesignRedirect />} />
         <Route path="/space" element={<SpacePage />} />
+        <Route path="/templates" element={<TemplateCenterPage />} />
+        <Route path="/template/:id" element={<TemplateDetailPage />} />
         <Route path="/landing" element={<Navigate to="/" replace />} />
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/create" element={<CreatePage />} />

@@ -8,6 +8,9 @@ import copy
 import json
 import time
 import uuid
+from functools import lru_cache
+from pathlib import Path
+
 from . import db, store
 
 LAYER_TYPES = {"image", "text", "shape"}
@@ -172,15 +175,27 @@ def add_layer(user: str, image_id: str, page_id: str | None, layer_kw: dict,
     return update_document(user, image_id, pages, expected_revision if expected_revision is not None else doc["revision"])
 
 
+@lru_cache(maxsize=1)
+def _ling_template_seeds() -> list[dict]:
+    """读取脚本生成的分层模板种子；文件缺失时保持旧内置模板可用。"""
+    path = Path(__file__).resolve().parents[2] / "data" / "ling_templates.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    seeds = payload.get("templates")
+    return seeds if isinstance(seeds, list) else []
+
+
 def _system_templates() -> list[dict]:
     """内置模板：每个都是预置的多图层页面（图片 + 文字）。"""
-    def tpl(name: str, layers: list[dict]) -> dict:
+    def tpl(name: str, layers: list[dict], tid: str | None = None) -> dict:
         page = default_page()
         page["name"] = name
         page["layers"] = [new_layer(**x) for x in layers]
-        return {"id": "system-" + uuid.uuid5(uuid.NAMESPACE_DNS, name).hex,
+        return {"id": tid or "system-" + uuid.uuid5(uuid.NAMESPACE_DNS, name).hex,
                 "name": name, "owner": SYSTEM_OWNER, "pages": [page]}
-    return [
+    builtins = [
         tpl("促销主图", [
             {"id": "base", "type": "image", "name": "背景", "src": None, "z": 0},
             {"type": "text", "name": "主标题", "content": "限时特惠", "x": 60, "y": 80, "width": 500, "height": 70, "z": 1},
@@ -211,9 +226,77 @@ def _system_templates() -> list[dict]:
              "x": 60, "y": 18, "width": 240, "height": 40, "z": 7},
         ]),
     ]
+    return builtins
+
+
+TEMPLATE_META_FIELDS = ("category", "industry", "festival", "promotion", "style",
+                        "color", "layout", "ratio", "cover", "source_url", "source")
+
+
+def seed_templates(overwrite: bool = False) -> int:
+    """把导入载荷写入 template 表。
+
+    默认（运行时）：只补库中缺失的元数据，不覆盖已有行的名称/图层 —— 数据库是准。
+    overwrite=True（显式导入）：按载荷整体刷新导入模板的名称、图层与元数据。
+    """
+    seeds = _ling_template_seeds()
+    if not seeds:
+        return 0
+    m = _models()
+    with db.session_scope() as s:
+        for seed in seeds:
+            name = seed.get("name")
+            layers = seed.get("layers")
+            if not isinstance(name, str) or not name or not isinstance(layers, list) or not layers:
+                continue
+            tid = str(seed.get("id") or "")
+            pages = seed.get("pages") or [{"id": "seed", "name": name,
+                                           "width": 1080, "height": 1080,
+                                           "background": "#ffffff", "layers": layers}]
+            row = s.query(m.Template).filter(m.Template.id == tid).first()
+            if row is None:
+                s.add(m.Template(
+                    id=tid, owner=SYSTEM_OWNER, name=name,
+                    pages_json=json.dumps(pages, ensure_ascii=False),
+                    created_at=int(seed.get("created_at") or 0),
+                    **{f: seed.get(f) for f in TEMPLATE_META_FIELDS},
+                ))
+                continue
+            row.owner = SYSTEM_OWNER
+            if overwrite:
+                row.name = name
+                row.pages_json = json.dumps(pages, ensure_ascii=False)
+                for field in TEMPLATE_META_FIELDS:
+                    setattr(row, field, seed.get(field))
+                continue
+            for field in TEMPLATE_META_FIELDS:
+                if getattr(row, field, None) in (None, ""):
+                    setattr(row, field, seed.get(field))
+        if overwrite:
+            # 载荷里已不存在的导入模板（id 前缀 ling-）要清掉，避免筛选出现幽灵项。
+            keep = {str(seed.get("id") or "") for seed in seeds}
+            stale = [row for row in s.query(m.Template)
+                     if str(row.id).startswith("ling-") and row.id not in keep]
+            for row in stale:
+                s.delete(row)
+        s.flush()
+    return len(seeds)
+
+
+def _template_cover(row, pages: list[dict]) -> str | None:
+    """封面优先用库里的 cover；没有则取首个同源图片层。"""
+    if row.cover:
+        return row.cover
+    for layer in (pages[0].get("layers") if pages else []) or []:
+        src = layer.get("src")
+        if layer.get("type") == "image" and isinstance(src, str) and src.startswith("/"):
+            return src
+    return None
 
 
 def list_templates(user: str) -> list[dict]:
+    # 导入载荷缺失的模板先补插进库；库中已有改动不会被载荷覆盖。
+    seed_templates()
     m = _models()
     with db.session_scope() as s:
         # 兼容旧数据：只迁移内置模板 ID 对应的旧 owner，避免误改真实用户模板。
@@ -232,8 +315,19 @@ def list_templates(user: str) -> list[dict]:
         rows = s.query(m.Template).filter(
             (m.Template.owner == SYSTEM_OWNER) | (m.Template.owner == user),
         ).order_by(m.Template.created_at.desc()).all()
-        return [{"id": r.id, "name": r.name, "owner": r.owner,
-                 "pages": json.loads(r.pages_json)} for r in rows]
+        items = []
+        for r in rows:
+            pages = json.loads(r.pages_json)
+            item = {"id": r.id, "name": r.name, "owner": r.owner, "pages": pages,
+                    "cover": _template_cover(r, pages),
+                    "created_at": r.created_at,
+                    "layer_count": len(pages[0].get("layers", [])) if pages else 0}
+            for field in TEMPLATE_META_FIELDS:
+                if field == "cover":
+                    continue
+                item[field] = getattr(r, field, None)
+            items.append(item)
+        return items
 
 
 def create_template(user: str, name: str, pages: list[dict]) -> dict:

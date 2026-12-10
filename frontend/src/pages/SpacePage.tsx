@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import * as api from "../api/client";
 import type { UserAsset } from "../api/client";
+import AppShell from "../components/AppShell";
 import "./SpacePage.css";
 
 type SpaceTab = "all" | "template" | "asset" | "other";
@@ -113,30 +114,23 @@ export default function SpacePage() {
   };
 
   return (
-    <div className="space-page">
-      <aside className="space-sidebar">
-        <div className="space-brand"><span className="space-mark">RB</span><strong>RetouchBench</strong></div>
-        <nav className="space-nav">
-          <Link to="/">首页</Link>
-          <span>热门推荐</span>
-          <span>模板中心</span>
-          <span>最近使用</span>
-          <span>团队空间</span>
-          <strong aria-current="page">我的空间</strong>
-          <span>收藏夹</span>
-          <Link to="/library/recycle">回收站</Link>
-        </nav>
-      </aside>
-      <main className="space-main">
-        <header className="space-topbar">
+    <AppShell
+      rootClassName="space-page"
+      topbarClassName="space-topbar"
+      sidebarClassName="space-nav"
+      mainClassName="space-main"
+      actions={
+        <>
           <input className="space-search" data-testid="space-search" placeholder="搜索我的文件"
                  value={search} onChange={(e) => setSearch(e.target.value)} />
           <div className="space-top-actions">
             <Link className="btn" to="/editor">进入编辑器</Link>
             <span className="space-user">{api.currentUser() || "未登录"}</span>
           </div>
-        </header>
-        <h1 className="space-title">我的空间</h1>
+        </>
+      }
+    >
+      <h1 className="space-title">我的空间</h1>
         <div className="space-actions">
           <button className="space-action" data-testid="space-import" onClick={() => fileRef.current?.click()}>
             <span className="space-action-icon">↥</span><span><strong>导入文件</strong><small>支持 PNG / JPG / WEBP</small></span>
@@ -173,8 +167,7 @@ export default function SpacePage() {
           })}
           {visible.length === 0 && <p className="space-empty" data-testid="space-empty">暂无文件，点击「新建文件」或「导入文件」开始</p>}
         </section>
-        {notice && <div className="space-notice" data-testid="space-notice">{notice}</div>}
-      </main>
-    </div>
+      {notice && <div className="space-notice" data-testid="space-notice">{notice}</div>}
+    </AppShell>
   );
 }

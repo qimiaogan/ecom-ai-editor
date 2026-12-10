@@ -28,6 +28,15 @@ frontend/
 │   └── __tests__/         # vitest (or co-located *.test.tsx)
 ```
 
+## Shared Chrome（硬规矩）
+
+- **单一外壳**：所有带导航的页面必须用 `AppShell`（`components/AppShell.tsx` + `AppShell.css`），它独占 brand / topbar / sidebar / layout 的样式定义。
+- 页面 props 只承载内容与兼容选择器（`actions` / `footer` / `rootClassName` / `sidebarClassName` 等）；**禁止在页面 CSS 里写 `.xxx-sidebar a`、`.xxx-topbar`、`.xxx-brand` 这类重复规则**。
+- 品牌图标统一 `/icons/brand.svg` + `img.brand-mark`，禁止再用文字 `RB` 方块作为品牌标识。
+- 导航只写一次：`AppSideNav`；页面不得自建链接清单。
+- 新增页面验收：真机量首页/模板中心/我的空间/收藏夹的 brand src 与坐标、侧栏宽与底色、链接高与字号，数值必须一致。
+- 违反即产生「同组件两种皮肤」（历史 bug：我的空间 vs 收藏夹侧栏 196px/180px、#fafbfc/#fff、13px/12px），属缺陷。
+
 ## Components
 
 - One component per file. File name matches component name. Props typed.

@@ -1,0 +1,32 @@
+{
+  "feature": "template-center",
+  "mode": "A",
+  "target": "/templates",
+  "scenarios": [
+    { "id": "@sc1", "contract": "C1", "criteria": "/templates 渲染搜索框、筛选行与模板卡片网格" },
+    { "id": "@sc2", "contract": "C2", "criteria": "搜索按名称/分类命中并可清空恢复" },
+    { "id": "@sc3", "contract": "C2", "criteria": "行业筛选生效且可与搜索叠加" },
+    { "id": "@sc4", "contract": "C3", "criteria": "版式筛选生效，排序不改变命中集" },
+    { "id": "@sc5", "contract": "C5", "criteria": "点卡片进入 /design?template= 并渲染该模板图层" },
+    { "id": "@sc6", "contract": "C6", "criteria": "三处模板中心入口指向 /templates" },
+    { "id": "@sc7", "contract": "C4", "criteria": "接口返回元数据且库中 name 改动不被覆盖" },
+    { "id": "@sc8", "contract": "C4", "criteria": "既有 3 条内置模板仍存在" },
+    { "id": "@sc9", "contract": "C8", "criteria": "运行时补种不覆盖库中改动，--sync-db 才整体刷新" },
+    { "id": "@sc10", "contract": "C10", "criteria": "点收藏夹/回收站后侧边栏仍为同一套 7 项，其余入口不消失" },
+    { "id": "@sc11", "contract": "C11", "criteria": "选电商节日=618/双11 只返回带该节日的模板，且封面带节日字样、卡片带节日标签" },
+    { "id": "@n1", "contract": "C7", "criteria": "TDD + 全量测试/lint/build + 真机三断点 + 文档闭环" },
+    { "id": "@b1", "contract": "边界", "criteria": "无封面模板走占位，不 404" },
+    { "id": "@b2", "contract": "边界", "criteria": "筛选无结果显示空态" },
+    { "id": "@b3", "contract": "边界", "criteria": "未知模板 id 提示不可用且不崩" },
+    { "id": "@b4", "contract": "边界", "criteria": "旧库幂等补列不丢数据" },
+    { "id": "@b5", "contract": "边界", "criteria": "DB 不可用时 init_db 降级不抛" },
+    { "id": "@b6", "contract": "边界", "criteria": "导入脚本在 backend 上下文写库" }
+  ],
+  "mini_features": [
+    { "id": 124, "title": "模板元数据入库 + 接口返回", "files": ["backend/app/models.py", "backend/app/core/db.py", "backend/app/core/true_layers.py", "backend/tests/test_template_center.py"] },
+    { "id": 125, "title": "模板中心列表页（搜索/筛选/排序/网格）", "files": ["frontend/src/pages/TemplateCenterPage.tsx", "frontend/src/pages/TemplateCenterPage.css", "frontend/src/api/client.ts", "frontend/src/App.tsx"] },
+    { "id": 126, "title": "选模板进编辑 + 导航统一", "files": ["frontend/src/pages/TrueLayersPage.tsx", "frontend/src/lib/blankCanvas.ts", "frontend/src/pages/SpacePage.tsx", "frontend/src/pages/HomePage.tsx", "frontend/src/pages/LibraryPage.tsx"] },
+    { "id": 127, "title": "验证与交付闭环", "files": ["tests", "evidence", "TASKS.md", "HANDOFF.md"] },
+    { "id": 129, "title": "节日维度补全 + 节日封面 + 卡片节日标签", "files": ["scripts/generate_ling_templates.py", "scripts/test_generate_ling_templates.py", "backend/data/ling_templates.json", "frontend/public/templates-festival/", "frontend/src/pages/TemplateCenterPage.tsx", "frontend/src/pages/TemplateCenterPage.css", "frontend/src/pages/TemplateCenterPage.test.tsx", "backend/tests/test_template_center.py"] }
+  ]
+}

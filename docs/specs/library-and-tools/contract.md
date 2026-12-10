@@ -37,9 +37,11 @@
 - 首页工具区 6 张卡，图标为本地 SVG（`frontend/public/icons/tools/*.svg`，无外链/脚本）：
   - 一键抠图 `matting` / 裁切改尺寸 `deliver` / 智能设计 `text_to_image` / 去杂物 `erase` / 调色 `adjust` / 扩图 `outpaint`
 - 每张卡 → `/editor?tool=<真实tool_id>`，必须都是后端已注册工具（核对 `builtin.py`）。
-- 左侧导航改为：热门推荐 / 模板中心 / 我的空间 / 收藏夹 / 回收站；**删除「修图工作台」导航项**。
-- 热门推荐 → `/?view=hot`（首页效果图库按默认排序）；模板中心 → `/?view=templates`（同页，锚点/筛选态）。
-- 我的空间/收藏夹/回收站 → `/library/assets|favorites|recycle`，统一 `LibraryPage` + Tab。
+- 左侧导航改为：热门推荐 / 模板中心 / 最近使用 / 我的空间 / 素材库 / 收藏夹 / 回收站；**删除「修图工作台」导航项**。
+  - 变更原因（任务 128）：各页面各写一份导航，导致点收藏夹/回收站跳到 `/library/*` 后侧边栏换成另一套（少「最近使用/我的空间」），用户报「其他侧边栏消失」。现统一为 `frontend/src/components/AppSideNav.tsx` 单一数据源，首页/模板中心/我的空间/素材页共用。
+  - 「最近使用」= 历史记录入口（`/editor?view=history`），不是「修图工作台」导航项，仍不违反 @s2 的原意。
+- 热门推荐 → `/`（首页效果图库按默认排序）；模板中心 → `/templates`（模板中心列表页）。
+- 我的空间 → `/space`（文件中转页）；素材库/收藏夹/回收站 → `/library/assets|favorites|recycle`，统一 `LibraryPage` + Tab。
 
 ## C6 测试与验证
 

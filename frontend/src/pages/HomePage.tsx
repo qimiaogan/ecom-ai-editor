@@ -1,17 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import * as api from "../api/client";
+import AppShell from "../components/AppShell";
 import SponsorBanner from "../components/SponsorBanner";
 import { CATEGORIES, HOME_TEMPLATES, templateSearchText, type HomeTemplate } from "../data/home";
 import "./HomePage.css";
-
-const NAV_ITEMS = [
-  { label: "热门推荐", to: "/?view=hot", icon: "/icons/nav/hot.svg" },
-  { label: "模板中心", to: "/?view=templates", icon: "/icons/nav/templates.svg" },
-  { label: "我的空间", to: "/library/assets", icon: "/icons/nav/space.svg" },
-  { label: "收藏夹", to: "/library/favorites", icon: "/icons/nav/favorite.svg" },
-  { label: "回收站", to: "/library/recycle", icon: "/icons/nav/recycle.svg" },
-];
 
 // 工具区：全部为后端已注册工具（builtin.py），图标为本地 SVG
 const TOOL_CARDS = [
@@ -57,43 +50,41 @@ export default function HomePage() {
   }, [category, query, source, remoteTemplates]);
 
   return (
-    <div className="home-page">
-      <header className="home-topbar">
-        <div className="home-brand"><img className="brand-mark" src="/icons/brand.svg" alt="" data-testid="brand-mark" /><strong>RetouchBench</strong></div>
-        <div className="home-search-wrap">
-          <span className="home-search-icon" aria-hidden="true">⌕</span>
-          <input
-            data-testid="home-search"
-            aria-label="搜索素材"
-            placeholder="搜索效果图、模板、素材"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <div className="home-top-actions">
-          {isAdmin && <Link className="btn" to="/admin" data-testid="home-admin-entry">管理后台</Link>}
-          {user ? <span className="home-user" data-testid="home-user">{user}</span> : null}
-          <Link className="btn" to="/auth" data-testid="home-login">{user ? "切换账号" : "登录"}</Link>
-        </div>
-      </header>
-
-      <div className="home-layout">
-        <aside className="home-sidebar" data-testid="home-sidebar" aria-label="首页导航">
-          {NAV_ITEMS.map((item, index) => (
-            <Link key={item.label} to={item.to} className={index === 0 ? "active" : ""}>
-              <span className="nav-icon" style={{ maskImage: `url(${item.icon})` }} aria-hidden="true" />
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </aside>
-
-        <main className="home-main">
+    <AppShell
+      rootClassName="home-page"
+      topbarClassName="home-topbar"
+      sidebarClassName="home-sidebar"
+      sidebarTestId="home-sidebar"
+      sidebarLabel="首页导航"
+      mainClassName="home-main"
+      actions={
+        <>
+          <div className="home-search-wrap">
+            <span className="home-search-icon" aria-hidden="true">⌕</span>
+            <input
+              data-testid="home-search"
+              aria-label="搜索素材"
+              placeholder="搜索效果图、模板、素材"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="home-top-actions">
+            {isAdmin && <Link className="btn" to="/admin" data-testid="home-admin-entry">管理后台</Link>}
+            {user ? <span className="home-user" data-testid="home-user">{user}</span> : null}
+            <Link className="btn" to="/auth" data-testid="home-login">{user ? "切换账号" : "登录"}</Link>
+          </div>
+        </>
+      }
+      footerClassName="home-footer"
+      footer={<SponsorBanner placement="home" />}
+    >
           <section className="hp-quickstart" data-testid="home-upload-zone">
             <div className="hp-quickstart-copy">
               <h1>从一张商品图开始</h1>
               <p>上传图片，或选一张效果图套用描述。</p>
               <Link className="btn btn-primary" to="/editor" data-testid="home-start-retouch">上传商品图</Link>
-              <Link className="btn" to="/design" data-testid="home-design-entry" style={{ marginLeft: 8 }}>图层设计器</Link>
+              <Link className="btn" to="/editor" data-testid="home-design-entry" style={{ marginLeft: 8 }}>图层设计器</Link>
               <Link className="btn" to="/space" data-testid="home-space-entry" style={{ marginLeft: 8 }}>我的空间</Link>
             </div>
             <div className="hp-hero-visual" data-testid="hero-visual" aria-hidden="true">
@@ -168,12 +159,6 @@ export default function HomePage() {
               <div className="hp-empty">没有匹配的效果图，换个关键词试试。</div>
             )}
           </section>
-        </main>
-      </div>
-
-      <footer className="home-footer">
-        <SponsorBanner placement="home" />
-      </footer>
-    </div>
+    </AppShell>
   );
 }

@@ -1,0 +1,77 @@
+{
+  "task": 129,
+  "date": "2026-12-10",
+  "user_feedback": "模板中心的数据是不是爬取不全，比如618，模板应该是带618的，双11就是带双11的",
+  "root_cause": "模板载荷按参考站分类维度铺了 24 条，节日维度没有系统铺数据；节日模板封面用普通场景图，视觉上看不出是哪个节日。",
+  "data": {
+    "vocabulary": {
+      "category": 18,
+      "industry": 18,
+      "festival": 28,
+      "promotion": 16,
+      "style": 13,
+      "color": 8,
+      "layout": 3,
+      "ratio": 3
+    },
+    "festivals": 27,
+    "per_festival_min_templates": 2,
+    "templates_generated": 75,
+    "templates_in_db": 78,
+    "db_builtin": 3,
+    "import_command": "python scripts/generate_ling_templates.py --offline --sync-db",
+    "payload_check": "python scripts/generate_ling_templates.py --offline --check → 模板数据一致：75 条"
+  },
+  "cover": {
+    "generator": "scripts/generate_ling_templates.py build_cover()",
+    "output": "frontend/public/templates-festival/fest-<slug>.webp",
+    "count": 54,
+    "size": "720×720 WebP（单张 ~60KB，合计 3.3MB）",
+    "content": "顶部节日色块 + 节日名（如 618 / 双11），底部 headline + 促销副标题",
+    "font": "C:/Windows/Fonts/msyh.ttc（无中文字体时降级为纯色块，不报错）",
+    "separation": "列表封面=节日封面；画布背景层=干净场景图（background 字段），互不影响",
+    "artwork_fix": "带「年货节」文案的底图只给年货节模板用；618 改用 running-shoes，元旦节/双旦节/清仓节换成 new-year-gift/fashion-coat/home-decor（脚本回归锁）"
+  },
+  "frontend": {
+    "card_festival_tag": "非「日常」的节日在卡片上显示红色节日标签（.tc-tag-festival）",
+    "search_includes_festival": true,
+    "filters": "8 组筛选（模板分类/使用行业/电商节日/促销方式/创意形式/颜色/版式/尺寸），节日行 29 个 chip 换行两行全部可见（row 234–306px，无裁剪、无遮挡）"
+  },
+  "browser": {
+    "url": "http://127.0.0.1:5173/templates",
+    "cards_total": 78,
+    "filter_618": {
+      "cards": 2,
+      "names": ["618大促主图", "618大促海报"],
+      "covers": ["/templates-festival/fest-2757aa2c85.webp", "/templates-festival/fest-3d679bc6c3.webp"],
+      "cover_natural_width": 720,
+      "cover_render_height": {"1440": 170, "768": 148, "375": 138},
+      "card_tags": ["618 商品主图 食品饮料", "618 营销海报 母婴亲子"],
+      "screenshot": "docs/evidence/template-festival-618-covers-1440.png"
+    },
+    "filter_1111": {
+      "cards": 2,
+      "names": ["双11狂欢海报", "双11狂欢主图"],
+      "covers": ["/templates-festival/fest-613b29013f.webp", "/templates-festival/fest-5340564b8b.webp"],
+      "card_tags": ["双11 营销海报 家具/家装建材", "双11 商品主图 生鲜"],
+      "screenshot": "docs/evidence/template-festival-1111-covers-1440.png / -768.png / -375.png"
+    },
+    "open_template": {
+      "from": "/templates（电商节日=618）",
+      "click": "618大促主图",
+      "to": "/design?template=ling-2552493c56fe",
+      "layers": ["背景场景", "氛围光", "促销徽章", "品牌", "主标题", "卖点", "价格", "行动按钮"],
+      "canvas_copy": "618 大促特惠 / 618 跨店满减 · 上不封顶 / 5折起 / 立即抢购",
+      "screenshot": "docs/evidence/template-festival-618-design-1440.png"
+    },
+    "console_errors": 0
+  },
+  "gates": {
+    "backend_pytest": "326 passed, 1 skipped",
+    "scripts_pytest": "12 passed",
+    "frontend_vitest": "23 files, 205 passed",
+    "frontend_lint": "pass (tsc --noEmit)",
+    "frontend_build": "pass",
+    "payload_check": "pass"
+  }
+}

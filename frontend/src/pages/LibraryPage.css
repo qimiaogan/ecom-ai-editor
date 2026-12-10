@@ -1,26 +1,8 @@
 .library-page { min-height: 100vh; background: #f5f6f8; color: #1d2129; }
-.lib-topbar {
-  height: 56px; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 20px; border-bottom: 1px solid #e5e6eb; background: #fff;
-}
-.lib-topbar .brand { display: flex; align-items: center; gap: 8px; }
-.brand-mark {
-  width: 26px; height: 26px; display: grid; place-items: center;
-  border-radius: 6px; background: #1664ff; color: #fff; font-size: 11px; font-weight: 700;
-}
 .lib-actions { display: flex; gap: 8px; }
 .btn { padding: 5px 12px; border: 1px solid #d9dce1; border-radius: 5px; background: #fff; color: #1d2129; font-size: 12px; cursor: pointer; text-decoration: none; }
 .btn-primary { background: #1664ff; border-color: #1664ff; color: #fff; }
 
-.lib-body { display: grid; grid-template-columns: 180px 1fr; min-height: calc(100vh - 56px); }
-.lib-nav { display: flex; flex-direction: column; padding: 16px 12px; border-right: 1px solid #e5e6eb; background: #fff; }
-.lib-nav a {
-  display: block; height: 36px; line-height: 36px; margin-bottom: 4px; padding: 0 12px;
-  border-radius: 5px; color: #4e5969; font-size: 12px; text-decoration: none;
-}
-.lib-nav a:hover { background: #f7f8fa; }
-.lib-nav a.active { background: #e8f3ff; color: #1664ff; font-weight: 600; }
-.lib-nav-spacer { flex: 1; min-height: 16px; }
 .lib-main { padding: 24px; overflow: auto; }
 .lib-section-head { margin-bottom: 16px; }
 .lib-section-head h2 { margin: 0; font-size: 18px; }
@@ -47,9 +29,6 @@
 @media (max-width: 1180px) { .lib-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 900px) {
   .lib-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .lib-nav { flex-direction: row; gap: 4px; overflow-x: auto; border-right: 0; border-bottom: 1px solid #e5e6eb; padding: 8px; }
-  .lib-nav a { flex: none; width: auto; margin: 0; }
-  .lib-nav-spacer { display: none; }
   .lib-main { padding: 14px; }
   .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

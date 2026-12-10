@@ -1,0 +1,61 @@
+{
+  "task": "124-127",
+  "date": "2026-12-10",
+  "reference": {
+    "url": "https://ling.jd.com/zones/LING_IMAGE/image",
+    "login_required": true,
+    "learned_flow": "左侧导航 + 搜索框 + 8 组筛选 + 模板卡片网格；点模板才进入该模板编辑态"
+  },
+  "storage": {
+    "runtime_source": "PostgreSQL template 表（backend/.env DATABASE_URL）",
+    "columns_added": ["category", "industry", "festival", "promotion", "style", "color", "layout", "ratio", "cover", "source_url", "source"],
+    "column_migration": "db._ensure_column 幂等补列",
+    "import_payload": "backend/data/ling_templates.json（仅导入载荷）",
+    "import_command": "python scripts/generate_ling_templates.py --offline --sync-db",
+    "runtime_seed_semantics": "seed_templates() 只补空缺列，DB 中已有内容不被覆盖",
+    "templates_total": 27,
+    "generated_templates": 24
+  },
+  "api": {
+    "endpoint": "GET /api/templates",
+    "returns": ["id", "name", "owner", "pages", "cover", "category", "industry", "festival", "promotion", "style", "color", "layout", "ratio", "source_url", "source", "layer_count", "created_at"]
+  },
+  "browser": {
+    "template_center": {
+      "url": "http://127.0.0.1:5173/templates",
+      "cards_1440": 27,
+      "cards_768": 27,
+      "cards_375": 27,
+      "filter_rows": 8,
+      "search_hit": "广告banner → 1 张",
+      "industry_filter": "数码电器 → 3 张",
+      "narrow_collapsed_filters": true,
+      "screenshot": "docs/evidence/template-center-1440.png / -768.png / -375.png"
+    },
+    "select_template": {
+      "from": "/templates",
+      "click": "tc-card-ling-533cada4d547（商品详情）",
+      "to": "/design?template=ling-533cada4d547",
+      "layers_rendered": 8,
+      "layer_rows_in_panel": 8,
+      "notice": "已套用模板「商品详情」，可直接编辑",
+      "visual_fix": "去掉与背景商品错配的通用商品层；徽章移到右下；新增氛围光图层；装饰图不压价格文字（脚本回归锁）",
+      "screenshot": "docs/evidence/template-center-design-1440.png"
+    },
+    "entry_from_space": {
+      "from": "/space",
+      "click": "模板中心",
+      "to": "/templates",
+      "cards": 27
+    },
+    "console_errors": 0
+  },
+  "gates": {
+    "backend_pytest": "322 passed, 1 skipped",
+    "scripts_pytest": "12 passed",
+    "frontend_vitest": "22 files, 198 passed",
+    "frontend_lint": "pass",
+    "frontend_build": "pass",
+    "ruff": "未安装，改用 python -m compileall 语法检查"
+  }
+}

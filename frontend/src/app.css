@@ -175,6 +175,26 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   padding: 0 6px; border-left: 1px solid var(--line); margin-left: 2px;
 }
 
+/* ── 画布模式切换（整图 / 图层稿）与真图层稿 ── */
+.ed-mode-switch { display: inline-flex; gap: 0; border: 1px solid var(--line-soft); border-radius: 6px; overflow: hidden; }
+.ed-mode-switch button {
+  border: 0; background: #fff; padding: 5px 12px; font-size: 12px; color: #4e5969; cursor: pointer;
+}
+.ed-mode-switch button[aria-selected="true"] { background: #e8f3ff; color: #1664ff; font-weight: 600; }
+.ed-true-canvas { display: flex; justify-content: center; align-items: flex-start; min-height: 100%; }
+.ed-true-empty { margin: auto; color: #86909c; font-size: 13px; }
+.ed-true-layers { display: flex; flex-direction: column; gap: 4px; }
+.ed-true-layers h2 { font-size: 13px; margin: 0 0 6px; }
+.ed-true-layer-row { display: flex; align-items: center; gap: 4px; }
+.ed-true-layer-row > button:first-child {
+  flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ed-true-layers button {
+  border: 1px solid var(--line-soft); background: #fff; border-radius: 6px;
+  padding: 6px 8px; font-size: 12px; color: #4e5969; cursor: pointer;
+}
+.ed-true-layers button.active { background: #e8f3ff; border-color: #1664ff; color: #1664ff; font-weight: 600; }
+
 /* ── 中栏：工具栏 + 画布 + 下方标签 ── */
 .workspace { display: flex; flex-direction: column; overflow: hidden; }
 .workspace-toolbar {
@@ -635,3 +655,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .create-drop:hover { border-color: var(--brand); color: var(--brand); }
 .create-drop small { color: var(--muted); font-size: 11px; }
 .create-history-empty { padding: 18px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: var(--muted); }
+
+/* 全站统一侧栏的「我的内容」分组（我的空间/收藏夹/回收站） */
+.nav-group-mine { display: flex; flex-direction: column; margin-top: 18px; padding-top: 12px; border-top: 1px solid #e5e6eb; }
+.nav-group-title { padding: 0 12px 6px; font-size: 11px; color: #86909c; }

@@ -1,0 +1,46 @@
+{
+  "task": 128,
+  "date": "2026-12-10",
+  "root_cause": "首页/模板中心/我的空间/素材页各自维护一份侧边栏：模板中心 6 项、素材页 5 项（我的空间/收藏夹/回收站 + 热门推荐/模板中心）、我的空间 8 项含多个不可点的 span。点收藏夹/回收站跳到 /library/* 后换成素材页那套，少了「最近使用/我的空间」，用户看到「其他侧边栏消失」。",
+  "fix": {
+    "component": "frontend/src/components/AppSideNav.tsx",
+    "single_source": ["热门推荐", "模板中心", "最近使用", "我的空间", "素材库", "收藏夹", "回收站"],
+    "adopted_by": ["/", "/templates", "/space", "/library/assets", "/library/favorites", "/library/recycle"],
+    "active_state": "按 location.pathname 高亮",
+    "icons": "首页沿用 CSS mask 图标（新增 history.svg / assets.svg），其余页面纯文字"
+  },
+  "contract_change": "docs/specs/library-and-tools/contract.md @s2 左侧导航 5 项 → 7 项（最近使用=历史记录入口，不是「修图工作台」）；同步更新 HomePage.test.tsx @s2/@v4 与 LibraryPage.test.tsx @s8 期望值。",
+  "browser": {
+    "templates_to_favorites": {
+      "before": ["热门推荐", "模板中心", "最近使用", "我的空间", "素材库", "收藏夹", "回收站"],
+      "after": ["热门推荐", "模板中心", "最近使用", "我的空间", "素材库", "收藏夹", "回收站"],
+      "active": "收藏夹",
+      "path": "/library/favorites",
+      "screenshot": "docs/evidence/side-nav-favorites-1440.png"
+    },
+    "favorites_to_recycle": {
+      "active": "回收站",
+      "path": "/library/recycle",
+      "items": 7
+    },
+    "space_375": {
+      "path": "/space",
+      "items": 7,
+      "nav_visible": true,
+      "screenshot": "docs/evidence/side-nav-space-375.png"
+    },
+    "home_1440": {
+      "items": 7,
+      "icons": 7,
+      "active_icon_color": "rgb(22, 100, 255)",
+      "screenshot": "docs/evidence/side-nav-home-1440.png"
+    },
+    "console_errors": 0
+  },
+  "gates": {
+    "frontend_vitest": "23 files, 203 passed",
+    "frontend_lint": "pass",
+    "frontend_build": "pass",
+    "backend_pytest": "本轮无后端改动，沿用上轮 322 passed/1 skipped"
+  }
+}

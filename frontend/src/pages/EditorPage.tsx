@@ -11,14 +11,43 @@ import AiInspectorPanel from "../components/AiInspectorPanel";
 import LayerPanel, { type LayerView } from "../components/LayerPanel";
 import ProviderSettings from "../components/ProviderSettings";
 import SponsorBanner from "../components/SponsorBanner";
+import TrueLayerCanvas from "../components/TrueLayerCanvas";
 import * as api from "../api/client";
+import type { TrueDocument, TrueLayer, TruePage } from "../api/client";
 import { HOME_TEMPLATES } from "../data/home";
 import { TEXT_GROUPS, TEXT_MATERIALS, TEXT_QUICK_STYLES } from "../data/textMaterials";
 import type { TextStylePreset } from "../data/textMaterials";
 import type { HistoryItem, UploadedImage } from "../types";
+import { createBlankCanvasFile } from "../lib/blankCanvas";
 import "../app.css";
 
 type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "team" | "mine";
+// 画布模式：整图（工具台/翻转/对比/批量）与图层稿（真图层拖动/模板套用）并存，两套能力都不丢。
+type CanvasMode = "image" | "layers";
+
+// 模板数据防御：
+// 1) 抓取的模板自带一张完整成品图（"模板画面"，800×800），它就是原稿；
+// 2) 同时抓取的散层（蒙版/文案/商品）坐标大量丢失（蒙版 y 多为 0），叠加后会盖住原稿造成错位；
+// 成图就是成图，图层就是图层：
+// "模板画面"是烘焙好的成品图（文字/装饰都已画进像素），不可编辑；
+// 其余散层（商品/蒙版/文案）才是可独立拖动编辑的真图层。导入脚本已修正
+// 组坐标与文字坐标，散层可正确拼出原稿，因此默认隐藏成品图、保留散层可见。
+function sanitizeTemplateDoc(d: TrueDocument): TrueDocument {
+  return {
+    ...d,
+    pages: d.pages.map((p) => {
+      const hasEditableLayers = p.layers.some((l) => l.name !== "模板画面");
+      return {
+        ...p,
+        layers: p.layers.map((l) => {
+          // 有可编辑散层时隐藏烘焙成品图，避免文字被画两遍；无散层则保留成品图。
+          if (hasEditableLayers && l.name === "模板画面") return { ...l, visible: false };
+          return l;
+        }),
+      };
+    }),
+  };
+}
 type EditorTextOverlay = {
   id: string; content: string; name: string; x: number; y: number;
 } & Required<TextStylePreset>;
@@ -72,7 +101,8 @@ export default function EditorPage() {
   const [layers, setLayers] = useState<LayerView[]>([]);
   const [layerUrls, setLayerUrls] = useState<Record<string, string>>({});
   const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
-  const [rightTab, setRightTab] = useState<"layers" | "history" | "ai">("layers");
+  const [rightTab, setRightTab] = useState<"layers" | "history" | "ai">(
+    searchParams.get("view") === "history" ? "history" : "layers");
   const [leftTab, setLeftTab] = useState<EditorLeftTab>("tools");
   const [textSearch, setTextSearch] = useState("");
   const [editorTexts, setEditorTexts] = useState<EditorTextOverlay[]>([]);
@@ -87,6 +117,21 @@ export default function EditorPage() {
   );
   const [batchAddSeq, setBatchAddSeq] = useState(0);
   const [batchAddIds, setBatchAddIds] = useState<string[]>([]);
+  // 真图层稿：与整图模式并存，模板套用/拖动/z 序/多页都在这里。
+  const [canvasMode, setCanvasMode] = useState<CanvasMode>("image");
+  const [trueDoc, setTrueDoc] = useState<TrueDocument | null>(null);
+  const [truePageId, setTruePageId] = useState<string | null>(null);
+  const [trueSelectedId, setTrueSelectedId] = useState<string | null>(null);
+  const [trueThumbs, setTrueThumbs] = useState<Record<string, string>>({});
+  // 图层稿按容器宽度自适应缩放，避免大画布溢出被裁。
+  const trueStageRef = useRef<HTMLDivElement>(null);
+  const [trueZoom, setTrueZoom] = useState(1);
+  const trueDocRef = useRef<TrueDocument | null>(null);
+  const trueSaveQueue = useRef<Promise<void>>(Promise.resolve());
+  const truePage: TruePage | null =
+    trueDoc?.pages.find((p) => p.id === truePageId) || trueDoc?.pages[0] || null;
+  const trueSelected: TrueLayer | null =
+    truePage?.layers.find((l) => l.id === trueSelectedId) || null;
   const onLayersChange = useCallback((next: LayerView[]) => setLayers(next), []);
   const fileRef = useRef<HTMLInputElement>(null);
   const fileModeRef = useRef<"normal" | "batch">("normal");
@@ -288,6 +333,132 @@ export default function EditorPage() {
       });
     }
   }, [activeId]);
+
+  // ---- 真图层稿操作（与整图工具链并存）----
+  const commitTrueDoc = useCallback((d: TrueDocument) => { trueDocRef.current = d; setTrueDoc(d); }, []);
+
+  const loadTrueThumb = useCallback(async (src: string) => {
+    if (!src) return;
+    setTrueThumbs((prev) => {
+      if (prev[src]) return prev;
+      void (async () => {
+        try {
+          const url = src.startsWith("/") ? src
+            : src.startsWith("res:") || src.startsWith("bg-asset:")
+              ? await api.fetchResultUrl(src.replace(/^res:/, ""))
+              : await api.fetchAssetUrl(src);
+          setTrueThumbs((p) => ({ ...p, [src]: url }));
+        } catch { /* 缩略图失败不影响结构 */ }
+      })();
+      return prev;
+    });
+  }, []);
+
+  useEffect(() => { truePage?.layers.forEach((l) => { if (l.src) void loadTrueThumb(l.src); }); }, [truePage, loadTrueThumb]);
+
+  // 样式栏连续修改会并发写同一 revision，必须串行化。
+  const persistTruePages = useCallback((pages: TruePage[]) => {
+    const current = trueDocRef.current;
+    if (!current) return;
+    const revision = current.revision;
+    commitTrueDoc({ ...current, pages, revision: revision + 1 });
+    trueSaveQueue.current = trueSaveQueue.current.then(async () => {
+      try { commitTrueDoc(await api.updateLayerDocument(current.image_id, pages, revision)); }
+      catch (e) { notify(`图层稿保存失败：${String(e)}`); }
+    });
+  }, [commitTrueDoc, notify]);
+
+  const patchTrueLayer = useCallback((id: string, patch: Partial<TrueLayer>) => {
+    const current = trueDocRef.current;
+    if (!current || !truePage) return;
+    const pages = current.pages.map((p) => p.id !== truePage.id ? p : {
+      ...p, layers: p.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)),
+    });
+    persistTruePages(pages);
+  }, [truePage, persistTruePages]);
+
+  // 图层上移/下移：用户要能自己调层级（"我的上层呢"）。
+  const moveTrueLayer = useCallback((id: string, delta: number) => {
+    const current = trueDocRef.current;
+    if (!current || !truePage) return;
+    const sorted = [...truePage.layers].sort((a, b) => a.z - b.z);
+    const idx = sorted.findIndex((l) => l.id === id);
+    const target = idx + delta;
+    if (idx < 0 || target < 0 || target >= sorted.length) return;
+    const pages = current.pages.map((p) => p.id !== truePage.id ? p : {
+      ...p, layers: sorted.map((l, i) => ({ ...l, z: i === idx ? target : i === target ? idx : i })),
+    });
+    setTrueSelectedId(id);
+    persistTruePages(pages);
+  }, [truePage, persistTruePages]);
+
+  const removeTrueLayer = useCallback((id: string) => {
+    const current = trueDocRef.current;
+    if (!current || !truePage) return;
+    const pages = current.pages.map((p) => p.id !== truePage.id ? p : {
+      ...p, layers: p.layers.filter((l) => l.id !== id).map((l, i) => ({ ...l, z: i })),
+    });
+    setTrueSelectedId((prev) => (prev === id ? null : prev));
+    persistTruePages(pages);
+  }, [truePage, persistTruePages]);
+
+  useEffect(() => {
+    const el = trueStageRef.current;
+    if (!el || !truePage) return;
+    const update = () => {
+      const avail = el.clientWidth - 48;
+      if (avail > 0 && truePage.width > 0) setTrueZoom(Math.min(1, avail / truePage.width));
+    };
+    update();
+    // jsdom 无 ResizeObserver：测试环境只做一次测量，避免组件崩溃。
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [truePage?.width, canvasMode]);
+
+  // 模板中心/详情页进入：?template=<id> 或 ?templates=<id1,id2> → 建空白稿并套用真图层。
+  const tplAppliedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const single = searchParams.get("template");
+    const multi = searchParams.get("templates");
+    const key = multi || single;
+    // 必须等登录就绪：模板列表接口要 JWT，未登录时直接 401 会让套用静默失败。
+    if (!key || !authReady || tplAppliedRef.current === key) return;
+    tplAppliedRef.current = key;
+    void (async () => {
+      try {
+        const list = await api.listTemplates();
+        const ids = multi ? multi.split(",").filter(Boolean) : [single!];
+        const picked = ids.map((id) => list.items.find((t) => t.id === id));
+        if (picked.some((t) => !t)) { notify("模板不可用，请返回模板中心重新选择"); return; }
+        const id = await api.uploadImage(await createBlankCanvasFile());
+        const base = await api.fetchLayerDocument(id);
+        let next: TrueDocument;
+        if (multi) {
+          const pages = picked.map((tpl, i) => {
+            const src = tpl!.pages?.[0] || base.pages[0];
+            return {
+              ...base.pages[0], id: i === 0 ? base.pages[0].id : crypto.randomUUID(), name: tpl!.name,
+              width: src.width, height: src.height, background: src.background,
+              layers: (src.layers || []).map((l, j) => ({ ...l, id: crypto.randomUUID(), z: j })),
+            };
+          });
+          next = { ...base, pages, revision: base.revision };
+          notify(`已套用 ${ids.length} 个模板，共 ${pages.length} 页`);
+        } else {
+          next = await api.applyTemplate(single!, id, base.pages[0]?.id ?? null, base.revision);
+          notify(`已套用模板「${picked[0]!.name}」，可直接编辑图层`);
+        }
+        // 自动隐藏纯黑 JPG 蒙版并写回：刷新页面/导出都不再带黑块。
+        const clean = sanitizeTemplateDoc(next);
+        next = await api.updateLayerDocument(id, clean.pages, clean.revision);
+        commitTrueDoc(next);
+        setTruePageId(next.pages[0]?.id ?? null);
+        setCanvasMode("layers");
+      } catch (e) { notify(`套用模板失败：${String(e)}`); }
+    })();
+  }, [searchParams, authReady, commitTrueDoc, notify]);
 
   const CANVAS_TOOL_LABELS: Record<string, string> = {
     crop: "裁剪", flip_horizontal: "水平翻转", flip_vertical: "垂直翻转",
@@ -618,6 +789,12 @@ export default function EditorPage() {
                         onClick={() => void runCanvasTool("upscale", { scale: 2, sharpen: true })}>放大 2x</button>
               </div>
             )}
+            <div className="ed-mode-switch" role="tablist" aria-label="画布模式">
+              <button role="tab" data-testid="ed-mode-image" aria-selected={canvasMode === "image"}
+                      onClick={() => setCanvasMode("image")}>整图</button>
+              <button role="tab" data-testid="ed-mode-layers" aria-selected={canvasMode === "layers"}
+                      onClick={() => setCanvasMode("layers")}>图层稿</button>
+            </div>
             <div className="workspace-tabs" role="tablist" aria-label="工作区面板">
               <button role="tab" aria-selected={centerTab === "canvas"}
                       onClick={() => setCenterTab("canvas")}>画布</button>
@@ -645,6 +822,28 @@ export default function EditorPage() {
 
           <section className="canvas-stage" data-testid="ed-canvas-stage"
                    onDragOver={onCanvasDragOver} onDrop={onCanvasDrop}>
+            {canvasMode === "layers" ? (
+              truePage ? (
+                <div className="ed-true-canvas" data-testid="ed-true-canvas" ref={trueStageRef}>
+                  <TrueLayerCanvas
+                    layers={truePage.layers}
+                    width={truePage.width}
+                    height={truePage.height}
+                    background={truePage.background}
+                    selectedId={trueSelectedId}
+                    onSelect={setTrueSelectedId}
+                    onChange={patchTrueLayer}
+                    zoom={trueZoom}
+                    srcMap={trueThumbs}
+                  />
+                </div>
+              ) : (
+                <div className="ed-true-empty" data-testid="ed-true-empty">
+                  图层稿为空：从模板中心选择模板进入，或上传图片后套用模板
+                </div>
+              )
+            ) : (
+            <>
             {template && showTemplateRef && (
               <div className="template-reference" data-testid="template-reference">
                 <img src={template.cover} alt={`${template.title} 参考效果`} />
@@ -689,6 +888,8 @@ export default function EditorPage() {
                 ))}
               </div>
             )}
+            </>
+            )}
           </section>
 
           <section className="workspace-lower">
@@ -720,9 +921,35 @@ export default function EditorPage() {
                     onClick={() => setRightTab("ai")}>AI 助手</button>
           </div>
           <div id="layer-panel" hidden={rightTab !== "layers"}>
-            <LayerPanel history={history} activeId={selectedLayerId} onPick={onLayerPick}
-                        onLayersChange={onLayersChange} imageId={activeId}
-                        docVersion={layerDocVersion} hasImage={Boolean(activeId && images.length)} />
+            {canvasMode === "layers" ? (
+              <div className="ed-true-layers" data-testid="ed-true-layers">
+                <h2>图层稿</h2>
+                {truePage ? [...truePage.layers].sort((a, b) => b.z - a.z).map((l) => (
+                  <div key={l.id} className={`ed-true-layer-row${l.id === trueSelectedId ? " active" : ""}`}>
+                    <button data-testid={`ed-true-layer-${l.id}`}
+                            className={l.id === trueSelectedId ? "active" : ""}
+                            onClick={() => setTrueSelectedId(l.id)}>
+                      {l.name}
+                    </button>
+                    <button aria-label={`${l.name} 显隐`} data-testid={`ed-true-vis-${l.id}`}
+                            title={l.visible ? "隐藏" : "显示"}
+                            onClick={() => patchTrueLayer(l.id, { visible: !l.visible })}>
+                      {l.visible ? "显" : "隐"}
+                    </button>
+                    <button aria-label={`${l.name} 上移`} data-testid={`ed-true-up-${l.id}`} title="上移一层"
+                            onClick={() => moveTrueLayer(l.id, 1)}>↑</button>
+                    <button aria-label={`${l.name} 下移`} data-testid={`ed-true-down-${l.id}`} title="下移一层"
+                            onClick={() => moveTrueLayer(l.id, -1)}>↓</button>
+                    <button aria-label={`${l.name} 删除`} data-testid={`ed-true-del-${l.id}`} title="删除图层"
+                            onClick={() => removeTrueLayer(l.id)}>✕</button>
+                  </div>
+                )) : <p className="ed-hint">暂无图层</p>}
+              </div>
+            ) : (
+              <LayerPanel history={history} activeId={selectedLayerId} onPick={onLayerPick}
+                          onLayersChange={onLayersChange} imageId={activeId}
+                          docVersion={layerDocVersion} hasImage={Boolean(activeId && images.length)} />
+            )}
           </div>
           <div id="history-panel" hidden={rightTab !== "history"}>
             {authReady && <HistoryPanel refreshKey={historyVersion} onPick={onHistoryPick} />}

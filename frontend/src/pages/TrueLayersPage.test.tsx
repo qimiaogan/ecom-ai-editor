@@ -35,6 +35,7 @@ const doc = { image_id: "img-1", revision: 1, history_seq: 0, pages: [page] };
 vi.mock("../api/client", () => ({
   uploadImage: vi.fn(async () => "img-1"),
   fetchLayerDocument: vi.fn(async () => doc),
+  runTool: vi.fn(async () => ({ result_id: "ai-r1" })),
   addLayer: vi.fn(async () => ({ ...doc, pages: [{ ...page, layers: [...page.layers, { ...page.layers[0], id: "asset-1", name: "素材", src: "bg-1", z: 1 }] }] })),
   applyTemplate: vi.fn(async () => ({ ...doc, pages: [{ ...page, layers: [
     { ...page.layers[0], id: "l1", type: "image", name: "背景" },
@@ -54,6 +55,7 @@ vi.mock("../api/client", () => ({
   uploadBgAsset: vi.fn(async () => ({ asset_id: "bg-1", url: "u", width: 1, height: 1 })),
   fetchAssetUrl: vi.fn(async () => "blob:asset"),
   fetchResultUrl: vi.fn(async () => "blob:res"),
+  fetchExportBlob: vi.fn(async () => new Blob(["png"], { type: "image/png" })),
   compositePage: vi.fn(async () => ({ result_id: "rid", url: "/api/results/rid" })),
   updateLayerDocument: vi.fn(async (imageId, pages) => ({ ...doc, image_id: imageId, pages, revision: doc.revision + 1 })),
   matting: vi.fn(async () => ({ ...doc, pages: [{ ...page, layers: [
@@ -64,6 +66,20 @@ vi.mock("../api/client", () => ({
 }));
 
 const renderPage = () => render(<MemoryRouter><TrueLayersPage /></MemoryRouter>);
+const renderPageAt = (path: string) =>
+  render(<MemoryRouter initialEntries={[path]}><TrueLayersPage /></MemoryRouter>);
+
+it("@sc5 从模板中心选模板进入编辑：自动建空白稿并套用该模板", async () => {
+  renderPageAt("/design?template=t1");
+  await waitFor(() => expect(api.uploadImage).toHaveBeenCalled());
+  await waitFor(() => expect(api.applyTemplate).toHaveBeenCalledWith("t1", "img-1", "p1", 1));
+  await waitFor(() => expect(screen.getByTestId("tl-page-info")).toBeTruthy());
+});
+
+it("@b3 未知模板 id 提示不可用，不抛未捕获异常", async () => {
+  renderPageAt("/design?template=missing");
+  await waitFor(() => expect(screen.getByTestId("tl-notice").textContent).toContain("模板不可用"));
+});
 
 async function upload() {
   const input = screen.getByTestId("tl-upload") as HTMLInputElement;
@@ -114,6 +130,7 @@ describe("TrueLayersPage @t1..@t6", () => {
   it("@t4 对比滑杆与点选模式接线", async () => {
     renderPage();
     await upload();
+    fireEvent.click(screen.getByTestId("tl-compare-toggle"));
     expect(screen.getByTestId("tl-compare")).toBeTruthy();
     const toggle = screen.getByTestId("tl-point-mode");
     fireEvent.click(toggle);
@@ -131,14 +148,41 @@ describe("TrueLayersPage @t1..@t6", () => {
     expect(screen.getByTestId("tl-history").textContent).toContain("撤销");
   });
 
-  it("@s3 AI 助手在右侧 tab，左栏不再有 AI 入口", async () => {
+  it("@s3 AI 助手在最左工具栏（新契约）+ 右栏 tab 保留", async () => {
     renderPage();
-    expect(screen.queryByTestId("tl-left-ai")).toBeNull();
+    const leftAi = screen.getByTestId("tl-left-ai");
+    expect(leftAi).toBeTruthy();
+    fireEvent.click(leftAi);
+    expect(screen.getByTestId("tl-left-ai-panel")).toBeTruthy();
+    expect(screen.getByTestId("tl-left-ai-prompt")).toBeTruthy();
+    expect(screen.getByTestId("tl-left-ai-run")).toBeTruthy();
     const tab = screen.getByTestId("tl-right-tab-ai");
     expect(tab).toBeTruthy();
     fireEvent.click(tab);
     expect(screen.getByTestId("tl-ai-prompt")).toBeTruthy();
-    expect(screen.getByTestId("tl-ai-run")).toBeTruthy();
+  });
+
+  it("@s3 右栏 AI 执行接真实 runTool，产出作为新图层加入", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-right-tab-ai"));
+    fireEvent.change(screen.getByTestId("tl-ai-prompt"), { target: { value: "换成白色背景" } });
+    fireEvent.click(screen.getByTestId("tl-ai-run"));
+    await waitFor(() => expect(api.runTool).toHaveBeenCalledWith("background_replace", expect.any(String), { prompt: "换成白色背景" }));
+    await waitFor(() => expect(api.updateLayerDocument).toHaveBeenCalled());
+  });
+
+  it("@ui 对比可开关：默认关闭，开启后滑块与分割线才出现", async () => {
+    renderPage();
+    await upload();
+    expect(screen.queryByTestId("tl-compare")).toBeNull();
+    const toggle = screen.getByTestId("tl-compare-toggle");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("tl-compare")).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(screen.queryByTestId("tl-compare")).toBeNull();
   });
 
   it("@s4 左侧为一排图标按钮，模板/素材/文字/抠图入口保留", async () => {
@@ -217,7 +261,7 @@ describe("TrueLayersPage @t1..@t6", () => {
     expect(screen.getByTestId("tl-matting-panel")).toBeTruthy();
   });
 
-  it("@n2 模板展开独立图层行，且整页套用行为保留", async () => {
+  it("@n2 模板图层行只在右侧面板，且整页套用行为保留", async () => {
     renderPage();
     await upload();
     fireEvent.click(screen.getByTestId("tl-left-templates"));
@@ -226,6 +270,9 @@ describe("TrueLayersPage @t1..@t6", () => {
     await waitFor(() => expect(screen.getByTestId("tl-tpl-layer-t1-0")).toBeTruthy());
     expect(screen.getByTestId("tl-tpl-layer-t1-1").textContent).toContain("文字");
     expect(screen.getByTestId("tl-tpl-layer-t1-0").getAttribute("draggable")).toBe("true");
+    // 图层行归右侧「图层」面板，左侧模板卡片内不再展开。
+    expect(screen.getByTestId("tl-tpl-layer-t1-0").closest('[data-testid="tl-right"]')).toBeTruthy();
+    expect(document.querySelector(".tl-tpl-card .tl-tpl-layers")).toBeNull();
     expect(api.applyTemplate).toHaveBeenCalled();
   });
 
@@ -382,6 +429,38 @@ describe("TrueLayersPage @t1..@t6", () => {
     expect(screen.getByTestId("tl-tpl-layer-static-tpl-0").querySelector("img")?.getAttribute("src"))
       .toBe("/templates-real/winter-skincare.png");
     expect(screen.getByTestId("tl-tpl-layer-static-tpl-2").textContent).toContain("灭菌率高达 99.9%");
+  });
+
+  it("@ui 模板面板是搜索 + 分区 + 封面卡片式，不再是扁平文字列表", async () => {
+    renderPage();
+    await upload();
+    fireEvent.click(screen.getByTestId("tl-left-templates"));
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-search")).toBeTruthy());
+    // 搜索框按名称过滤模板
+    fireEvent.change(screen.getByTestId("tl-tpl-search"), { target: { value: "不存在" } });
+    expect(screen.queryByTestId("tl-tpl-t1")).toBeNull();
+    fireEvent.change(screen.getByTestId("tl-tpl-search"), { target: { value: "" } });
+    await waitFor(() => expect(screen.getByTestId("tl-tpl-t1")).toBeTruthy());
+    // 分区标题与封面卡片（"最近使用"已移除，mock 1 个模板落在「为你推荐」分区）
+    expect(screen.queryByTestId("tl-tpl-section-recent")).toBeNull();
+    expect(screen.getByTestId("tl-tpl-section-recommend").textContent).toContain("为你推荐");
+    const card = screen.getByTestId("tl-tpl-t1");
+    expect(card.querySelector(".tl-tpl-cover")).toBeTruthy();
+    expect(card.textContent).toContain("促销主图");
+  });
+
+  it("@batch 多选模板进工作台：生成多页面并默认显示第一页", async () => {
+    let pagesArg: unknown[] = [];
+    (api.updateLayerDocument as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      async (_imageId: string, pages: unknown[]) => {
+        pagesArg = pages;
+        return { ...doc, pages: pages as typeof doc.pages, revision: doc.revision + 1 };
+      });
+    renderPageAt("/design?templates=t1,t1");
+    await waitFor(() => expect(screen.getByTestId("tl-page-info")).toBeTruthy());
+    expect((pagesArg as Array<{ name: string }>).length).toBe(2);
+    expect((pagesArg as Array<{ name: string }>)[1].name).toContain("促销主图");
+    await waitFor(() => expect(screen.getAllByTestId(/^tl-page-/).length).toBeGreaterThanOrEqual(2));
   });
 
   it("@text 文字素材库按分组展示，点击素材添加带样式的文字层并选中", async () => {

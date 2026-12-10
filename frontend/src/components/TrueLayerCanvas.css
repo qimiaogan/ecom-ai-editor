@@ -1,6 +1,15 @@
 .true-canvas-host {
+  position: relative;
   display: inline-block;
   background: #fff;
   box-shadow: 0 2px 12px rgba(0, 0, 0, .08);
   line-height: 0;
+}
+/* 对比分割层：覆盖左侧 N%，露出"原图/底图"错觉，边界画一条可见竖线。
+   comparePos=100 时宽度 100%，但仍需 border 才可见；父组件关闭时传 100 且这里不再遮内容。 */
+.true-canvas-compare {
+  position: absolute; inset: 0 auto 0 0; height: 100%; pointer-events: none;
+  border-right: 2px solid #1664ff;
+  background: linear-gradient(90deg, rgba(29,33,41,.06), rgba(29,33,41,.02));
+  transition: width .1s linear;
 }

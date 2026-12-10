@@ -23,12 +23,15 @@ describe("素材首页（企业级 IA）", () => {
     expect(banner.closest(".home-footer")).not.toBeNull();
   });
 
-  it("@s2 左侧导航是内容管理 5 项，无修图工作台", () => {
+  it("@s2 左侧导航是内容管理 6 项（最近使用已移除），无修图工作台", () => {
     renderHome();
     const nav = screen.getByTestId("home-sidebar");
     const labels = [...nav.querySelectorAll("a")].map((a) => a.textContent);
-    expect(labels).toEqual(["热门推荐", "模板中心", "我的空间", "收藏夹", "回收站"]);
-    expect(nav.querySelector("a[href='/editor']")).toBeNull();
+    expect(labels).toEqual([
+      "热门推荐", "模板中心", "素材库", "我的空间", "收藏夹", "回收站",
+    ]);
+    expect(nav.querySelector("a[href='/templates']")?.textContent).toBe("模板中心");
+    expect(nav.querySelector("a[href='/space']")?.textContent).toBe("我的空间");
     expect(nav.querySelector("a[href='/library/assets']")).not.toBeNull();
   });
 
@@ -155,11 +158,11 @@ describe("素材首页（企业级 IA）", () => {
     expect(document.querySelectorAll(".hp-template-card").length).toBe(12);
   });
 
-  it("@v4 侧栏 5 项各有本地 SVG 图标", () => {
+  it("@v4 侧栏 6 项各有本地 SVG 图标", () => {
     renderHome();
     const nav = screen.getByTestId("home-sidebar");
     const links = [...nav.querySelectorAll("a")];
-    expect(links.length).toBe(5);
+    expect(links.length).toBe(6);
     for (const a of links) {
       const icon = a.querySelector(".nav-icon") as HTMLElement | null;
       expect(icon).not.toBeNull();

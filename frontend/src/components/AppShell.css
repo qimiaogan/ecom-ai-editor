@@ -1,0 +1,75 @@
+/* 全站唯一 chrome 样式：品牌 / 顶栏 / 侧栏 / 布局。页面不得再写同类样式。 */
+.app-shell { min-height: 100vh; background: #fff; color: #1d2129; }
+
+.app-topbar {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 24px;
+  background: #fff;
+  border-bottom: 1px solid #e5e6eb;
+}
+.app-brand { display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
+.app-brand .brand-mark { display: block; width: 30px; height: 30px; border-radius: 8px; }
+.app-topbar-actions { display: flex; align-items: center; gap: 12px; flex: 1; justify-content: flex-end; }
+
+.app-body { display: flex; min-height: calc(100vh - 56px); }
+.app-sidebar {
+  width: 200px;
+  flex: none;
+  padding: 18px 12px;
+  background: #fff;
+  border-right: 1px solid #e5e6eb;
+}
+.app-sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  margin-bottom: 4px;
+  padding: 0 12px;
+  border-radius: 5px;
+  color: #4e5969;
+  font-size: 14px;
+  text-decoration: none;
+}
+.app-sidebar a:hover { background: #f7f8fa; }
+.app-sidebar a.active { background: #e8f3ff; color: #1664ff; font-weight: 600; }
+.app-sidebar .nav-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background-color: #6b7280;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.app-sidebar a.active .nav-icon { background-color: #1664ff; }
+.app-main { flex: 1; min-width: 0; overflow: auto; }
+
+@media (max-width: 900px) {
+  .app-topbar { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+  .app-body { flex-direction: column; }
+  .app-sidebar {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    padding: 8px;
+    border-right: 0;
+    border-bottom: 1px solid #e5e6eb;
+  }
+  .app-sidebar a { flex: none; width: auto; margin: 0; }
+  .app-sidebar .nav-group-mine {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .app-sidebar .nav-group-title { padding: 0 6px 0 12px; }
+}

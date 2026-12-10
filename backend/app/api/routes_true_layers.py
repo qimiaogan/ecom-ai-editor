@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import io
 import re
+import urllib.request
 import uuid
 from typing import Literal
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, model_validator
@@ -17,6 +19,46 @@ from app.edits import segment
 from app.edits import mask as mask_ops
 
 router = APIRouter(tags=["true-layers"])
+
+# 任务 143：真实模板图层 src 是京东 CDN 远程 URL（img14.360buyimg.com 等）。
+# 安全：严格白名单域名 + 仅 https + 重定向也校验 + 超时 + 大小上限，杜绝 SSRF/文件读取。
+_REMOTE_IMAGE_HOST = re.compile(r"^img\d+\.360buyimg\.com$")
+_MAX_REMOTE_BYTES = 12 * 1024 * 1024
+
+
+def _is_allowed_remote_url(url: str) -> bool:
+    try:
+        p = urlparse(url)
+        return p.scheme == "https" and bool(_REMOTE_IMAGE_HOST.fullmatch(p.hostname or ""))
+    except Exception:
+        return False
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        if not _is_allowed_remote_url(str(newurl)):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "远程图片重定向目标非法")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)  # type: ignore[arg-type]
+
+
+def _fetch_remote_image(url: str) -> bytes:
+    if not _is_allowed_remote_url(url):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "远程图片地址非法")
+    opener = urllib.request.build_opener(_SafeRedirect())
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; RetouchBench/1.0)"})
+    try:
+        with opener.open(req, timeout=8) as resp:
+            length = resp.headers.get("Content-Length")
+            if length and int(length) > _MAX_REMOTE_BYTES:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "远程图片过大")
+            data = resp.read(_MAX_REMOTE_BYTES + 1)
+            if len(data) > _MAX_REMOTE_BYTES:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "远程图片过大")
+            return data
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"远程图片下载失败：{type(exc).__name__}") from exc
 
 
 class LayerIn(BaseModel):
@@ -302,19 +344,28 @@ def composite(body: CompositeIn, user: str = Depends(get_current_user)):
         if not src:
             # 无内容图层（占位）跳过，不污染画布。
             continue
-        # A01：每个候选 key 单独鉴权；只从「确实属于本人」的 key 读取。
+        # A01：本地 key 每个候选单独鉴权；只从「确实属于本人」的 key 读取。
+        # 远程图片只走白名单 CDN（任务 143），不允许任意 URL（SSRF）。
         candidates = []
+        remote_data: bytes | None = None
         if src.startswith(("res:", "bg-asset:")):
             candidates = [src]
         elif re.fullmatch(r"[0-9a-f]{32}", src):  # 裸 id：上传原图 / 旧文档兼容
             candidates = [src, f"res:{src}", f"bg-asset:{src}"]
-        if not candidates:
+        elif str(src).startswith("https://"):
+            if not _is_allowed_remote_url(src):
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "图层素材标识非法")
+            remote_data = _fetch_remote_image(src)
+        if not candidates and remote_data is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "图层素材标识非法")
-        allowed = [k for k in candidates if store.get_bytes(k) is not None
-                   and store.owner_allowed(store.owner_of(k), user)]
-        if not allowed:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "图层素材不存在或无权访问")
-        data = store.get_bytes(allowed[0])
+        if remote_data is not None:
+            data = remote_data
+        else:
+            allowed = [k for k in candidates if store.get_bytes(k) is not None
+                       and store.owner_allowed(store.owner_of(k), user)]
+            if not allowed:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "图层素材不存在或无权访问")
+            data = store.get_bytes(allowed[0])
         try:
             im = Image.open(io.BytesIO(data)).convert("RGBA")
         except Exception:

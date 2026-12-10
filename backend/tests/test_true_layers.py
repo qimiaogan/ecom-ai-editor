@@ -165,6 +165,39 @@ def test_t2_layered_promo_template_has_real_image_sources(client: TestClient) ->
     assert all(str(l["src"]).startswith("/") for l in images)
 
 
+def test_t2_ling_templates_are_layered_and_stable(client: TestClient) -> None:
+    """参考羚珑生成的模板必须是可独立拖动的图片层 + 文字层。"""
+    items = client.get("/api/templates", headers=_hdr()).json()["items"]
+    expected = {"广告banner", "营销海报", "商品卡片", "直播封面图"}
+    ling = [t for t in items if t["name"] in expected]
+    assert len(ling) == len(expected)
+    for tpl in ling:
+        layers = tpl["pages"][0]["layers"]
+        assert len(layers) >= 5
+        images = [l for l in layers if l["type"] == "image" and l.get("src")]
+        texts = [l for l in layers if l["type"] == "text" and l.get("content")]
+        assert len(images) >= 2 and len(texts) >= 3
+        assert all(str(l["src"]).startswith("/") for l in images)
+        assert all({"font_family", "font_size", "color", "align"} <= set(l) for l in texts)
+    before = {t["id"] for t in ling}
+    client.get("/api/templates", headers=_hdr())
+    again = {t["id"] for t in client.get("/api/templates", headers=_hdr()).json()["items"]
+             if t["name"] in expected}
+    assert before == again
+
+
+def test_t2_ling_template_can_apply(client: TestClient) -> None:
+    items = client.get("/api/templates", headers=_hdr()).json()["items"]
+    tpl = next(t for t in items if t["name"] == "广告banner")
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    applied = client.post(f"/api/templates/{tpl['id']}/apply", json={
+        "image_id": iid, "page_id": doc["pages"][0]["id"],
+    }, headers=_hdr())
+    assert applied.status_code == 200, applied.text
+    assert len(applied.json()["pages"][0]["layers"]) >= 5
+
+
 def test_t2_missing_system_template_is_restored(client: TestClient) -> None:
     """新增一个内置模板后，已有内置模板仍在时应补插而不是漏掉。"""
     from app.models import Template
@@ -314,6 +347,50 @@ def test_t3_composite_blend_pixel_semantics(client: TestClient, blend: str,
     assert result.getpixel((145, 130)) == (255, 255, 255), f"blend={blend} 透明区被污染"
     # 远离图层：任何 blend 下都保持白底。
     assert result.getpixel((1000, 1000)) == (255, 255, 255), f"blend={blend} 背景被污染"
+
+
+def _put_remote_src_doc(client: TestClient, iid: str, src: str):
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    return client.put("/api/layers/document", json={
+        "image_id": iid, "revision": doc["revision"], "pages": [{
+            "width": 200, "height": 200,
+            "layers": [{"type": "image", "name": "远程", "src": src,
+                        "x": 0, "y": 0, "width": 30, "height": 30, "z": 1}],
+        }],
+    }, headers=_hdr())
+
+
+def test_t3_composite_remote_cdn_layer_src(client: TestClient) -> None:
+    """任务 143：真实模板图层 src 是京东 CDN 远程 URL，合成必须支持（白名单域名）。"""
+    iid = _upload_image(client)
+    buf = io.BytesIO()
+    Image.new("RGBA", (30, 30), (255, 0, 0, 255)).save(buf, format="PNG")
+    # monkeypatch 白名单域名的实际下载，避免测试依赖外网
+    from app.api import routes_true_layers as rtl
+    original = getattr(rtl, "_fetch_remote_image", None)
+    rtl._fetch_remote_image = lambda url: buf.getvalue()
+    try:
+        r = _put_remote_src_doc(client, iid, "https://img14.360buyimg.com/imgzone/jfs/t1/a.png")
+        assert r.status_code == 200, r.text
+        out = client.post("/api/layers/composite", json={"image_id": iid}, headers=_hdr())
+        assert out.status_code == 200, out.text
+    finally:
+        rtl._fetch_remote_image = original
+
+
+@pytest.mark.parametrize("bad_url", [
+    "http://127.0.0.1:8000/health",
+    "https://evil.example.com/x.png",
+    "https://img14.360buyimg.com.evil.com/x.png",
+    "file:///etc/passwd",
+])
+def test_t3_composite_rejects_ssrf_remote_src(client: TestClient, bad_url: str) -> None:
+    """安全：远程图层 src 必须白名单域名，杜绝 SSRF/本地文件读取。"""
+    iid = _upload_image(client)
+    r = _put_remote_src_doc(client, iid, bad_url)
+    assert r.status_code == 200, r.text
+    out = client.post("/api/layers/composite", json={"image_id": iid}, headers=_hdr())
+    assert out.status_code in (400, 404), f"{bad_url} 未被拒绝"
 
 
 def test_t3_composite_rejects_foreign_layer_src(client: TestClient) -> None:

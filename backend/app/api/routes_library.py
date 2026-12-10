@@ -16,7 +16,7 @@ from app.core.security import get_current_user
 router = APIRouter(prefix="/api/library", tags=["library"])
 
 _SOURCES = {"upload", "template", "result"}
-_TARGET_TYPES = {"material", "asset"}
+_TARGET_TYPES = {"material", "asset", "template"}
 _KEY_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
@@ -146,14 +146,22 @@ def list_favorites(owner: str = Depends(get_current_user)) -> dict:
                 if a:
                     item["title"] = a.name
                     item["thumb"] = f"/api/images/{a.ref_asset_id}" if a.ref_asset_id else ""
+            elif r.target_type == "template":
+                from app.core import true_layers
+                tpl = next((t for t in true_layers.list_templates(owner)
+                            if t.get("id") == r.target_id), None)
+                item["title"] = (tpl.get("name") if tpl else None) or "系统模板"
+                item["thumb"] = (tpl.get("cover") or "") if tpl else ""
+                items.append(item)
             else:
                 m = s.query(Material).filter(Material.id == r.target_id,
                                              Material.status == "published").first()
                 if m:
                     item["title"] = m.title
                     item["thumb"] = f"/api/cms/assets/{m.thumb_asset_id}"
-            if item["title"]:
+            if item["title"] and r.target_type != "template":
                 items.append(item)
+            # template 分支已 append（未知 id 也要显示兜底项）
         return {"items": items}
 
 
@@ -164,11 +172,14 @@ def add_favorite(body: FavoriteIn, owner: str = Depends(get_current_user)) -> di
     with db.session_scope() as s:
         if body.target_type == "asset":
             _owned_asset(s, body.target_id, owner)
-        else:
+        elif body.target_type == "material":
             m = s.query(Material).filter(Material.id == body.target_id,
                                          Material.status == "published").first()
             if not m:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, "素材不存在")
+        else:  # template：系统公开模板，按 id 格式校验即可
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", body.target_id):
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "模板 id 非法")
         exists = s.query(Favorite).filter(Favorite.owner == owner,
                                           Favorite.target_type == body.target_type,
                                           Favorite.target_id == body.target_id).first()

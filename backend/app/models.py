@@ -147,7 +147,10 @@ class LayerSnapshot(Base):
 
 
 class Template(Base):
-    """页面模板：pages_json 预置多个独立图层（image/text/shape）。"""
+    """页面模板：pages_json 预置多个独立图层（image/text/shape）。
+
+    元数据列供模板中心的筛选维度使用（分类/行业/节日/促销/风格/颜色/版式/尺寸/封面）。
+    """
 
     __tablename__ = "template"
 
@@ -156,6 +159,17 @@ class Template(Base):
     name = Column(String(128), nullable=False)
     pages_json = Column(Text, nullable=False)
     created_at = Column(Float, nullable=False)
+    category = Column(String(64), nullable=True)
+    industry = Column(String(64), nullable=True)
+    festival = Column(String(64), nullable=True)
+    promotion = Column(String(64), nullable=True)
+    style = Column(String(64), nullable=True)
+    color = Column(String(32), nullable=True)
+    layout = Column(String(32), nullable=True)
+    ratio = Column(String(16), nullable=True)
+    cover = Column(String(256), nullable=True)
+    source_url = Column(String(512), nullable=True)
+    source = Column(String(32), nullable=True)
 
 
 class AssetMeta(Base):

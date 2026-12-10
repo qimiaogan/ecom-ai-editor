@@ -1,0 +1,21 @@
+{
+  "task": 123,
+  "date": "2026-12-10",
+  "root_cause": "SpacePage 的模板中心是 span 不可点击；首页与素材页的同名入口指向 /?view=templates，但 HomePage 不读取该参数，视图不会变化。",
+  "fix": "三个入口统一指向 /design（真图层模板中心），那里展示 /api/templates 的 24 条新生成分层模板。",
+  "browser": {
+    "from": "http://127.0.0.1:5173/space",
+    "clicked": "模板中心",
+    "path": "/design",
+    "template_cards": 27,
+    "generated_template_visible": true,
+    "console_errors": 0,
+    "screenshot": "docs/evidence/template-center-nav-fix.png"
+  },
+  "gates": {
+    "frontend_vitest": "21 files, 188 passed",
+    "frontend_lint": "pass",
+    "frontend_build": "pass",
+    "backend_pytest": "315 passed, 1 skipped"
+  }
+}

@@ -39,8 +39,12 @@ function useImage(src: string | null) {
     if (!src) { setImage(null); return; }
     let alive = true;
     const im = new Image();
-    im.crossOrigin = "anonymous";
+    // 远程 CDN 图片（如京东 img14）不返回 CORS 头，设 crossOrigin=anonymous 会直接
+    // 触发 onerror → 画布显示灰框。展示用图片不必读像素（导出走后端合成），
+    // 因此远程图不设 crossOrigin；仅同源/blob 资源可安全保留（此处也无需设置）。
+    if (!/^https?:\/\//i.test(src)) im.crossOrigin = "anonymous";
     im.onload = () => { if (alive) setImage(im); };
+    im.onerror = () => { if (alive) setImage(null); };
     im.src = src;
     return () => { alive = false; };
   }, [src]);
@@ -141,30 +145,32 @@ export default function TrueLayerCanvas({
         <Layer listening={false}>
           <Rect width={width} height={height} fill={background} />
         </Layer>
-        {ordered.map((layer) => {
-          const node = (
-            <LayerNode key={layer.id} layer={layer} src={layer.src ? srcMap[layer.src] : undefined}
+        <Layer>
+          {ordered.map((layer) => (
+            <LayerNode key={layer.id} layer={layer}
+                       src={layer.src ? (srcMap[layer.src] || layer.src) : undefined}
                        nodes={nodes} onSelect={() => { if (mattingMode === "off") onSelect(layer.id); }}
                        onChange={(p) => onChange(layer.id, p)}
                        interactive={mattingMode === "off"} />
-          );
-          return node;
-        })}
-        <Layer>
-          <Transformer ref={trRef} rotateEnabled anchorSize={8}
-                       onTransformEnd={() => {
-                         const node = selectedId ? nodes.current[selectedId] : null;
-                         if (!node) return;
-                         const sx = node.scaleX(), sy = node.scaleY();
-                         const layer = ordered.find((l) => l.id === selectedId);
-                         if (!layer) return;
-                         onChange(selectedId!, {
-                           x: node.x(), y: node.y(), rotation: node.rotation(),
-                           width: Math.max(8, layer.width * sx), height: Math.max(8, layer.height * sy),
-                         });
-                         node.scaleX(1); node.scaleY(1);
-                       }} />
+          ))}
         </Layer>
+        {selectedId && !ordered.find((l) => l.id === selectedId)?.locked && (
+          <Layer>
+            <Transformer ref={trRef} rotateEnabled anchorSize={8}
+                         onTransformEnd={() => {
+                           const node = nodes.current[selectedId] || null;
+                           if (!node) return;
+                           const sx = node.scaleX(), sy = node.scaleY();
+                           const layer = ordered.find((l) => l.id === selectedId);
+                           if (!layer) return;
+                           onChange(selectedId, {
+                             x: node.x(), y: node.y(), rotation: node.rotation(),
+                             width: Math.max(8, layer.width * sx), height: Math.max(8, layer.height * sy),
+                           });
+                           node.scaleX(1); node.scaleY(1);
+                         }} />
+          </Layer>
+        )}
         {pointMode && points.length > 0 && (
           <Layer listening={false}>
             {points.map((p, i) => <Circle key={i} x={p[0]} y={p[1]} radius={5}
@@ -179,8 +185,10 @@ export default function TrueLayerCanvas({
           </Layer>
         )}
       </Stage>
-      <div className="true-canvas-compare" style={{ width: `${Math.min(100, Math.max(0, comparePos))}%` }}
-           data-testid="true-canvas-compare" aria-hidden="true" />
+      {comparePos < 100 && (
+        <div className="true-canvas-compare" style={{ width: `${Math.min(100, Math.max(0, comparePos))}%` }}
+             data-testid="true-canvas-compare" aria-hidden="true" />
+      )}
     </div>
   );
 }
@@ -193,29 +201,39 @@ function LayerNode({ layer, src, nodes, onSelect, onChange, interactive = true }
 }) {
   const image = useImage(layer.type === "image" ? src || null : null);
   if (!layer.visible) return null;
+  const text = layer.content || layer.name;
+  // 文字必须完整显示：估算单行宽度，超出图层宽度时等比缩小字号，
+  // 不用 ellipsis 截成"店铺…"（用户反馈）。超长仍由 wrap 兜底换行。
+  const baseSize = layer.font_size || Math.max(12, layer.height * 0.6);
+  const estWidth = [...text].reduce(
+    (sum, ch) => sum + (/[\u2e80-\u9fff\uff00-\uffef]/.test(ch) ? 1 : 0.55), 0) * baseSize;
+  // 0.92 安全系数：Konva 中文字实际字宽略大于估算，防止末字被裁（如"沸腾"/"20元"）。
+  const fitSize = estWidth > layer.width && estWidth > 0
+    ? Math.max(8, baseSize * (layer.width / estWidth) * 0.92)
+    : baseSize;
   return (
-    <Layer>
-      <Group
-        ref={(n) => { nodes.current[layer.id] = n; }}
-        x={layer.x} y={layer.y} rotation={layer.rotation} opacity={layer.opacity}
-        draggable={interactive && !layer.locked}
-        onClick={onSelect} onTap={onSelect}
-        onDragEnd={(e) => onChange({ x: e.target.x(), y: e.target.y() })}
-        locked={layer.locked}
-      >
-        {layer.type === "text" ? (
-          <Text text={layer.content || layer.name} width={layer.width}
-                fontFamily={layer.font_family || "Arial"}
-                fontSize={layer.font_size || Math.max(12, layer.height * 0.6)}
-                fontStyle={`${layer.font_weight === "bold" ? "bold" : "normal"} ${layer.font_style === "italic" ? "italic" : "normal"}`}
-                textDecoration={layer.text_decoration === "underline" ? "underline" : ""}
-                fill={layer.color || "#1d2129"} align={layer.align || "left"} />
-        ) : image ? (
-          <KonvaImage image={image} width={layer.width} height={layer.height} />
-        ) : (
-          <Rect width={layer.width} height={layer.height} fill="#d9d9d9" stroke="#8c8c8c" strokeDasharray={[4, 4]} />
-        )}
-      </Group>
-    </Layer>
+    <Group
+      ref={(n) => { nodes.current[layer.id] = n; }}
+      x={layer.x} y={layer.y} rotation={layer.rotation} opacity={layer.opacity}
+      draggable={interactive && !layer.locked}
+      onClick={onSelect} onTap={onSelect}
+      onDragEnd={(e) => onChange({ x: e.target.x(), y: e.target.y() })}
+      locked={layer.locked}
+      clipX={0} clipY={0} clipWidth={layer.width} clipHeight={layer.height}
+    >
+      {layer.type === "text" ? (
+        <Text text={text} width={layer.width} height={layer.height}
+              wrap="word" lineHeight={1.2}
+              fontFamily={layer.font_family || "Arial"}
+              fontSize={fitSize}
+              fontStyle={`${layer.font_weight === "bold" ? "bold" : "normal"} ${layer.font_style === "italic" ? "italic" : "normal"}`}
+              textDecoration={layer.text_decoration === "underline" ? "underline" : ""}
+              fill={layer.color || "#1d2129"} align={layer.align || "left"} />
+      ) : image ? (
+        <KonvaImage image={image} width={layer.width} height={layer.height} />
+      ) : (
+        <Rect width={layer.width} height={layer.height} fill="#d9d9d9" stroke="#8c8c8c" strokeDasharray={[4, 4]} />
+      )}
+    </Group>
   );
 }

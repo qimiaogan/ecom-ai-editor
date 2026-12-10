@@ -56,6 +56,50 @@ const layer = (id: string, z: number): TrueLayer => ({
 });
 
 describe("TrueLayerCanvas（@t4 真实交互）", () => {
+  it("@t4b 远程图片不加 crossOrigin（JD CDN 无 CORS 头，加了必然加载失败变灰框）", async () => {
+    const image = layer("remote", 1);
+    image.src = "https://img14.360buyimg.com/imgzone/jfs/t1/x.png";
+    const assignments: string[] = [];
+    const original = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "crossOrigin");
+    Object.defineProperty(HTMLImageElement.prototype, "crossOrigin", {
+      configurable: true,
+      set(v: string) { assignments.push(v); },
+      get() { return assignments[assignments.length - 1] || ""; },
+    });
+    try {
+      render(<TrueLayerCanvas layers={[image]} width={200} height={200}
+                              srcMap={{ [image.src!]: image.src! }}
+                              selectedId={null} onSelect={vi.fn()} onChange={vi.fn()} zoom={1} />);
+      await new Promise((r) => setTimeout(r, 0));
+      expect(assignments).not.toContain("anonymous");
+    } finally {
+      if (original) Object.defineProperty(HTMLImageElement.prototype, "crossOrigin", original);
+    }
+  });
+
+  it("@t4c srcMap 未映射时使用 layer.src 本身（远程模板图片不再变灰框）", async () => {
+    const image = layer("remote2", 1);
+    image.src = "https://img14.360buyimg.com/imgzone/jfs/t1/y.png";
+    let usedSrc = "";
+    const OriginalImage = window.Image;
+    class FakeImage {
+      set src(v: string) { usedSrc = v; setTimeout(() => this.onload?.(new Event("load")), 0); }
+      get src() { return usedSrc; }
+      crossOrigin = "";
+      onload: ((e: Event) => void) | null = null;
+      onerror: ((e: Event) => void) | null = null;
+    }
+    (window as unknown as { Image: typeof Image }).Image = FakeImage as unknown as typeof Image;
+    try {
+      render(<TrueLayerCanvas layers={[image]} width={200} height={200} srcMap={{}}
+                              selectedId={null} onSelect={vi.fn()} onChange={vi.fn()} zoom={1} />);
+      await new Promise((r) => setTimeout(r, 10));
+      expect(usedSrc).toBe(image.src);
+    } finally {
+      (window as unknown as { Image: typeof Image }).Image = OriginalImage;
+    }
+  });
+
   it("@t4 按 z 顺序渲染 N 个独立节点", () => {
     const { container } = render(
       <TrueLayerCanvas layers={[layer("b", 2), layer("a", 1)]} width={200} height={200}

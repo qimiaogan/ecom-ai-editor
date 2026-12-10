@@ -5,12 +5,15 @@ SQLAlchemy engine 按当前 DATABASE_URL 惰性（重）建，便于测试切到
 """
 from __future__ import annotations
 
+import logging
 from contextlib import contextmanager
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 _settings = get_settings()
 _engine = None
@@ -60,6 +63,17 @@ def init_db() -> None:
     import app.models  # noqa: F401 触发表注册
     Base.metadata.create_all(_get_engine())
     _ensure_column("layer_document", "pages_json", "TEXT")
+    # 模板中心筛选维度列（旧库幂等补列，不丢已有模板）
+    for column in ("category", "industry", "festival", "promotion", "style",
+                   "color", "layout", "ratio", "cover", "source_url", "source"):
+        _ensure_column("template", column, "TEXT")
+    # 模板导入载荷入库：运行时以数据库为准。
+    # DB 不可用时降级为内存运行（与 backfill_legacy_owners 一致），不阻断启动。
+    from app.core.true_layers import seed_templates
+    try:
+        seed_templates()
+    except Exception as exc:  # pragma: no cover - 仅 DB 不可用时触发
+        logger.warning("模板种子入库失败（DB 不可用？）：%s", exc)
     # 任务 88：历史归属回填（幂等）；局部 import 避免 store ↔ db 循环依赖。
     from app.core.store import backfill_legacy_owners
     backfill_legacy_owners()

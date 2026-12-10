@@ -19,11 +19,13 @@ const renderAt = (path: string) => render(
 );
 
 describe("LibraryPage 三 Tab（@s8）", () => {
-  it("@s8 我的空间：渲染资产区与 5 项侧栏", () => {
+  it("@s8 我的空间：渲染资产区与统一 6 项侧栏（最近使用已移除）", () => {
     renderAt("/library/assets");
     expect(document.querySelector('[data-testid="lib-assets"]')).not.toBeNull();
-    expect(document.querySelectorAll(".lib-nav a").length).toBe(5);
-    expect(document.querySelector(".lib-nav a.active")?.textContent).toBe("我的空间");
+    expect(document.querySelectorAll(".lib-nav a").length).toBe(6);
+    expect(document.querySelector(".lib-nav a.active")?.textContent).toBe("素材库");
+    expect([...document.querySelectorAll(".lib-nav a")]
+      .find((a) => a.textContent === "模板中心")?.getAttribute("href")).toBe("/templates");
   });
 
   it("@s8 收藏夹：按路径切换 tab 与标题", () => {

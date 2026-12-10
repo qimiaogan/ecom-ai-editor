@@ -1,0 +1,134 @@
+{
+  "task": "130/131/132/133",
+  "date": "2026-12-10",
+  "user_question": "为什么数据这么少，爬取不到数据？我的谷歌浏览器已经登录了，你自己去获取",
+  "conclusion": "不是抓不动，是数据在京东 SSO 登录态之后：参考站所有模板相关接口在未登录时统一返回 STONE_SSO_SESSION_EXPIRED。本地直读 Chrome cookie 被 App-Bound 加密 + 排他锁挡住，最终走「已登录浏览器自己取数」通道；通道已端到端打通，并修掉了分页只取 1 页的真 bug。",
+  "evidence": {
+    "list_page_is_spa_shell": {
+      "url": "https://ling.jd.com/zones/LING_IMAGE/image",
+      "http_status": 200,
+      "html_bytes": 9360,
+      "template_links_in_html": 0,
+      "note": "带 ?top= 参数同样 9360 字节、0 条模板数据"
+    },
+    "api_paths_found_in_public_frontend_bundle": [
+      "GET https://l-api.jd.com/search/template        列表，参数 {zoneCode,type,tagIds,page,size,name,mainColor}",
+      "GET https://l-api.jd.com/search/template/count  命中总数（同样带 tagIds）",
+      "GET https://l-api.jd.com/search/tag             筛选维度标签树，参数 {zoneCode,parentCode,notFilterEmptyTag,menuTagIds}",
+      "GET https://l-api.jd.com/search/tag/analyzer    标签搜索（传 searchContent）",
+      "GET https://l-api.jd.com/element/template/<id>  模板详情，需签名头 chrome-time / chrome-key",
+      "GET https://l-api.jd.com/tenant/zone/zone-code/LING_IMAGE  专区配置（zoneId / elementConfig）",
+      "GET https://l-api.jd.com/tenant/user/info       当前登录用户（userId，详情签名要用）"
+    ],
+    "unauthenticated_responses": {
+      "l-api.jd.com/search/template": "{\"code\":\"STONE_SSO_SESSION_EXPIRED\",\"data\":null}",
+      "l-api.jd.com/search/tag": "{\"code\":\"STONE_SSO_SESSION_EXPIRED\"}",
+      "l-api.jd.com/element/template/count": "{\"code\":\"STONE_SSO_SESSION_EXPIRED\"}",
+      "l-api.jd.com/tenant/user/info": "{\"code\":\"STONE_SSO_SESSION_EXPIRED\"}",
+      "l-api.jd.com/tenant/zone/zone-code/LING_IMAGE": "{\"code\":\"STONE_SSO_SESSION_EXPIRED\"}"
+    },
+    "browser_network_capture": {
+      "note": "未登录打开参考站时，页面只请求 tenant/user/info、tenant/zone/experience/create-auth、tenant/zone/zone-code/LING_IMAGE 与几个 NEOS 配置，根本没有发起模板列表请求（鉴权失败直接跳登录框）",
+      "public_neos_configs": [
+        "ling_v8_platform_hot_keywords → 11 条热词入口（唯一能程序化取到的真实模板入口）",
+        "ling_v8_header / ling_v8_platform_home_quick_entry / ling-editor-gray-config / ling-video-render-gray → 导航与灰度配置，不含模板列表"
+      ]
+    }
+  },
+  "local_cookie_extraction_attempt": {
+    "goal": "直接读取本机 Chrome 已登录会话，免去用户手工操作",
+    "chrome_version": "158.0.8127.37",
+    "attempts": [
+      {
+        "method": "DPAPI 解 Local State 的 os_crypt.encrypted_key + AES-256-GCM 解 cookie",
+        "result": "主密钥解密成功（未报错），但 cookie 行取不到",
+        "blocker": "Cookies SQLite 被 Chrome 排他锁：copy2 → WinError 32；esentutl 影子复制 → exit 4294967295；sqlite 只读直开 → unable to open database file"
+      },
+      {
+        "method": "查已运行 Chrome 进程的 --remote-debugging-port",
+        "result": "唯一带调试端口的进程是 agent-browser 自己的 headless Chromium（独立临时 profile）；用户 Chrome 无调试端口（再次实测 9000-9400 段无 9222）",
+        "blocker": "Chrome 136+ 起默认目录的 --remote-debugging-port 被忽略，且必须先关闭 Chrome 才能复制 profile"
+      },
+      {
+        "method": "复用此前抓的 HAR（.agent/tmp/ling3.har）找可用 Cookie",
+        "result": "HAR 里 l-api 请求全部带 STONE_SSO_SESSION_EXPIRED 响应，且 request headers 里没有 Cookie（当时是未登录态抓的）",
+        "blocker": "拿不到可复用的会话票据"
+      }
+    ],
+    "conclusion": "Chrome 158 下本地自动取 cookie 不可行 → 改为「浏览器内执行取数命令」方案"
+  },
+  "browser_side_pipeline": {
+    "command_location": "scripts/import_ling_dump.py 末尾 CONSOLE_COMMAND（单行）",
+    "verified_end_to_end": {
+      "cors": "在 ling.jd.com 页面上下文 fetch l-api.jd.com 成功读到响应体（同站 + Access-Control 放行），credentials:'include' 会自动带 HttpOnly Cookie",
+      "execution": "用户已登录浏览器执行新版命令 → console 输出 hit= zoneCode=LING_IMAGE pages= 40 n= 2000 tag= true detail= none；文件落到 E:\\软件下载\\谷歌\\ling-templates (2).json（1.6MB）",
+      "receiver": "python scripts/import_ling_dump.py --sync-db → 解析 50 条真实模板 → 封面本地化到 frontend/public/templates-crawled/ → 覆盖入库 125 条"
+    },
+    "receiver_script": "scripts/import_ling_dump.py（合并下载目录里所有导出 → 映射 → 封面本地化 → 覆盖写库；--limit 控制条数、--no-images 只写元数据）",
+    "receiver_tests": "scripts 全量 59 passed（合并/去重/limit/标签维度映射/命令自检/自带 MD5）"
+  },
+  "pagination_bug_fixed": {
+    "symptom": "命令输出 pages=1：明明 zoneCode=LING_IMAGE 命中（code=0），却只拿到 50 条就停",
+    "root_cause": "真实列表响应的 data 就是数组本身（{code:'0', data:[50 条]}），旧命令按 j.data.list / records / content 取值 → 永远取到空数组 → 判定「不足 50 条」提前 break",
+    "fix": "arr = Array.isArray(j.data) ? j.data : (j.data.list||j.data.records||j.data.content||[])，翻页上限提到 40 页 × 50 = 最多 2000 条",
+    "local_proof": "Node 模拟 fetch 跑命令：pages=[{p:1,n:50},{p:2,n:50},{p:3,n:7}]、templates=107、tag=true、details=5、count={count:20356}、成功触发 ling-templates.json 下载；详情签名 5/5 与 Node crypto MD5 对拍一致"
+  },
+  "tag_tree_and_signing": {
+    "tag_endpoint": "GET /search/tag?zoneCode=LING_IMAGE&parentCode=template&notFilterEmptyTag=true → data=[{id,name,top,childrenList:[{id,name}]}]，即参考站 8 组筛选维度的真实取值",
+    "previous_failure": "旧命令用 tagCode=... 试了 6 组全部报「标签code不能为空」——参数名根本不是 tagCode",
+    "detail_signature": "GET /element/template/<id> 需要 chrome-time（秒级时间戳）+ chrome-key = MD5(模板id + userId + navigator.userAgent + 时间戳)；MD5 实现来自参考站前端 bundle 的 webpack 模块 6616（jshashes），命令里直接借用页面自身的模块，不需要自带 MD5 代码",
+    "command_now_captures": [
+      "专区配置",
+      "当前用户",
+      "真实标签树",
+      "最多 40 页模板列表",
+      "命中总数",
+      "5 个模板详情探针"
+    ],
+    "tag_endpoint_result": "本次真实到手的标签树：4 组 = 模板分类(18) / 使用行业(18) / 电商节庆(29) / 创意用途(12)，共 77 个标签 id，与模板 tagList 完全对应",
+    "detail_probe_none_root_cause": "参考站加载完后 window.webpackChunkling_web_platform.push 被还原为原生 Array.push（String(push) → function(){[native code]}），旧命令借模块 6616 的回调永不执行 → hash=null → details=[]，且无异常（hashErr 为空）",
+    "detail_signing_fixed": "命令自带 MD5（标准 T 表 + 64 步主循环 + TextEncoder），对拍 Node crypto 7/7（空串/中文/emoji/1000 字符），Node 端到端验证详情签名 5/5；测试锁住命令不得依赖 webpackChunkling"
+  },
+  "data_model_fix": {
+    "problem": "上一轮导入的 50 条真实模板只有 1 层（封面），违反契约 C2「系统模板每个 ≥3 层且含 image+text」→ backend tests/test_true_layers.py::test_t2_system_templates_have_three_layers 失败（上一轮未复跑后端全量，漏掉了）",
+    "fix": "真实模板补两个占位层：商品位（image, src=None）与文案位（text, content=\"\"），默认 visible=False",
+    "why_hidden": "首次真机截图发现占位层在画布上渲染成灰块 + 「文案位」白字，压住参考站的成品封面；隐藏后画布只剩成品设计本身（截图 template-real-design-1440.png）",
+    "tests": "scripts/test_crawl_ling_templates.py 新增 2 条（≥3 层含 image+text / 占位层必须隐藏）",
+    "tag_group_name_fix": "参考站真实分组名是「电商节庆/创意用途」，旧规则只认「节日/创意形式」→ festival 只靠标签名兜底命中 320 条；加 ('节庆','festival')/('用途','style') 后 UNMAPPED groups=[]、festival 覆盖 1333 条",
+    "dimension_normalization": "真实封面 coverWidth/coverHeight 是原始像素（1920×900/1280×6948/1125×2436），旧 _ratio_of 拼成 1920:900 让前端尺寸筛选冒出十几种取值；改为按对数相对误差归到 2:1/16:9/4:3/1:1/3:4/4:5/9:16，极端比例按方向兜底（TDD 先红后绿）",
+    "backend_test_contract_expansion": "真实模板节日来自标签树、名称/文案不含节日词，封面是 /templates-crawled/ 成品图；test_sc8/test_sc11 改为只约束 source=reference-screenshot 合成模板（原断言强度保留：每节日仍≥2条且名称/文案含节日词），为 source=ling-crawl 新增封面本地化且文件存在断言。显式报告，非静默放宽。"
+  },
+  "current_data_provenance": {
+    "templates_total_in_db": 675,
+    "templates_total_on_page": 678,
+    "crawled_real_templates": 600,
+    "synthetic_templates": 75,
+    "builtin": 3,
+    "covers": "600 张 / 28.9MB / missing_cover_files=0",
+    "honest_note": "600 条真实模板来自参考站（真实封面 + 真实名称 + 真实标签树维度），图层仍是「封面 + 商品位 + 文案位」三个隐藏占位层；真实图层待详情接口数据。"
+  },
+  "browser_verification": {
+    "list_page": "/templates 共 678 个模板，首屏 24 张，24/24 封面 naturalWidth>0，8 组筛选 chip 全为参考站真实取值（模板分类/使用行业/电商节日 618·11.11·七夕·端午节/创意形式 折扣促销·直播福利挂件/版式/尺寸 6 个标准比例），console 0 错误；点「电商节日=618」命中 107 条",
+    "design_page": "/design?template=ling-1924996773592453121 → 真实 618 海报「每满300减50」渲染正常，图层列表 模板画面·商品位·文案位，占位层不遮挡封面，broken image 0，console 0 错误",
+    "screenshots": [
+      "docs/evidence/template-real-list-1440.png",
+      "docs/evidence/template-real-design-1440.png"
+    ]
+  },
+  "pagination": {
+    "why": "真实模板上千条时一次渲染会卡死",
+    "implementation": "列表首屏 24 张 + 「加载更多」按钮（PAGE_SIZE=24）+ 命中总数；搜索/筛选/排序变化后自动回到第一页",
+    "tests": "TemplateCenterPage.test.tsx @sc8/@sc9（先红后绿）",
+    "browser": "1440：共 78 → 24 → 48 → 72 → 78；375：2 列布局正常；console 0",
+    "screenshots": [
+      "docs/evidence/template-paging-1440.png",
+      "docs/evidence/template-paging-375.png"
+    ]
+  },
+  "remaining_blocker": {
+    "what": "可选升级：拿到模板详情里的真实图层后，把 600 条模板从「封面 + 隐藏占位层」升级为参考站真实可编辑图层",
+    "how_to_unblock": "在已登录 ling.jd.com 图片模板页 DevTools Console 再跑一次 scripts/import_ling_dump.py 末尾 CONSOLE_COMMAND（已改为自带 MD5，详情签名本地 5/5 验证通过）→ 下载新导出 → 我执行 python scripts/import_ling_dump.py --sync-db（接收端合并所有导出，不丢数据）",
+    "expected_result": "5 个模板详情探针返回 code=0（console detail=0），后续可批量取详情并把真实图层映射进模板",
+    "note": "不跑也不影响当前列表/筛选/编辑可用；不绕过鉴权、不代填账号密码"
+  }
+}

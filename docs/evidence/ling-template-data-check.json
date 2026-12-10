@@ -1,0 +1,34 @@
+{
+  "task": "119-122",
+  "date": "2026-12-10",
+  "source": "https://ling.jd.com/zones/LING_IMAGE/image",
+  "crawl": {
+    "public_config": "https://services.jd.com/neos/data?env=prod&id=ling_v8_platform_hot_keywords",
+    "login_required": true,
+    "private_data_collected": false,
+    "hot_keywords": 11,
+    "generated_templates": 24
+  },
+  "api": {
+    "templates_total": 27,
+    "generated_layered_templates": 24
+  },
+  "browser": {
+    "url": "http://127.0.0.1:5173/design",
+    "template_cards": 27,
+    "generated_template_text_visible": true,
+    "expanded_template": "广告banner",
+    "expanded_layer_rows": 8,
+    "console_errors": 0,
+    "screenshot": "docs/evidence/ling-template-data-design.png"
+  },
+  "gates": {
+    "backend_pytest": "315 passed, 1 skipped",
+    "scripts_pytest": "10 passed",
+    "frontend_vitest": "21 files, 187 passed",
+    "frontend_lint": "pass",
+    "frontend_build": "pass",
+    "script_check": "模板数据一致：24 条",
+    "ruff": "未安装，改用 python -m compileall 语法检查"
+  }
+}

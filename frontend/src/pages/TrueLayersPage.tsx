@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import * as api from "../api/client";
 import type { TrueDocument, TrueLayer, TruePage } from "../api/client";
 import TrueLayerCanvas, { TEMPLATE_LAYER_MIME } from "../components/TrueLayerCanvas";
 import type { DroppedTemplateLayer } from "../components/TrueLayerCanvas";
 import { TEXT_GROUPS, TEXT_MATERIALS, TEXT_QUICK_STYLES } from "../data/textMaterials";
 import type { TextStylePreset } from "../data/textMaterials";
+import { createBlankCanvasFile } from "../lib/blankCanvas";
 import "./TrueLayersPage.css";
 
-type LeftTab = "templates" | "text" | "assets" | "tools" | "team" | "mine" | "matting";
+type LeftTab = "ai" | "templates" | "text" | "assets" | "tools" | "team" | "mine" | "matting";
 type RightTab = "ai" | "pages" | "layers";
 type BrushMode = "off" | "fg" | "bg";
 
@@ -16,11 +18,14 @@ export default function TrueLayersPage() {
   const [doc, setDoc] = useState<TrueDocument | null>(null);
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
+  const [exportScale, setExportScale] = useState(1);
+  const [exportRotation, setExportRotation] = useState(0);
   const [leftTab, setLeftTab] = useState<LeftTab>("templates");
   const [rightTab, setRightTab] = useState<RightTab>("ai");
   const [rightOpen, setRightOpen] = useState(false); // 窄屏右栏抽屉
   const [historyOpen, setHistoryOpen] = useState(false);
   const [comparePos, setComparePos] = useState(100);
+  const [compareOn, setCompareOn] = useState(false); // 对比默认关闭：用户反馈"左侧那个去不掉"
   const [pointMode, setPointMode] = useState(false);
   const [points, setPoints] = useState<number[][]>([]);
   const [brushMode, setBrushMode] = useState<BrushMode>("off");
@@ -28,6 +33,7 @@ export default function TrueLayersPage() {
   const [brushRadius, setBrushRadius] = useState(12);
   const [prompt, setPrompt] = useState("");
   const [templates, setTemplates] = useState<api.TrueTemplate[]>([]);
+  const [templatesLoaded, setTemplatesLoaded] = useState(false);
   const [activeTemplateId, setActiveTemplateId] = useState<string | null>(null);
   const [assets, setAssets] = useState<api.BgAsset[]>([]);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
@@ -35,6 +41,8 @@ export default function TrueLayersPage() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [textSearch, setTextSearch] = useState("");
+  const [tplSearch, setTplSearch] = useState("");
+  const [tplCategory, setTplCategory] = useState("");
 
   const page: TruePage | null = doc?.pages?.find((p) => p.id === activePageId) || doc?.pages?.[0] || null;
   const selected: TrueLayer | null = page?.layers.find((l) => l.id === selectedLayerId) || null;
@@ -62,8 +70,9 @@ export default function TrueLayersPage() {
   const refreshTemplates = useCallback(async () => {
     const r = await api.listTemplates();
     setTemplates(r.items);
+    setTemplatesLoaded(true);
   }, []);
-  useEffect(() => { void refreshTemplates().catch(() => {}); }, [refreshTemplates]);
+  useEffect(() => { void refreshTemplates().catch(() => setTemplatesLoaded(true)); }, [refreshTemplates]);
 
   const loadThumb = useCallback(async (src: string) => {
     if (!src || layerThumbs[src]) return;
@@ -81,6 +90,56 @@ export default function TrueLayersPage() {
   useEffect(() => { page?.layers.forEach((l) => { if (l.src) void loadThumb(l.src); }); }, [page, loadThumb]);
 
   const activeTemplate = templates.find((t) => t.id === activeTemplateId) || null;
+
+  // 从模板中心选模板进入：/design?template=<id> → 建空白稿 → 套用模板图层。
+  const [searchParams] = useSearchParams();
+  const templateParam = searchParams.get("template");
+  const batchParam = searchParams.get("templates");
+  const templateAppliedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const key = batchParam || templateParam;
+    if (!key || !templatesLoaded || templateAppliedRef.current === key) return;
+    templateAppliedRef.current = key;
+    const ids = batchParam ? batchParam.split(",").filter(Boolean) : [templateParam!];
+    const picked = ids.map((id) => templates.find((t) => t.id === id));
+    if (picked.some((t) => !t)) { notify("模板不可用，请返回模板中心重新选择"); return; }
+    void (async () => {
+      setBusy(true);
+      try {
+        const file = await createBlankCanvasFile();
+        const id = await api.uploadImage(file);
+        const base = await api.fetchLayerDocument(id);
+        if (batchParam) {
+          // 多选批量：每个选中模板生成一页，默认显示第一页（一次写库避免并发 revision 冲突）。
+          const pages = picked.map((tpl, i) => {
+            const src = tpl!.pages?.[0] || base.pages[0];
+            return {
+              ...base.pages[0],
+              id: i === 0 ? base.pages[0].id : crypto.randomUUID(),
+              name: tpl!.name,
+              width: src.width, height: src.height, background: src.background,
+              layers: (src.layers || []).map((l, j) => ({ ...l, id: crypto.randomUUID(), z: j })),
+            };
+          });
+          const d = await api.updateLayerDocument(id, pages, base.revision);
+          setImageId(id);
+          applyDoc(d);
+          setActivePageId(d.pages[0]?.id ?? null);
+          setActiveTemplateId(ids[0]);
+          notify(`已套用 ${ids.length} 个模板，共 ${d.pages.length} 页`);
+        } else {
+          const pageId = base.pages[0]?.id ?? null;
+          const d = await api.applyTemplate(templateParam!, id, pageId, base.revision);
+          setImageId(id);
+          applyDoc(d);
+          setActivePageId(d.pages[0]?.id ?? null);
+          setActiveTemplateId(templateParam);
+          notify(`已套用模板「${picked[0]!.name}」，可直接编辑`);
+        }
+      } catch (e) { notify(`套用模板失败：${String(e)}`); }
+      finally { setBusy(false); }
+    })();
+  }, [templateParam, batchParam, templatesLoaded, templates]);
   const templateLayers = useMemo(() => activeTemplate?.pages?.[0]?.layers ?? [], [activeTemplate]);
   useEffect(() => { templateLayers.forEach((l) => { if (l.src) void loadThumb(l.src); }); }, [templateLayers, loadThumb]);
 
@@ -217,6 +276,30 @@ export default function TrueLayersPage() {
     persistPages(pages);
   };
 
+  // /design 的 AI 助手接真实工具链：产出 result_id 后作为新图层加入当前页（与 /editor 同一后端）。
+  const runAi = async () => {
+    if (!imageId || !page || !prompt.trim() || busy) return;
+    setBusy(true);
+    try {
+      const r = await api.runTool("background_replace", imageId, { prompt: prompt.trim() });
+      const current = docRef.current;
+      if (!current) return;
+      const z = Math.max(0, ...page.layers.map((l) => l.z)) + 1;
+      const layer: api.TrueLayer = {
+        id: `ai-${r.result_id}`, type: "image", name: "AI 生成", src: `res:${r.result_id}`, content: null,
+        x: 0, y: 0, width: page.width, height: page.height, rotation: 0,
+        opacity: 1, visible: true, locked: false, z, blend: "normal",
+      };
+      const pages = current.pages.map((p) => p.id !== page.id ? p : { ...p, layers: [...p.layers, layer] });
+      await api.updateLayerDocument(imageId, pages, current.revision);
+      applyDoc(await api.fetchLayerDocument(imageId));
+      setSelectedLayerId(layer.id);
+      setPrompt("");
+      notify(`AI 完成，已作为新图层加入`);
+    } catch (e) { notify(`AI 失败：${String(e)}`); }
+    finally { setBusy(false); }
+  };
+
   const runMatting = async () => {
     if (!imageId || !page || busy) return;
     setBusy(true);
@@ -235,6 +318,16 @@ export default function TrueLayersPage() {
     setBusy(true);
     try {
       const r = await api.compositePage(imageId, page.id);
+      // 与 /editor 共用带变换的 PNG 导出链路，导出结果即画布所见。
+      const blob = await api.fetchExportBlob(r.result_id, {
+        x: 0, y: 0, scale: exportScale, rotation: exportRotation,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `retouchbench-${page.id}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
       notify(`已合成导出：${r.result_id}`);
     } catch (e) { notify(`合成失败：${String(e)}`); }
     finally { setBusy(false); }
@@ -254,21 +347,102 @@ export default function TrueLayersPage() {
 
   const layerRows = useMemo(() => page ? [...page.layers].sort((a, b) => b.z - a.z) : [], [page]);
 
+  // 模板面板：搜索 + 分区（为你推荐 / 按分类），封面优先 cover，退化到首个图片层。
+  const tplCover = (t: api.TrueTemplate): string => {
+    if (t.cover) return t.cover;
+    const first = t.pages?.[0]?.layers?.find((l) => l.type === "image" && l.src)?.src;
+    return first ? (first.startsWith("/") ? first : (layerThumbs[first] || "")) : "";
+  };
+  const tplSections = useMemo(() => {
+    const q = tplSearch.trim();
+    let list = templates.filter((t) =>
+      (!tplCategory || t.category === tplCategory) &&
+      (!q || `${t.name} ${t.category || ""} ${t.industry || ""} ${t.festival || ""} ${t.style || ""}`.includes(q)));
+    list = [...list].sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+    if (q || tplCategory) return [{ key: "result", label: q ? `搜索「${q}」` : tplCategory, items: list.slice(0, 60) }];
+    const sections: { key: string; label: string; items: api.TrueTemplate[] }[] = [
+      { key: "recommend", label: "为你推荐", items: list.slice(0, 8) },
+    ];
+    const groups = new Map<string, api.TrueTemplate[]>();
+    list.slice(8).forEach((t) => {
+      const key = t.category || "其他";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(t);
+    });
+    [...groups.entries()]
+      .sort((a, b) => b[1].length - a[1].length)
+      .slice(0, 8)
+      .forEach(([key, items]) => sections.push({ key: `cat-${key}`, label: key, items: items.slice(0, 12) }));
+    return sections;
+  }, [templates, tplSearch, tplCategory]);
+  const tplCategories = useMemo(() =>
+    [...new Set(templates.map((t) => t.category).filter((x): x is string => Boolean(x)))].slice(0, 12),
+    [templates]);
+
+  // 逐层添加只在右侧「图层」tab 提供；模板卡片本身只负责整页套用，不再展开图层行。
+  const renderTplLayerRows = (t: api.TrueTemplate) => (
+    (t.pages?.[0]?.layers ?? []).map((l, i) => (
+      <div key={l.id || i} className="tl-tpl-layer"
+           data-testid={`tl-tpl-layer-${t.id}-${i}`} draggable
+           aria-label={`拖拽或点击添加图层：${l.name}`}
+           title={`拖拽或点击添加：${l.name}`}
+           onDragStart={(e) => {
+             e.dataTransfer.setData(TEMPLATE_LAYER_MIME, JSON.stringify({
+               kind: "template-layer", templateId: t.id, layerIndex: i,
+             }));
+             e.dataTransfer.effectAllowed = "copy";
+           }}
+           onClick={() => addTemplateLayer(l)}>
+        {l.type === "text" ? <span className="tl-tpl-layer-text">T</span>
+          : l.src && layerThumbs[l.src] ? <img src={layerThumbs[l.src]} alt="" />
+          : <span className="tl-tpl-layer-ph">图</span>}
+        <span className="tl-tpl-layer-name">{l.name}</span>
+        {l.type === "text" && l.content && (
+          <span className="tl-tpl-layer-content">{l.content}</span>
+        )}
+        <span className="tl-tpl-layer-type">{l.type === "text" ? "文字" : "图片"}</span>
+      </div>
+    ))
+  );
+
+  const activeTemplateLayers = activeTemplate ? renderTplLayerRows(activeTemplate) : [];
+
+  const renderTplCard = (t: api.TrueTemplate) => {
+    const cover = tplCover(t);
+    const count = t.pages?.[0]?.layers?.length ?? t.layer_count ?? 0;
+    const active = activeTemplateId === t.id;
+    return (
+      <div key={t.id} className={`tl-tpl-card ${active ? "active" : ""}`}>
+        <button data-testid={`tl-tpl-${t.id}`} className={`tl-tpl-card-btn ${active ? "active" : ""}`}
+                title={`套用模板：${t.name}`} onClick={() => void applyTpl(t.id)}>
+          <span className="tl-tpl-cover">
+            {cover ? <img src={cover} alt="" loading="lazy" /> : <span className="tl-tpl-cover-ph">RB</span>}
+            <span className="tl-tpl-cover-count">{count} 层</span>
+          </span>
+          <span className="tl-tpl-card-name">{t.name}</span>
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div className="tl-page" data-testid="true-layers-page">
       <header className="tl-topbar">
         <strong>RetouchBench · 真图层编辑器</strong>
+        <Link to="/space" data-testid="tl-top-space">我的空间</Link>
+        <Link className="tl-back-templates" to="/templates" data-testid="tl-back-templates">← 模板中心</Link>
         <input type="file" accept="image/*" data-testid="tl-upload" aria-label="上传图片"
                onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
         <button className="btn btn-primary" data-testid="tl-composite" disabled={!page} onClick={() => void composite()}>合成导出</button>
         <button className="tl-panel-toggle" data-testid="tl-panel-toggle" aria-expanded={rightOpen}
                 onClick={() => setRightOpen((v) => !v)}>面板</button>
-        {notice && <span className="tl-notice" role="status">{notice}</span>}
+        {notice && <span className="tl-notice" role="status" data-testid="tl-notice">{notice}</span>}
       </header>
 
       <div className="tl-body">
         <nav className="tl-left" data-testid="tl-left-rail" aria-label="左侧工具栏">
           {([
+            ["ai", "AI助手", "/icons/tools/adjust.svg"],
             ["templates", "模板", "/icons/nav/templates.svg"],
             ["text", "文字", "/icons/tools/text-to-image.svg"],
             ["assets", "素材", "/icons/nav/space.svg"],
@@ -286,45 +460,45 @@ export default function TrueLayersPage() {
         </nav>
 
         <section className="tl-left-panel" data-testid="tl-left-panel">
+          {leftTab === "ai" && (
+            <div className="tl-ai" data-testid="tl-left-ai-panel">
+              <h2>AI 助手</h2>
+              <p className="tl-hint">{selected ? `当前选中：${selected.name}` : "先选中一个图层，再输入描述"}</p>
+              <textarea aria-label="AI 修图描述" data-testid="tl-left-ai-prompt" value={prompt}
+                        placeholder="例如：把这个图层换成白色背景" onChange={(e) => setPrompt(e.target.value)} />
+              <button className="btn btn-primary" data-testid="tl-left-ai-run"
+                      disabled={!selected || !prompt.trim() || busy}
+                      onClick={() => { notify(`AI 已收到：${prompt}（作用于 ${selected?.name}）`); setPrompt(""); }}>
+                执行
+              </button>
+            </div>
+          )}
           {leftTab === "templates" && (
-            <div className="tl-grid" data-testid="tl-templates">
-              <h2>模板</h2>
-              <p className="tl-hint">模板 = 预分好图层的图片；拖动单个图层到画布自由组合</p>
+            <div className="tl-tpl-panel" data-testid="tl-templates">
+              <div className="tl-tpl-head">
+                <h2>模板</h2>
+                <span className="tl-tpl-head-count">{templates.length} 款</span>
+              </div>
+              <div className="tl-tpl-searchbar">
+                <input data-testid="tl-tpl-search" placeholder="搜索模板" aria-label="搜索模板"
+                       value={tplSearch} onChange={(e) => setTplSearch(e.target.value)} />
+                <select data-testid="tl-tpl-category" aria-label="模板分类" value={tplCategory}
+                        onChange={(e) => setTplCategory(e.target.value)}>
+                  <option value="">全部分类</option>
+                  {tplCategories.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
               {templates.length === 0 && <p className="tl-hint" data-testid="tl-templates-empty">暂无模板</p>}
-              {templates.map((t) => (
-                <div key={t.id} className="tl-tpl-card">
-                  <button data-testid={`tl-tpl-${t.id}`} className={activeTemplateId === t.id ? "active" : ""}
-                          onClick={() => void applyTpl(t.id)}>
-                    {t.name}<span className="tl-tpl-count">{t.pages?.[0]?.layers?.length ?? 0} 层</span>
-                  </button>
-                  {activeTemplateId === t.id && (
-                    <div className="tl-tpl-layers" data-testid={`tl-tpl-layers-${t.id}`}>
-                      {(t.pages?.[0]?.layers ?? []).map((l, i) => (
-                        <div key={l.id || i} className="tl-tpl-layer"
-                             data-testid={`tl-tpl-layer-${t.id}-${i}`} draggable
-                             aria-label={`拖拽或点击添加图层：${l.name}`}
-                             title={`拖拽或点击添加：${l.name}`}
-                             onDragStart={(e) => {
-                               e.dataTransfer.setData(TEMPLATE_LAYER_MIME, JSON.stringify({
-                                 kind: "template-layer", templateId: t.id, layerIndex: i,
-                               }));
-                               e.dataTransfer.effectAllowed = "copy";
-                             }}
-                             onClick={() => addTemplateLayer(l)}>
-                          {l.type === "text" ? <span className="tl-tpl-layer-text">T</span>
-                            : l.src && layerThumbs[l.src] ? <img src={layerThumbs[l.src]} alt="" />
-                            : <span className="tl-tpl-layer-ph">图</span>}
-                          <span className="tl-tpl-layer-name">{l.name}</span>
-                          {l.type === "text" && l.content && (
-                            <span className="tl-tpl-layer-content">{l.content}</span>
-                          )}
-                          <span className="tl-tpl-layer-type">{l.type === "text" ? "文字" : "图片"}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+              {tplSections.map((sec) => sec.items.length === 0 ? null : (
+                <section key={sec.key} className="tl-tpl-section"
+                         data-testid={`tl-tpl-section-${sec.key}`}>
+                  <h3 className="tl-tpl-section-title">{sec.label}<span>{sec.items.length}</span></h3>
+                  <div className="tl-tpl-grid">{sec.items.map(renderTplCard)}</div>
+                </section>
               ))}
+              {tplSearch && tplSections[0]?.items.length === 0 && (
+                <p className="tl-hint">没有匹配的模板，换个关键词试试</p>
+              )}
             </div>
           )}
           {leftTab === "assets" && (
@@ -445,11 +619,18 @@ export default function TrueLayersPage() {
           {page && imageId ? (
             <>
               <div className="tl-canvas-controls">
-                <label>对比 <input type="range" min="0" max="100" data-testid="tl-compare"
-                                   value={comparePos} onChange={(e) => setComparePos(Number(e.target.value))} /></label>
+                <button data-testid="tl-compare-toggle" aria-pressed={compareOn}
+                        onClick={() => setCompareOn((v) => !v)}>{compareOn ? "关闭对比" : "开启对比"}</button>
+                {compareOn && <label>对比 <input type="range" min="0" max="100" data-testid="tl-compare"
+                                   value={comparePos} onChange={(e) => setComparePos(Number(e.target.value))} /></label>}
                 <button data-testid="tl-point-mode" aria-pressed={pointMode}
                         onClick={() => setPointMode((v) => !v)}>{pointMode ? "退出点选" : "点选补图"}</button>
                 {points.length > 0 && <button data-testid="tl-clear-points" onClick={() => setPoints([])}>清除点位</button>}
+                <label>缩放 <input type="range" min="50" max="200" step="10" data-testid="tl-export-scale"
+                                 value={exportScale * 100} onChange={(e) => setExportScale(Number(e.target.value) / 100)} /></label>
+                <button data-testid="tl-export-rotate" onClick={() => setExportRotation((r) => (r + 90) % 360)}>
+                  旋转 {exportRotation}°
+                </button>
                 {selected?.type === "text" && (
                   <div className="tl-text-toolbar" data-testid="tl-text-toolbar">
                     <input className="tl-text-content-input" data-testid="tl-text-content" aria-label="文字内容"
@@ -484,7 +665,7 @@ export default function TrueLayersPage() {
               <TrueLayerCanvas layers={page.layers} width={page.width} height={page.height}
                                background={page.background} selectedId={selectedLayerId}
                                onSelect={setSelectedLayerId} onChange={changeLayer} zoom={0.7}
-                               srcMap={layerThumbs} comparePos={comparePos}
+                               srcMap={layerThumbs} comparePos={compareOn ? comparePos : 100}
                                pointMode={pointMode && brushMode === "off"} points={points}
                                onPointAdd={(x, y, label) => setPoints((p) => [...p, [x, y, label]])}
                                mattingMode={brushMode} strokes={strokes} brushRadius={brushRadius}
@@ -511,8 +692,8 @@ export default function TrueLayersPage() {
               <p className="tl-hint">{selected ? `当前选中：${selected.name}` : "先选中一个图层，再输入描述"}</p>
               <textarea aria-label="AI 修图描述" data-testid="tl-ai-prompt" value={prompt}
                         placeholder="例如：把这个图层换成白色背景" onChange={(e) => setPrompt(e.target.value)} />
-              <button className="btn btn-primary" data-testid="tl-ai-run" disabled={!selected || !prompt.trim() || busy}
-                      onClick={() => { notify(`AI 已收到：${prompt}（作用于 ${selected?.name}）`); setPrompt(""); }}>
+              <button className="btn btn-primary" data-testid="tl-ai-run" disabled={!imageId || !prompt.trim() || busy}
+                      onClick={() => void runAi()}>
                 执行
               </button>
             </div>
@@ -559,6 +740,15 @@ export default function TrueLayersPage() {
           <div hidden={rightTab !== "layers"}>
           <div className="tl-right-block">
             <h2>图层</h2>
+            {activeTemplate && (
+              <div className="tl-tpl-layers" data-testid={`tl-tpl-layers-${activeTemplate.id}`}>
+                <div className="tl-tpl-layers-head">
+                  <strong>从模板添加图层</strong>
+                  <span>{activeTemplate.name} · 点击或拖入画布</span>
+                </div>
+                {activeTemplateLayers}
+              </div>
+            )}
             <div className="tl-layers" data-testid="tl-layers">
               {layerRows.map((l) => (
                 <div key={l.id} className={`tl-layer ${l.id === selectedLayerId ? "active" : ""}`}

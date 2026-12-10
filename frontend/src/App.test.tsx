@@ -1,6 +1,21 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor, act, within } from "@testing-library/react";
+import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import EditorPage from "./pages/EditorPage";
+
+// /editor 已废弃为重定向；本文件锁定 EditorPage 组件自身的能力（工具/历史/批量/翻转等），
+// 路由重定向契约单独在 AppRedirect.test.tsx 验证。
+const renderEditor = () => render(<BrowserRouter><EditorPage /></BrowserRouter>);
+
+// 图层稿测试只验证图层列表控件与模式切换：jsdom 无 canvas/konva 能力，统一桩掉。
+vi.mock("./lib/blankCanvas", () => ({
+  createBlankCanvasFile: vi.fn(async () => new File(["x"], "blank.png", { type: "image/png" })),
+}));
+vi.mock("./components/TrueLayerCanvas", () => ({
+  default: () => <div data-testid="ed-true-canvas-mock" />,
+  TEMPLATE_LAYER_MIME: "application/x-rb-template-layer",
+}));
 
 // 结果图切换由工具控制台驱动；测试中直接暴露两个入口，便于锁定 blob URL 生命周期。
 vi.mock("./components/ToolConsole", () => ({
@@ -69,6 +84,7 @@ vi.mock("./api/client", () => ({
   adminMaterials: vi.fn(async () => ({ items: [] })),
   adminAudit: vi.fn(async () => ({ items: [] })),
   listUserAssets: vi.fn(async () => ({ items: [] })),
+  listTemplates: vi.fn(async () => ({ items: [] })),
   listFavorites: vi.fn(async () => ({ items: [] })),
   listRecycle: vi.fn(async () => ({ items: [] })),
   createUserAsset: vi.fn(async () => ({ id: "ua-1" })),
@@ -80,6 +96,21 @@ vi.mock("./api/client", () => ({
   snapshotLayers: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
   layerUndo: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
   layerRedo: vi.fn(async () => ({ layers: [], revision: 0, history_seq: 0 })),
+  // 真图层稿（与整图并存）：模板套用 + 文档读写。
+  fetchLayerDocument: vi.fn(async () => ({
+    image_id: "img-1", revision: 0, history_seq: 0,
+    pages: [{ id: "p1", name: "页1", width: 800, height: 800, background: "#fff", layers: [] }],
+  })),
+  updateLayerDocument: vi.fn(async (_id: string, pages: unknown, revision: number) => ({
+    image_id: "img-1", revision: revision + 1, history_seq: 0, pages,
+  })),
+  applyTemplate: vi.fn(async () => ({
+    image_id: "img-1", revision: 1, history_seq: 0,
+    pages: [{ id: "p1", name: "页1", width: 800, height: 800, background: "#fff", layers: [
+      { id: "l1", type: "text", name: "文案1", src: null, content: "店铺活动", x: 0, y: 0,
+        width: 100, height: 30, rotation: 0, opacity: 1, visible: true, locked: false, z: 0, blend: "normal" },
+    ] }],
+  })),
   resultUrl: vi.fn(() => ""),
   DELIVERY_RATIOS: ["1:1"],
 }));
@@ -145,14 +176,14 @@ describe("App 管理页守卫", () => {
 describe("App 工作台修图直达", () => {
   it("@s2 读取 URL 的 tool/prompt 并传给工具控制台", async () => {
     window.history.pushState({}, "", "/editor?tool=erase&prompt=%E7%A7%BB%E9%99%A4%E6%9D%82%E7%89%A9");
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(screen.getByTestId("tool-initial").textContent).toBe("erase"));
     expect(screen.getByTestId("tool-example").textContent).toBe("移除杂物");
   });
 
   it("@n3 素材卡进工作台：模板参考层 + prompt 预填 + 默认换背景", async () => {
     window.history.pushState({}, "", "/editor?template=beauty-flatlay&prompt=%E7%BE%8E%E5%A6%86%E7%A7%8D%E8%8D%89%E5%B9%B3%E9%93%BA");
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(screen.getByTestId("tool-example").textContent).toContain("美妆种草平铺"));
     expect(screen.getByTestId("tool-initial").textContent).toBe("background_replace");
     const ref = screen.getByTestId("template-reference");
@@ -160,7 +191,7 @@ describe("App 工作台修图直达", () => {
   });
 
   it("@s7-reg 上传图片自动登记进我的空间", async () => {
-    render(<App />);
+    renderEditor();
     const input = screen.getByTestId("upload-input") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "商品图.png", { type: "image/png" })] } });
     await waitFor(() => expect(api.createUserAsset).toHaveBeenCalledWith(expect.objectContaining({
@@ -169,7 +200,7 @@ describe("App 工作台修图直达", () => {
   });
 
   it("@s7-reg 工具产出结果自动登记进我的空间", async () => {
-    render(<App />);
+    renderEditor();
     fireEvent.click(await screen.findByTestId("result-r1"));
     await waitFor(() => expect(api.createUserAsset).toHaveBeenCalledWith(expect.objectContaining({
       source: "result", ref_asset_id: "r1",
@@ -178,7 +209,7 @@ describe("App 工作台修图直达", () => {
 
   it("@e2 画布工具条常驻 5 个非 AI 工具", async () => {
     (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-tools");
-    render(<App />);
+    renderEditor();
     const input = screen.getByTestId("upload-input") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
     await waitFor(() => {
@@ -192,7 +223,7 @@ describe("App 工作台修图直达", () => {
     (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-ai");
     (api.runTool as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ result_id: "ai-r1" });
     (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:ai-result");
-    render(<App />);
+    renderEditor();
     const input = screen.getByTestId("upload-input") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
     await waitFor(() => expect((api.uploadImage as unknown as ReturnType<typeof vi.fn>)).toHaveBeenCalled());
@@ -209,7 +240,7 @@ describe("App 工作台修图直达", () => {
     (api.runTool as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ result_id: "canvas-r1" });
     (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:canvas-result");
     (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-canvas");
-    render(<App />);
+    renderEditor();
     const input = screen.getByTestId("upload-input") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
     const flipBtn = await screen.findByRole("button", { name: "水平翻转" });
@@ -232,7 +263,7 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     );
     const listHistorySpy = listHistory as unknown as ReturnType<typeof vi.fn>;
 
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(login).toHaveBeenCalled());
     expect(document.getElementById("history-panel")?.textContent).toBe("");
     expect(listHistorySpy).not.toHaveBeenCalled();
@@ -249,7 +280,7 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
       })
     );
 
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
     expect(listTools).not.toHaveBeenCalled();
 
@@ -266,7 +297,7 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     listHistory.mockResolvedValue([
       { result_id: "rh1", tool: "background_replace", ts: 1 },
     ]);
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(screen.getByTestId("layer-panel-empty")).toBeTruthy());
     expect(screen.queryByTestId("layer-rh1")).toBeNull();
     expect(screen.queryByText("背景图层")).toBeNull();
@@ -281,7 +312,7 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     (api.uploadImage as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("img-stack");
     const fetchResult = api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>;
     fetchResult.mockImplementation(async (id: string) => `blob:${id}`);
-    render(<App />);
+    renderEditor();
     const input = screen.getByTestId("upload-input") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
     await waitFor(() => expect(screen.getByTestId("layer-r2")).toBeTruthy()); // 等历史结果层加载
@@ -300,7 +331,7 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     (api.fetchMyPlan as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       plan: "pro", version: 1,
     });
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
     expect(screen.queryByText(/套餐已更新为/)).toBeNull();
   });
@@ -308,7 +339,7 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
   it("@s5 工作台不展示套餐与剩余额度", async () => {
     login.mockResolvedValue({ access_token: "token-2", token_type: "bearer" });
     fetchUsage.mockResolvedValue({ plan: "pro", limit: 300, used: 1, remaining: 299 });
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
     expect(document.body.textContent).not.toMatch(/套餐|剩余/);
   });
@@ -317,7 +348,7 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
 describe("App 顶栏登录信息（用户反馈回归）", () => {
   it("工作台顶栏显示当前账号并提供登录入口", async () => {
     login.mockResolvedValue({ access_token: "token-auth-ui", token_type: "bearer" });
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(screen.getByTestId("topbar-user").textContent).toContain("demo"));
     const link = screen.getByTestId("topbar-login") as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe("/auth");
@@ -338,7 +369,7 @@ describe("App 结果图 blob 生命周期（E2E 回归）", () => {
       .mockReturnValueOnce(new Promise<string>((resolve) => { resolveSecond = resolve; }));
 
     try {
-      render(<App />);
+      renderEditor();
       await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
       fireEvent.click(screen.getByTestId("result-r1"));
       await waitFor(() => expect(fetchResult).toHaveBeenCalledWith("r1"));
@@ -360,7 +391,7 @@ describe("App 结果图 blob 生命周期（E2E 回归）", () => {
 describe("App 免费模式工具产出", () => {
   it("单图产出与批量完成后不展示额度，只刷新历史/图层", async () => {
     login.mockResolvedValue({ access_token: "token-usage", token_type: "bearer" });
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
 
     fireEvent.click(screen.getByTestId("result-r1"));
@@ -370,7 +401,7 @@ describe("App 免费模式工具产出", () => {
 
   it("@s6 工作台有明确标注的本地静态赞助位", async () => {
     login.mockResolvedValue({ access_token: "token-sponsor", token_type: "bearer" });
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
     const banner = screen.getByTestId("sponsor-banner");
     expect(banner.textContent).toContain("赞助");
@@ -386,7 +417,7 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
       .mockRejectedValueOnce(new Error('401 {"detail":"invalid or missing token"}'))
       .mockResolvedValue({ plan: "free", limit: 100, used: 0, remaining: 100 });
 
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(api.clearToken).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
     await waitFor(() => expect(screen.getByTestId("batch-done")).toBeTruthy());
@@ -404,7 +435,7 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
       .mockRejectedValueOnce(new Error('401 {"detail":"token 已因套餐变更作废，请重新登录"}'))
       .mockResolvedValue({ plan: "free", limit: 100, used: 0, remaining: 100 });
 
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(api.clearToken).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
     await waitFor(() => expect(screen.getByTestId("batch-done")).toBeTruthy());
@@ -438,16 +469,50 @@ describe("App 我的空间中转与深链恢复", () => {
   it("/editor?image= 深链重新打开之前的文件继续编辑", async () => {
     (api.fetchImageUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:deep-link");
     window.history.pushState({}, "", "/editor?image=img-1");
-    render(<App />);
+    renderEditor();
     await waitFor(() => expect(api.fetchImageUrl).toHaveBeenCalledWith("img-1"));
     await waitFor(() => expect((screen.getByTestId("canvas-before") as HTMLImageElement).getAttribute("src"))
       .toBe("blob:deep-link"));
+  });
+
+  it("我的空间的模板中心入口进入模板列表页", async () => {
+    window.history.pushState({}, "", "/space");
+    render(<App />);
+    const link = screen.getByText("模板中心").closest("a");
+    expect(link?.getAttribute("href")).toBe("/templates");
+    fireEvent.click(link as HTMLAnchorElement);
+    await waitFor(() => expect(window.location.pathname).toBe("/templates"));
+  });
+
+  it("/editor?view=history 直接打开历史面板", async () => {
+    window.history.pushState({}, "", "/editor?view=history");
+    renderEditor();
+    await waitFor(() => {
+      const tab = screen.getByRole("tab", { name: "历史" });
+      expect(tab.getAttribute("aria-selected")).toBe("true");
+    });
+  });
+});
+
+describe("统一侧边栏", () => {
+  const LABELS = ["热门推荐", "模板中心", "我的空间", "素材库", "收藏夹", "回收站"];
+  const PATHS = ["/", "/templates", "/space", "/library/assets", "/library/favorites", "/library/recycle"];
+
+  it("各页面共用同一套侧边栏入口，点收藏夹/回收站后其余入口不消失", async () => {
+    for (const path of PATHS) {
+      window.history.pushState({}, "", path);
+      const { unmount } = render(<App />);
+      await waitFor(() => expect(screen.getAllByTestId("side-nav").length).toBeGreaterThan(0));
+      const nav = screen.getAllByTestId("side-nav")[0];
+      for (const label of LABELS) expect(nav.textContent).toContain(label);
+      unmount();
+    }
   });
 });
 
 describe("App /editor 左侧竖向按钮导航", () => {
   it("6 项竖向按钮常驻，工具带 AI 徽标，模板 role=tab 兼容", async () => {
-    render(<App />);
+    renderEditor();
     for (const k of ["templates", "text", "assets", "tools", "team", "mine"]) {
       const btn = screen.getByTestId(`ed-left-${k}`);
       expect(btn.getAttribute("role")).toBe("tab");
@@ -460,7 +525,7 @@ describe("App /editor 左侧竖向按钮导航", () => {
   });
 
   it("点击竖向按钮逐项切换左侧面板并同步选中态", async () => {
-    render(<App />);
+    renderEditor();
     const keys = ["templates", "text", "assets", "tools", "team", "mine"];
     for (const k of keys) {
       fireEvent.click(screen.getByTestId(`ed-left-${k}`));
@@ -474,7 +539,7 @@ describe("App /editor 左侧竖向按钮导航", () => {
 
 describe("App /editor 文字素材库与画布样式栏", () => {
   it("文字 tab 展示素材库，点击素材在画布创建文字并显示顶部样式栏", async () => {
-    render(<App />);
+    renderEditor();
     fireEvent.click(screen.getByTestId("ed-left-text"));
     expect(screen.getByTestId("ed-text-search")).toBeTruthy();
     expect(screen.getByTestId("ed-text-group-基础文字")).toBeTruthy();
@@ -486,7 +551,7 @@ describe("App /editor 文字素材库与画布样式栏", () => {
   });
 
   it("顶部样式栏修改字号与颜色会作用到画布文字", async () => {
-    render(<App />);
+    renderEditor();
     fireEvent.click(screen.getByTestId("ed-left-text"));
     fireEvent.click(screen.getByTestId("ed-text-material-hero-sale"));
     await waitFor(() => expect(screen.getByTestId("ed-text-toolbar")).toBeTruthy());
@@ -502,7 +567,7 @@ describe("App /editor 文字素材库与画布样式栏", () => {
 
 describe("App /editor 文字素材拖入与拖动", () => {
   it("文字素材可拖入空白画布成为图层，图层可拖动并保留位置", async () => {
-    render(<App />);
+    renderEditor();
     fireEvent.click(screen.getByTestId("ed-left-text"));
     const card = screen.getByTestId("ed-text-material-hero-sale");
     fireEvent.dragStart(card, { dataTransfer: { setData: vi.fn(), effectAllowed: "" } });
@@ -532,7 +597,7 @@ describe("App /editor 文字素材拖入与拖动", () => {
 describe("App 新工作台三栏布局（用户设计稿）", () => {
   it("左侧模板库可切换并套用 prompt 到工具控制台", async () => {
     login.mockResolvedValue({ access_token: "token-tpl", token_type: "bearer" });
-    render(<App />);
+    renderEditor();
     fireEvent.click(await screen.findByRole("tab", { name: "模板" }));
     fireEvent.click(screen.getByTestId("template-white"));
     expect(document.querySelector<HTMLElement>("[data-testid='tool-example']")?.textContent)
@@ -541,7 +606,7 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
 
   it("左侧工具 / 中间画布 / 右侧图层历史常驻，工具栏与空状态引导齐全", async () => {
     login.mockResolvedValue({ access_token: "token-layout", token_type: "bearer" });
-    render(<App />);
+    renderEditor();
 
     expect(document.querySelector(".tool-rail")).toBeTruthy();
     expect(document.querySelector(".workspace")).toBeTruthy();
@@ -559,7 +624,7 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
 
   it("模板可写入工具表单，右侧标签可在图层/历史间切换", async () => {
     login.mockResolvedValue({ access_token: "token-tabs", token_type: "bearer" });
-    render(<App />);
+    renderEditor();
     await screen.findByTestId("tool-example");
 
     fireEvent.click(screen.getByTestId("ed-left-templates"));
@@ -579,7 +644,7 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
 
   it("工具栏上传后“加入批量”把当前图送入批量面板", async () => {
     login.mockResolvedValue({ access_token: "token-batchadd", token_type: "bearer" });
-    render(<App />);
+    renderEditor();
 
     const file = new File(["x"], "product.png", { type: "image/png" });
     fireEvent.change(screen.getByTestId("upload-input") as HTMLInputElement, {
@@ -594,7 +659,7 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
 
   it("批量面板“添加图片”上传后自动加入批量选中集", async () => {
     login.mockResolvedValue({ access_token: "token-batch-add", token_type: "bearer" });
-    render(<App />);
+    renderEditor();
 
     fireEvent.click(await screen.findByTestId("batch-add-images"));
     const file = new File(["x"], "batch.png", { type: "image/png" });
@@ -604,5 +669,75 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
 
     await waitFor(() => expect(screen.getByTestId("batch-add-request").textContent).toBe("img-1"));
     expect(document.getElementById("batch-panel")?.hasAttribute("hidden")).toBe(false);
+  });
+});
+
+describe("图层稿模式（与整图并存）", () => {
+  const TPL = {
+    id: "t1", name: "测试模板", owner: "sys", cover: null, category: null,
+    pages: [{ id: "p1", name: "页1", width: 800, height: 800, background: "#fff", layers: [
+      { id: "l1", type: "text", name: "文案1", src: null, content: "店铺活动", x: 0, y: 0,
+        width: 100, height: 30, rotation: 0, opacity: 1, visible: true, locked: false, z: 0, blend: "normal" },
+    ] }],
+  };
+
+  it("@layers 模板套用后进入图层稿模式，图层行具备显隐/上移/下移/删除", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
+    expect(screen.getByTestId("ed-mode-layers").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("ed-true-layer-l1")).toBeTruthy();
+    expect(screen.getByTestId("ed-true-vis-l1")).toBeTruthy();
+    expect(screen.getByTestId("ed-true-up-l1")).toBeTruthy();
+    expect(screen.getByTestId("ed-true-down-l1")).toBeTruthy();
+    expect(screen.getByTestId("ed-true-del-l1")).toBeTruthy();
+    // 整图能力仍在：翻转等按钮不能因进入图层稿而消失。
+    expect([...document.querySelectorAll(".canvas-actions button")].map((b) => b.textContent))
+      .toContain("水平翻转");
+  });
+
+  it("@layers 点显隐写回文档；整图模式隐藏真图层画布", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-vis-l1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("ed-true-vis-l1"));
+    await waitFor(() => expect(api.updateLayerDocument).toHaveBeenCalled());
+    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    await waitFor(() => expect(document.querySelector('[data-testid="ed-true-canvas"]')).toBeNull());
+    expect(screen.getByTestId("ed-mode-image").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("@layers 成图就是成图图层就是图层：套用时隐藏烘焙成品图、保留可编辑散层可见", async () => {
+    // 导入脚本已修正组坐标与文字坐标，散层能正确拼出原稿；成品图是烘焙好的
+    // 不可编辑成图（文字已画进像素），必须隐藏，否则与散层文字画两遍。
+    const mixedTpl = {
+      ...TPL,
+      pages: [{ ...TPL.pages[0], layers: [
+        { id: "master", type: "image", name: "模板画面", src: "/tpl-cover.jpg", content: null,
+          x: 0, y: 0, width: 800, height: 800, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 0, blend: "normal" },
+        ...TPL.pages[0].layers,
+        { id: "mask-jpg", type: "image", name: "蒙版7", src: "https://cdn/x.jpg", content: null,
+          x: 276, y: 709, width: 524, height: 91, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 11, blend: "normal" },
+      ] }],
+    };
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [mixedTpl] });
+    (api.applyTemplate as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      image_id: "img-1", revision: 1, history_seq: 0, pages: mixedTpl.pages,
+    });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-vis-master")).toBeTruthy());
+    expect(screen.getByTestId("ed-true-vis-master").textContent).toBe("隐");
+    expect(screen.getByTestId("ed-true-vis-mask-jpg").textContent).toBe("显");
+    await waitFor(() => {
+      const lastCall = (api.updateLayerDocument as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1);
+      const layers = lastCall?.[1][0].layers as { id: string; visible: boolean }[];
+      expect(layers.find((l) => l.id === "master")?.visible).toBe(false);
+      expect(layers.find((l) => l.id === "mask-jpg")?.visible).toBe(true);
+    });
   });
 });
