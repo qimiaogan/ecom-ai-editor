@@ -11,7 +11,7 @@
 ## 已完成队列（2026-12-11，用户反馈页面功能不可用并给三张参照图）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/components/PagePanel.tsx/css/test.tsx`、`frontend/src/components/TemplateApplyDialog.tsx/css/test.tsx`（新）、`frontend/src/components/DesignImportDialog.tsx/css/test.tsx`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/page-template-apply-dialog.png`、`page-import-dialog.png`、`page-import-result.png`。
 
-- [x] **171 页面功能修复**：页面缩略图改为整页合成预览（不扣配额、按 revision 缓存）；模板点击弹「添加为新页面/覆盖所有页面」，后端 `apply_template` 新增 mode 深拷贝；页面菜单新增空白页与导入设计稿弹窗（PNG/JPG/WEBP，PSD/Sketch 提示先导出）。TDD 后端 2 用例 + 前端组件用例；真机验证 1→2→3→4 页与弹窗、console 0；后端 343 passed/1 skipped + 前端 285 passed + tsc 0。待提交/push。
+- [x] **171 页面功能修复**：页面缩略图改为整页合成预览（不扣配额、按 revision 缓存）；模板点击弹「添加为新页面/覆盖所有页面」，后端 `apply_template` 新增 mode 深拷贝；页面菜单新增空白页与导入设计稿弹窗（PNG/JPG/WEBP，PSD/Sketch 提示先导出）。TDD 后端 2 用例 + 前端组件用例；真机验证 1→2→3→4 页与弹窗、console 0；后端 343 passed/1 skipped + 前端 285 passed + tsc 0。已提交 `0b3a9b4` 并 push。
 
 ## 已完成队列（2026-12-11，用户给三张「批量导入商品」参照图并同意替换方案）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/components/BatchReplaceProducts.tsx/css/test.tsx`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/batch-replace-step1.png`、`batch-replace-step2.png`、`batch-replace-final.png`。
