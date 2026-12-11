@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–169 全部 `[x]`（137 为合并/跳过项）；任务 169 让整图显示当前图层页合成图，并去掉工作区重复的素材页签。
+- **已做**：任务 01–170 全部 `[x]`（137 为合并/跳过项）；任务 170 用「批量替换商品」向导替代底部批量台。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户给三张「批量导入商品」参照图并同意替换方案）
+> 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/components/BatchReplaceProducts.tsx/css/test.tsx`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/batch-replace-step1.png`、`batch-replace-step2.png`、`batch-replace-final.png`。
+
+- [x] **170 批量替换商品向导取代底部批量台**：删除 workspace-lower/工作区页签/BatchConsole/加入批量；顶栏入口打开两步弹窗（商品图层选择→素材/收藏/上传按序映射→写回 src）。后端裸素材 id 放宽为 `[A-Za-z0-9_-]{1,64}`，修复友好 id 合成 404；前端选中态按唯一 key 去重。TDD 前端 4 组件用例 + 1 端到端 + 后端 1 用例；真机走通并截图、console 0；后端 341 passed/1 skipped + 前端 282 passed + tsc 0。待提交/push。
 
 ## 已完成队列（2026-12-11，用户问「整图为什么不显示整图？批量/素材的意义」）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/whole-image-preview-and-tabs.png`。

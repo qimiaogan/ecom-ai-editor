@@ -352,6 +352,24 @@ def test_t3_composite_merges_visible_layers(client: TestClient) -> None:
     assert store.get_bytes(f"res:{rid}")
 
 
+def test_t3_composite_accepts_friendly_asset_id(client: TestClient) -> None:
+    """我的空间素材 ref_asset_id 可能是友好名，图层引用它时合成不能 404。"""
+    iid = _upload_image(client)
+    page = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()["pages"][0]
+    buf = io.BytesIO()
+    Image.new("RGBA", (40, 40), (10, 20, 30, 255)).save(buf, format="PNG")
+    src = "new-year-gift"
+    store.put_bytes(src, buf.getvalue(), owner="alice")
+    r = client.post("/api/layers/add", json={
+        "image_id": iid, "page_id": page["id"],
+        "layer": {"type": "image", "name": "友好素材", "src": src,
+                  "x": 0, "y": 0, "width": 40, "height": 40, "z": 9},
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    out = client.post("/api/layers/preview", json={"image_id": iid}, headers=_hdr())
+    assert out.status_code == 200, out.text
+
+
 def test_t3_preview_returns_png_without_quota(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """整图预览只合成当前页给画布看：返回 PNG 字节，且不扣 AI 配额。"""
     from app.api import routes_true_layers as routes_tl

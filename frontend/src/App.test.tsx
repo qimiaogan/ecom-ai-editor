@@ -35,27 +35,6 @@ vi.mock("./components/ToolConsole", () => ({
   ),
 }));
 
-// 批量完成后父组件需刷新剩余额度；测试中保留原有标题/工具清单调用并暴露完成入口。
-vi.mock("./components/BatchConsole", async () => {
-  const React = await import("react");
-  const api = await import("./api/client");
-  return {
-    default: ({ onDone, addRequest, onAddImages }: {
-      onDone?: () => void;
-      addRequest?: { ids: string[]; seq: number } | null;
-      onAddImages?: () => void;
-    }) => {
-      React.useEffect(() => { void api.listTools().catch(() => undefined); }, []);
-      return React.createElement("div", null,
-        React.createElement("div", null, "批量面板"),
-        React.createElement("button", { "data-testid": "batch-add-images", onClick: () => onAddImages?.() }, "添加图片"),
-        React.createElement("span", { "data-testid": "batch-add-request" }, addRequest?.ids.join(",") || ""),
-        React.createElement("button", { "data-testid": "batch-done", onClick: () => onDone?.() }, "batch done")
-      );
-    },
-  };
-});
-
 // 首屏竞态回归：登录写入 token 前不得发起需要鉴权的工具清单请求。
 vi.mock("./api/client", () => ({
   login: vi.fn(),
@@ -220,10 +199,10 @@ describe("App 工作台修图直达", () => {
     });
   });
 
-  it("@ui 工作区只留画布/批量，素材不重复出现在下方", () => {
+  it("@ui 底部工作区页签与重复素材面板已移除", () => {
     renderEditor();
-    const tabs = [...document.querySelectorAll(".workspace-tabs [role=tab]")].map((b) => b.textContent);
-    expect(tabs).toEqual(["画布", "批量"]);
+    expect(document.querySelector(".workspace-tabs")).toBeNull();
+    expect(document.getElementById("batch-panel")).toBeNull();
     expect(document.getElementById("asset-panel")).toBeNull();
   });
 
@@ -280,7 +259,7 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
     await waitFor(() => expect(listHistorySpy).toHaveBeenCalled());
   });
 
-  it("登录完成前不调用工具清单，登录后再加载", async () => {
+  it("登录完成前不发起鉴权请求，登录后再加载历史", async () => {
     let resolveLogin!: () => void;
     login.mockReturnValue(
       new Promise((resolve) => {
@@ -290,13 +269,13 @@ describe("App 首屏鉴权顺序（401 回归）", () => {
 
     renderEditor();
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
-    expect(listTools).not.toHaveBeenCalled();
+    expect(listHistory).not.toHaveBeenCalled();
+    expect(api.fetchUsage).not.toHaveBeenCalled();
 
     await act(async () => {
       resolveLogin();
     });
-    await waitFor(() => expect(listTools).toHaveBeenCalled());
-    expect(screen.getByTestId("batch-done")).toBeTruthy();
+    await waitFor(() => expect(listHistory).toHaveBeenCalled());
     expect(screen.getByText("历史记录")).toBeTruthy();
   });
 
@@ -403,7 +382,6 @@ describe("App 免费模式工具产出", () => {
     await waitFor(() => expect(screen.getByTestId("result-r1")).toBeTruthy());
 
     fireEvent.click(screen.getByTestId("result-r1"));
-    fireEvent.click(screen.getByTestId("batch-done"));
     await waitFor(() => expect(document.body.textContent).not.toMatch(/套餐|剩余/));
   });
 
@@ -428,7 +406,7 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
     renderEditor();
     await waitFor(() => expect(api.clearToken).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
-    await waitFor(() => expect(screen.getByTestId("batch-done")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("历史记录")).toBeTruthy());
     expect(screen.queryByText(/工具清单加载失败/)).toBeNull();
   });
 
@@ -446,7 +424,7 @@ describe("App 残留失效 token 自愈（真机 401 回归）", () => {
     renderEditor();
     await waitFor(() => expect(api.clearToken).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(login).toHaveBeenCalledWith("demo", "demo1234"));
-    await waitFor(() => expect(screen.getByTestId("batch-done")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("历史记录")).toBeTruthy());
     expect(screen.queryByText(/历史加载失败/)).toBeNull();
   });
 });
@@ -654,7 +632,7 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
 
     const topbar = document.querySelector(".app-topbar") as HTMLElement;
     expect(within(topbar).getByText("上传图片")).toBeTruthy();
-    expect(within(topbar).getByText("加入批量")).toBeTruthy();
+    expect(within(topbar).getByText("批量替换商品")).toBeTruthy();
     expect(within(topbar).getByText("导出 PNG")).toBeTruthy();
 
     expect(screen.getByTestId("canvas-blank")).toBeTruthy();
@@ -682,40 +660,10 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
     expect(document.getElementById("history-panel")?.hasAttribute("hidden")).toBe(false);
     expect(document.getElementById("layer-panel")?.hasAttribute("hidden")).toBe(true);
 
-    const lowerTabs = screen.getByRole("tablist", { name: "工作区面板" });
-    expect(within(lowerTabs).queryByRole("tab", { name: "素材" })).toBeNull();
     fireEvent.click(screen.getByTestId("ed-left-assets"));
     expect(screen.getByTestId("ed-panel-assets").hasAttribute("hidden")).toBe(false);
   });
 
-  it("工具栏上传后“加入批量”把当前图送入批量面板", async () => {
-    login.mockResolvedValue({ access_token: "token-batchadd", token_type: "bearer" });
-    renderEditor();
-
-    const file = new File(["x"], "product.png", { type: "image/png" });
-    fireEvent.change(screen.getByTestId("upload-input") as HTMLInputElement, {
-      target: { files: [file] },
-    });
-    await waitFor(() => expect(api.uploadImage).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByText("1 张图片")).toBeTruthy());
-
-    fireEvent.click(within(document.querySelector(".app-topbar") as HTMLElement).getByText("加入批量"));
-    expect(screen.getByTestId("batch-add-request").textContent).toBe("img-1");
-  });
-
-  it("批量面板“添加图片”上传后自动加入批量选中集", async () => {
-    login.mockResolvedValue({ access_token: "token-batch-add", token_type: "bearer" });
-    renderEditor();
-
-    fireEvent.click(await screen.findByTestId("batch-add-images"));
-    const file = new File(["x"], "batch.png", { type: "image/png" });
-    fireEvent.change(screen.getByTestId("upload-input") as HTMLInputElement, {
-      target: { files: [file] },
-    });
-
-    await waitFor(() => expect(screen.getByTestId("batch-add-request").textContent).toBe("img-1"));
-    expect(document.getElementById("batch-panel")?.hasAttribute("hidden")).toBe(false);
-  });
 });
 
 describe("图层稿模式（与整图并存）", () => {
@@ -979,5 +927,53 @@ describe("图层稿模式（与整图并存）", () => {
     await waitFor(() => expect(screen.getByTestId("ed-true-vis-master")).toBeTruthy());
     expect(screen.getByTestId("ed-true-vis-master").textContent).toBe("显");
     expect(screen.getByTestId("ed-true-vis-ph-text").textContent).toBe("隐");
+  });
+});
+
+describe("批量导入商品", () => {
+  it("顶部入口打开向导，按选择顺序把多张图写回商品图层", async () => {
+    const goodsTpl = {
+      id: "t1", name: "测试模板", owner: "sys", cover: null, category: null,
+      pages: [{ id: "p1", name: "页1", width: 800, height: 800, background: "#fff", layers: [
+        { id: "g1", type: "image", name: "商品1", src: "old1", content: null,
+          x: 0, y: 0, width: 100, height: 100, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 2, blend: "normal", role: "商品" },
+        { id: "g2", type: "image", name: "商品2", src: "old2", content: null,
+          x: 120, y: 0, width: 100, height: 100, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 1, blend: "normal", role: "商品" },
+      ] }],
+    };
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [goodsTpl] });
+    (api.applyTemplate as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      image_id: "img-1", revision: 1, history_seq: 0, pages: goodsTpl.pages,
+    });
+    (api.listUserAssets as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ items: [
+      { id: "ua-green", name: "green.png", category: "", source: "upload",
+        ref_asset_id: "asset-green", created_at: 1 },
+    ] });
+    (api.uploadBgAsset as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      asset_id: "asset-red", url: "/api/assets/background/asset-red", width: 100, height: 100,
+    });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-layer-g1")).toBeTruthy());
+
+    fireEvent.click(screen.getByTestId("batch-replace-products"));
+    expect(screen.getByTestId("brp-dialog")).toBeTruthy();
+    expect(screen.getByTestId("brp-layer-g1").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("brp-next"));
+    fireEvent.click(screen.getByTestId("brp-asset-ua-green"));
+    fireEvent.change(screen.getByTestId("brp-upload-input"), {
+      target: { files: [new File(["x"], "red.png", { type: "image/png" })] },
+    });
+    await waitFor(() => expect(screen.getByTestId("brp-selected").textContent).toContain("已选中 2/2"));
+    fireEvent.click(screen.getByTestId("brp-finish"));
+    await waitFor(() => {
+      const call = (api.updateLayerDocument as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1);
+      const layers = (call?.[1][0].layers as { id: string; src: string }[]);
+      expect(layers.find((l) => l.id === "g1")?.src).toBe("asset-green");
+      expect(layers.find((l) => l.id === "g2")?.src).toBe("asset-red");
+    });
+    expect(screen.queryByTestId("brp-dialog")).toBeNull();
   });
 });

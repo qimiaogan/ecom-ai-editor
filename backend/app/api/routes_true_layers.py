@@ -357,8 +357,8 @@ def _render_page_bytes(user: str, page: dict, fmt: str = "PNG") -> bytes:
         remote_data: bytes | None = None
         if src.startswith(("res:", "bg-asset:")):
             candidates = [src]
-        elif re.fullmatch(r"[0-9a-f]{32}", src):  # 裸 id：上传原图 / 旧文档兼容
-            candidates = [src, f"res:{src}", f"bg-asset:{src}"]
+        elif re.fullmatch(r"[A-Za-z0-9_-]{1,64}", str(src)):  # 裸 id：上传原图/友好素材 id/旧文档
+            candidates = [f"bg-asset:{src}", src, f"res:{src}"]
         elif str(src).startswith("https://"):
             if not _is_allowed_remote_url(src):
                 raise HTTPException(status.HTTP_404_NOT_FOUND, "图层素材标识非法")

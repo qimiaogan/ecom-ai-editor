@@ -1,0 +1,48 @@
+.brp-mask {
+  position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .45);
+}
+.brp-dialog {
+  width: min(960px, 92vw); height: min(660px, 88vh); display: flex; flex-direction: column;
+  background: #fff; border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,.22); overflow: hidden;
+}
+.brp-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #e5e6eb; }
+.brp-head h2 { margin: 0; font-size: 16px; }
+.brp-close { border: 0; background: transparent; cursor: pointer; font-size: 16px; color: #86909c; }
+.brp-steps { display: flex; align-items: center; gap: 12px; padding: 14px 24px; font-size: 13px; color: #86909c; }
+.brp-steps .active, .brp-steps .done { color: #1664ff; font-weight: 600; }
+.brp-step-line { flex: 1; height: 1px; background: #e5e6eb; }
+.brp-body { flex: 1; min-height: 0; overflow: auto; padding: 0 24px 16px; }
+.brp-warning { margin: 0 0 16px; padding: 10px 12px; border: 1px solid #ffcf70; border-radius: 6px; background: #fff8e6; color: #b26a00; font-size: 12px; }
+.brp-body h3 { font-size: 13px; font-weight: 500; margin: 0 0 10px; }
+.brp-layer-list { display: flex; flex-direction: column; gap: 6px; }
+.brp-layer {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px;
+  border: 1px solid #e5e6eb; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; font-size: 13px;
+}
+.brp-layer.checked { background: #f0f5ff; border-color: #1664ff; }
+.brp-layer img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; background: #f2f3f5; }
+.brp-layer em { margin-left: auto; font-style: normal; color: #1664ff; font-weight: 700; }
+.brp-picker { display: flex; gap: 0; padding: 0; overflow: hidden; }
+.brp-sources { width: 76px; flex: none; border-right: 1px solid #e5e6eb; padding: 12px 6px; display: flex; flex-direction: column; gap: 6px; background: #fafafa; }
+.brp-sources button { border: 0; background: transparent; padding: 8px 4px; border-radius: 6px; cursor: pointer; font-size: 12px; color: #4e5969; }
+.brp-sources button.active { background: #e8f3ff; color: #1664ff; }
+.brp-grid-wrap { flex: 1; min-width: 0; padding: 12px; overflow: auto; }
+.brp-tools { display: flex; gap: 8px; margin-bottom: 12px; }
+.brp-tools input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #e5e6eb; border-radius: 6px; font-size: 12px; }
+.brp-upload { padding: 7px 12px; border: 1px solid #1664ff; border-radius: 6px; background: #1664ff; color: #fff; cursor: pointer; font-size: 12px; }
+.brp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px; }
+.brp-grid button { position: relative; border: 1px solid #e5e6eb; border-radius: 8px; background: #fff; padding: 0 0 8px; cursor: pointer; overflow: hidden; font-size: 12px; }
+.brp-grid button.selected { border-color: #1664ff; box-shadow: 0 0 0 2px rgba(22,100,255,.15); }
+.brp-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #f2f3f5; }
+.brp-grid em { position: absolute; top: 6px; right: 6px; min-width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: #1664ff; color: #fff; font-style: normal; font-size: 11px; }
+.brp-selected { width: 220px; flex: none; border-left: 1px solid #e5e6eb; padding: 12px; overflow: auto; }
+.brp-selected strong { display: block; margin-bottom: 10px; font-size: 12px; }
+.brp-selected-item { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; font-size: 11px; }
+.brp-selected-item img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; }
+.brp-selected-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brp-selected-item button { border: 0; background: transparent; cursor: pointer; color: #86909c; font-size: 11px; padding: 2px; }
+.brp-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px; border-top: 1px solid #e5e6eb; }
+.brp-foot button { padding: 8px 20px; border: 1px solid #e5e6eb; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
+.brp-foot button:last-child { border-color: #1664ff; background: #1664ff; color: #fff; }
+.brp-foot button:disabled { opacity: .5; cursor: not-allowed; }

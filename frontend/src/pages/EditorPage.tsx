@@ -8,7 +8,7 @@ import RealTemplateGallery from "../components/RealTemplateGallery";
 import MinePanel from "../components/MinePanel";
 import PagePanel from "../components/PagePanel";
 import ExportDialog from "../components/ExportDialog";
-import BatchConsole from "../components/BatchConsole";
+import BatchReplaceProducts, { type BatchReplaceImage, type BatchReplaceMapping } from "../components/BatchReplaceProducts";
 import AssetLibrary from "../components/AssetLibrary";
 import HistoryPanel from "../components/HistoryPanel";
 import AiInspectorPanel from "../components/AiInspectorPanel";
@@ -116,7 +116,6 @@ export default function EditorPage() {
   const [layerDocVersion, setLayerDocVersion] = useState(0);
   const [layers, setLayers] = useState<LayerView[]>([]);
   const [layerUrls, setLayerUrls] = useState<Record<string, string>>({});
-  const [centerTab, setCenterTab] = useState<"canvas" | "batch">("canvas");
   const [rightTab, setRightTab] = useState<"layers" | "pages" | "history">(
     searchParams.get("view") === "history" ? "history" : "layers");
   const [leftTab, setLeftTab] = useState<EditorLeftTab>("tools");
@@ -143,8 +142,7 @@ export default function EditorPage() {
   const [examplePrompt, setExamplePrompt] = useState<{ text: string; seq: number } | null>(
     initialPrompt ? { text: initialPrompt, seq: 1 } : null
   );
-  const [batchAddSeq, setBatchAddSeq] = useState(0);
-  const [batchAddIds, setBatchAddIds] = useState<string[]>([]);
+  const [batchReplaceOpen, setBatchReplaceOpen] = useState(false);
   // 真图层稿：与整图模式并存，模板套用/拖动/z 序/多页都在这里。
   const [canvasMode, setCanvasMode] = useState<CanvasMode>("image");
   const [trueDoc, setTrueDoc] = useState<TrueDocument | null>(null);
@@ -168,12 +166,12 @@ export default function EditorPage() {
     ? !trueSelected || Boolean(trueSelected.locked)
     : !activeId;
   const sortedTrueLayers = truePage ? [...truePage.layers].sort((a, b) => b.z - a.z) : [];
+  const productLayers = sortedTrueLayers.filter((l) => getLayerRole(l) === "商品");
   const shownTrueLayers = layerRoleFilter === "全部"
     ? sortedTrueLayers
     : sortedTrueLayers.filter((l) => getLayerRole(l) === layerRoleFilter);
   const onLayersChange = useCallback((next: LayerView[]) => setLayers(next), []);
   const fileRef = useRef<HTMLInputElement>(null);
-  const fileModeRef = useRef<"normal" | "batch">("normal");
   const renderedResultUrlRef = useRef<string | null>(null);
 
   const notify = useCallback((m: string) => {
@@ -324,12 +322,6 @@ export default function EditorPage() {
       setSelectedLayerId(null);
       setPickedResultUrl(null);
       setToolResultUrl(null);
-      if (fileModeRef.current === "batch") {
-        setBatchAddIds([id]);
-        setBatchAddSeq((v) => v + 1);
-        setCenterTab("batch");
-      }
-      fileModeRef.current = "normal";
       notify("上传成功");
     },
     [notify]
@@ -704,15 +696,12 @@ export default function EditorPage() {
     rotate_90: "旋转 90°", upscale: "放大",
   };
 
-  const onBatchDone = useCallback(() => undefined, []);
-
   const runCanvasTool = useCallback(async (name: string, params: Record<string, unknown>) => {
     if (!activeId) return;
     const label = CANVAS_TOOL_LABELS[name] || name;
     try {
       const r = await api.runTool(name, activeId, params);
       onToolResult(r.result_id);
-      setCenterTab("canvas");
       notify(`${label} 完成，已在画布显示结果`);
     } catch (e) {
       notify(`${label} 失败：${e instanceof Error ? e.message : String(e)}`);
@@ -822,16 +811,37 @@ export default function EditorPage() {
   const applyExample = (text: string) =>
     setExamplePrompt((p) => ({ text, seq: (p?.seq || 0) + 1 }));
 
-  const openUpload = (mode: "normal" | "batch") => {
-    fileModeRef.current = mode;
-    fileRef.current?.click();
+  const openUpload = () => fileRef.current?.click();
+
+  const openBatchReplace = () => {
+    if (!trueDoc || productLayers.length === 0) { notify("当前页面没有商品图层"); return; }
+    setBatchReplaceOpen(true);
   };
 
-  const addToBatch = () => {
-    if (!activeId) { notify("请先上传图片"); return; }
-    setBatchAddIds([activeId]);
-    setBatchAddSeq((v) => v + 1);
-    setCenterTab("batch");
+  const uploadBatchImages = async (files: File[]): Promise<BatchReplaceImage[]> => {
+    const out: BatchReplaceImage[] = [];
+    for (const file of files) {
+      try {
+        const asset = await api.uploadBgAsset(file);
+        out.push({ key: `${asset.asset_id}-${out.length}-${Date.now()}`, src: asset.asset_id, name: file.name });
+      } catch { notify(`${file.name} 上传失败`); }
+    }
+    if (out.length) setAssetVersion((v) => v + 1);
+    return out;
+  };
+
+  const applyBatchReplace = async (mapping: BatchReplaceMapping[]) => {
+    const current = trueDocRef.current;
+    if (!current || !truePage) return;
+    const pages = current.pages.map((p) => p.id !== truePage.id ? p : {
+      ...p,
+      layers: p.layers.map((l) => {
+        const hit = mapping.find((m) => m.layerId === l.id);
+        return hit ? { ...l, src: hit.src } : l;
+      }),
+    });
+    await persistTruePages(pages);
+    notify(`已替换 ${mapping.length} 个商品图层`);
   };
 
   const exportPng = async () => {
@@ -856,10 +866,6 @@ export default function EditorPage() {
     setPickedResultUrl(null);
     setToolResultUrl(null);
   };
-
-  const addRequest = batchAddSeq > 0 && batchAddIds.length
-    ? { ids: batchAddIds, seq: batchAddSeq }
-    : null;
 
   const logout = () => {
     api.clearToken();
@@ -959,8 +965,8 @@ export default function EditorPage() {
         <div className="brand"><span className="brand-mark">RB</span><strong>RetouchBench</strong></div>
         <div className="topbar-actions">
           <Link className="btn" to="/space" data-testid="back-to-space">我的空间</Link>
-          <button className="btn" onClick={() => openUpload("normal")}>上传图片</button>
-          <button className="btn" onClick={addToBatch}>加入批量</button>
+          <button className="btn" onClick={() => openUpload()}>上传图片</button>
+          <button className="btn" data-testid="batch-replace-products" onClick={openBatchReplace}>批量替换商品</button>
           <button className="btn" disabled={!resultId} onClick={() => void exportPng()}>导出 PNG</button>
           <button className="btn" data-testid="batch-export" disabled={!trueDoc || exporting}
                   onClick={() => setExportOpen(true)}>批量导出</button>
@@ -1093,7 +1099,7 @@ export default function EditorPage() {
             </div>
             <div className="ed-simple-panel" data-testid="ed-panel-mine" hidden={leftTab !== "mine"}>
               <MinePanel assets={mineAssets} favorites={mineFavorites} thumbs={mineThumbs}
-                         onUpload={() => openUpload("normal")}
+                         onUpload={() => openUpload()}
                          onClose={() => setLeftTab("tools")}
                          onUrlUpload={(u) => {
                            void fetch(u).then((r) => r.blob()).then((blob) => {
@@ -1142,12 +1148,6 @@ export default function EditorPage() {
                       onClick={() => void switchToWholeImage()}>整图</button>
               <button role="tab" data-testid="ed-mode-layers" aria-selected={canvasMode === "layers"}
                       onClick={() => setCanvasMode("layers")}>图层稿</button>
-            </div>
-            <div className="workspace-tabs" role="tablist" aria-label="工作区面板">
-              <button role="tab" aria-selected={centerTab === "canvas"}
-                      onClick={() => setCenterTab("canvas")}>画布</button>
-              <button role="tab" aria-selected={centerTab === "batch"}
-                      onClick={() => setCenterTab("batch")}>批量</button>
             </div>
           </div>
 
@@ -1211,7 +1211,7 @@ export default function EditorPage() {
               points={points}
               onPointsChange={setPoints}
               onPointModeToggle={() => setPointMode((v) => !v)}
-              onUpload={() => openUpload("normal")}
+              onUpload={() => openUpload()}
               onExample={applyExample}
             />
             {editorTexts.length > 0 && (
@@ -1252,18 +1252,6 @@ export default function EditorPage() {
             )}
           </section>
 
-          <section className="workspace-lower">
-            {authReady && (
-              <>
-
-                <div id="batch-panel" hidden={centerTab !== "batch"}>
-                  <BatchConsole images={images} onDone={onBatchDone} addRequest={addRequest}
-                                onAddImages={() => openUpload("batch")}
-                                onAddCurrent={addToBatch} />
-                </div>
-              </>
-            )}
-          </section>
         </main>
 
         <aside className="inspector">
@@ -1375,6 +1363,12 @@ export default function EditorPage() {
       {exportOpen && trueDoc && (
         <ExportDialog pages={trueDoc.pages} onClose={() => setExportOpen(false)}
                       onDownload={(opts) => void downloadPages(opts)} />
+      )}
+      {batchReplaceOpen && truePage && (
+        <BatchReplaceProducts productLayers={productLayers}
+                              assets={mineAssets} favorites={mineFavorites} thumbs={mineThumbs}
+                              onClose={() => setBatchReplaceOpen(false)}
+                              onUpload={uploadBatchImages} onApply={applyBatchReplace} />
       )}
       {aiPopupOpen && (
         <AiChatPopup onClose={() => setAiPopupOpen(false)}
