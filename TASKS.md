@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–177 全部 `[x]`（137 为合并/跳过项）；任务 177 修复 48px 字塞 45px tile 导致字形下缘被裁。
+- **已做**：任务 01–178 全部 `[x]`（137 为合并/跳过项）；任务 178 页面右键菜单 + 预览入口迁移，模板稿去掉整图 tab。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户提议「预览入口放页面右键菜单，去掉整图 tab」）
+> 文件白名单：`frontend/src/components/PagePanel.tsx/css/test.tsx`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/page-{context-menu,menu-1440,menu-375,menu-preview-result}.png`。
+
+- [x] **178 页面右键菜单 + 预览入口迁移**：用户提议把预览入口从画布 tab 移到页面右键菜单，并补上截图里的页面操作。用户确认：右键菜单 + 截图功能都要加，画布顶部整图 tab 去掉。实现：`PagePanel` 新增右键菜单（预览/重命名内联输入/添加页面/复制页面/删除页面/删除其他子页面/删除下方子页面，单页时批量删除项禁用），`EditorPage` 接入 rename/duplicate/deleteOthers/deleteBelow/preview 回调（深拷贝页面、串行写回）；模板稿隐藏整图 tab（上传图工具链保留，因 image 模式承载对比/翻转/历史）。截图里的「批量套版/尺寸延展/智能配色」当前项目无对应实现（仅首页 prompt 词），按 UI 铁律「不可用功能直接删」未放入菜单，避免死入口。TDD 3 个 PagePanel 用例 + 迁移 App 测试入口到 `openPagePreview()` helper。真机：右键菜单完整出现（1440 截图）；点预览弹窗成品完整、底部字形不裁；复制页面（1→2 页）、重命名（改为"新页面名"）、删除其他子页面（2→1）全部成功；窄屏 375 页面面板在视口下方需滚动（整体布局限制，非菜单问题，文档标注）。门禁：前端 **294 passed/38 文件** + tsc 0（后端沿用 350 passed/1 skipped）。待提交/push。
 
 ## 已完成队列（2026-12-11，用户截图「字体没显示全」——字形下缘被裁）
 > 文件白名单：`backend/app/edits/text_font.py`、`backend/app/api/routes_true_layers.py`、`backend/tests/test_text_font.py`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/font-clip-fixed-preview.png`、`font-clip-direct.png`。

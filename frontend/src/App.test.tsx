@@ -8,6 +8,13 @@ import EditorPage from "./pages/EditorPage";
 // 路由重定向契约单独在 AppRedirect.test.tsx 验证。
 const renderEditor = () => render(<BrowserRouter><EditorPage /></BrowserRouter>);
 
+/** 页面右键菜单打开成品预览：模板稿的预览入口（取代旧「整图」tab）。 */
+const openPagePreview = (pageId = "p1") => {
+  fireEvent.click(screen.getByTestId("inspector-pages-tab"));
+  fireEvent.contextMenu(screen.getByTestId(`page-item-${pageId}`));
+  fireEvent.click(screen.getByTestId("page-menu-preview"));
+};
+
 // 图层稿测试只验证图层列表控件与模式切换：jsdom 无 canvas/konva 能力，统一桩掉。
 vi.mock("./lib/blankCanvas", () => ({
   createBlankCanvasFile: vi.fn(async () => new File(["x"], "blank.png", { type: "image/png" })),
@@ -692,16 +699,16 @@ describe("图层稿模式（与整图并存）", () => {
       .toContain("水平翻转");
   });
 
-  it("@page 先点整图再等模板加载完成，也会自动补上合成图", async () => {
+  it("@page 深链模板加载完成后，从页面右键打开预览自动补上合成图", async () => {
     (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
     window.history.pushState({}, "", "/editor?template=t1");
     renderEditor();
-    // 模板深链是异步套用；用户提前点整图时 trueDoc 还没到，加载完必须自动补图。
-    fireEvent.click(screen.getByTestId("ed-mode-image"));
-    await waitFor(() => expect(screen.getByTestId("ed-mode-image").getAttribute("aria-selected")).toBe("true"));
+    // 模板深链异步套用；加载完成后从页面右键打开预览，必须拿到当前页合成图。
+    await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
+    openPagePreview();
     await waitFor(() => expect(api.previewLayerDocument).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByTestId("canvas-blank")).toBeNull());
-    await waitFor(() => expect(screen.getByTestId("canvas-after")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("composition-preview-image")).toBeTruthy());
+    expect(screen.queryByTestId("composition-preview-loading")).toBeNull();
   });
 
   it("@page 整图改为预览弹窗：始终显示当前页，不被历史结果图覆盖，主画布仍是图层稿", async () => {
@@ -710,7 +717,7 @@ describe("图层稿模式（与整图并存）", () => {
     window.history.pushState({}, "", "/editor?template=t1");
     renderEditor();
     await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
-    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    openPagePreview();
     await waitFor(() => expect(screen.getByTestId("composition-preview-image").getAttribute("src")).toBe("blob:preview"));
     // 主画布不被预览占据：图层稿仍在，整图模式未启用。
     expect(screen.getByTestId("ed-true-canvas")).toBeTruthy();
@@ -718,7 +725,7 @@ describe("图层稿模式（与整图并存）", () => {
 
     fireEvent.click(screen.getByTestId("composition-preview-close"));
     fireEvent.click(screen.getByTestId("result-r1"));
-    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    openPagePreview();
     await waitFor(() => expect(screen.getByTestId("composition-preview-image").getAttribute("src")).toBe("blob:preview"));
   });
 
@@ -728,7 +735,7 @@ describe("图层稿模式（与整图并存）", () => {
     window.history.pushState({}, "", "/editor?template=t1");
     renderEditor();
     await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
-    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    openPagePreview();
     // 预览弹窗是纯合成图，只读展示当前页，不存在 Konva 历史层叠加。
     await waitFor(() => expect(screen.getByTestId("composition-preview-image").getAttribute("src")).toBe("blob:preview"));
     expect(document.querySelector('[data-testid="konva-stage-host"]')).toBeNull();
@@ -742,7 +749,7 @@ describe("图层稿模式（与整图并存）", () => {
     window.history.pushState({}, "", "/editor?template=t1");
     renderEditor();
     await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
-    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    openPagePreview();
     // 弹窗直接展示后端合成的原图 blob，不经 DOM 变换控件，故不会倾斜/裁切。
     await waitFor(() => expect(screen.getByTestId("composition-preview-image").getAttribute("src")).toBe("blob:preview"));
     expect(document.querySelector(".canvas-transform")).toBeNull();
@@ -755,14 +762,14 @@ describe("图层稿模式（与整图并存）", () => {
     await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
     (api.previewLayerDocument as unknown as ReturnType<typeof vi.fn>).mockClear();
 
-    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    openPagePreview();
     await waitFor(() => expect(api.previewLayerDocument).toHaveBeenCalledWith("img-1", "p1"));
     await waitFor(() => expect(screen.getByTestId("composition-preview-image")).toBeTruthy());
     expect(screen.queryByTestId("composition-preview-loading")).toBeNull();
 
     // 关闭再打开不重复合成（缓存命中）；主画布始终是图层稿。
     fireEvent.click(screen.getByTestId("composition-preview-close"));
-    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    openPagePreview();
     await waitFor(() => expect(api.previewLayerDocument).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId("ed-true-canvas")).toBeTruthy();
   });
@@ -772,7 +779,7 @@ describe("图层稿模式（与整图并存）", () => {
     window.history.pushState({}, "", "/editor?template=t1");
     renderEditor();
     await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
-    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    openPagePreview();
     await waitFor(() => expect(screen.getByTestId("composition-preview-image")).toBeTruthy());
     (api.exportLayerPreviewBlob as unknown as ReturnType<typeof vi.fn>).mockClear();
 
@@ -938,7 +945,7 @@ describe("图层稿模式（与整图并存）", () => {
     await waitFor(() => expect(screen.getByTestId("ed-true-vis-l1")).toBeTruthy());
     fireEvent.click(screen.getByTestId("ed-true-vis-l1"));
     await waitFor(() => expect(api.updateLayerDocument).toHaveBeenCalled());
-    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    openPagePreview();
     // 预览弹窗只读展示，主画布图层稿始终可见、可继续编辑。
     await waitFor(() => expect(screen.getByTestId("composition-preview-dialog")).toBeTruthy());
     expect(document.querySelector('[data-testid="ed-true-canvas"]')).toBeTruthy();

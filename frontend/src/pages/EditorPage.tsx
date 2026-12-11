@@ -628,6 +628,51 @@ export default function EditorPage() {
     persistTruePages(pages);
   }, [persistTruePages]);
 
+  const renameTruePage = useCallback((id: string, name: string) => {
+    const current = trueDocRef.current;
+    if (!current) return;
+    persistTruePages(current.pages.map((p) => p.id === id ? { ...p, name } : p));
+    notify(`已重命名为「${name}」`);
+  }, [persistTruePages, notify]);
+
+  const cloneTruePage = useCallback((id: string) => {
+    const current = trueDocRef.current;
+    if (!current) return;
+    const src = current.pages.find((p) => p.id === id);
+    if (!src) return;
+    const copy: TruePage = {
+      ...structuredClone(src), id: crypto.randomUUID(), name: `${src.name} 副本`,
+    };
+    const idx = current.pages.findIndex((p) => p.id === id);
+    const pages = [...current.pages];
+    pages.splice(idx + 1, 0, copy);
+    persistTruePages(pages);
+    setTruePageId(copy.id);
+    notify("已复制页面");
+  }, [persistTruePages, notify]);
+
+  const deleteOtherTruePages = useCallback((id: string) => {
+    const current = trueDocRef.current;
+    if (!current || current.pages.length <= 1) return;
+    persistTruePages(current.pages.filter((p) => p.id === id));
+    setTruePageId(id);
+    notify("已删除其他页面");
+  }, [persistTruePages, notify]);
+
+  const deleteBelowTruePages = useCallback((id: string) => {
+    const current = trueDocRef.current;
+    if (!current) return;
+    const idx = current.pages.findIndex((p) => p.id === id);
+    if (idx < 0 || idx >= current.pages.length - 1) return;
+    persistTruePages(current.pages.slice(0, idx + 1));
+    notify("已删除下方页面");
+  }, [persistTruePages, notify]);
+
+  const previewPage = useCallback((id: string) => {
+    setTruePageId(id);
+    setCompositionPreviewOpen(true);
+  }, []);
+
   // 多页分页导出：每页 composite → 带变换导出 PNG，逐个触发下载。
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -1253,8 +1298,11 @@ export default function EditorPage() {
               </div>
             )}
             <div className="ed-mode-switch" role="tablist" aria-label="画布模式">
-              <button role="tab" data-testid="ed-mode-image" aria-selected={canvasMode === "image"}
-                      onClick={() => void switchToWholeImage()}>整图</button>
+              {/* 模板稿的成品预览走右侧「页面」右键菜单；整图 tab 仅上传图工具链保留。 */}
+              {activeId && (
+                <button role="tab" data-testid="ed-mode-image" aria-selected={canvasMode === "image"}
+                        onClick={() => void switchToWholeImage()}>整图</button>
+              )}
               <button role="tab" data-testid="ed-mode-layers" aria-selected={canvasMode === "layers"}
                       onClick={() => { wholeModeChosenRef.current = false; setCanvasMode("layers"); }}>图层稿</button>
             </div>
@@ -1381,7 +1429,11 @@ export default function EditorPage() {
                          srcMap={{ ...trueThumbs, ...pageThumbs }}
                          onSelect={(id) => { setTruePageId(id); setCanvasMode("layers"); }}
                          onAdd={addTruePage} onImport={() => setImportDialogOpen(true)}
-                         onDelete={deleteTruePage} onMove={moveTruePage} />
+                         onDelete={deleteTruePage} onMove={moveTruePage}
+                         onPreview={previewPage} onRename={renameTruePage}
+                         onDuplicate={cloneTruePage}
+                         onDeleteOthers={deleteOtherTruePages}
+                         onDeleteBelow={deleteBelowTruePages} />
             )}
           </div>
           <div id="layer-panel" hidden={rightTab !== "layers"}>

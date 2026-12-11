@@ -43,3 +43,23 @@
 }
 .page-ops button:hover { color: #1664ff; }
 .page-ops button:disabled { opacity: .35; cursor: not-allowed; }
+
+/* 页面右键菜单：对齐参照图的操作集（预览/重命名/复制/删除类）。 */
+.page-context-menu {
+  position: absolute; z-index: 40; right: 4px; top: 100%; min-width: 168px;
+  padding: 4px 0; border: 1px solid #e5e6eb; border-radius: 8px;
+  background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+}
+.page-context-menu button {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; padding: 7px 12px; border: 0; background: #fff;
+  color: #4e5969; text-align: left; font-size: 11px; cursor: pointer;
+}
+.page-context-menu button:hover { background: #f2f3f5; color: #1664ff; }
+.page-context-menu button:disabled { opacity: .35; cursor: not-allowed; }
+.page-context-menu button em { color: #86909c; font-size: 10px; font-style: normal; }
+.page-menu-sep { height: 1px; margin: 4px 0; background: #e5e6eb; }
+.page-rename-input {
+  display: block; width: calc(100% - 16px); margin: 4px 8px; padding: 5px 6px;
+  border: 1px solid #1664ff; border-radius: 4px; font-size: 11px;
+}
