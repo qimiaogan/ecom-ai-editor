@@ -11,7 +11,7 @@
 ## 已完成队列（2026-12-11，用户两张参照图：图层缩略图+语义名 / 图层属性子菜单）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/lib/layerRoles.*`（新）、`frontend/src/components/LayerContextMenu.*`、`frontend/src/components/LayerContextMenu.test.tsx`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`frontend/src/app.css`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/layer-roles-browser.png`、`docs/evidence/layers-thumbs-final.png`。
 
-- [x] **167 图层属性 role + 缩略图语义名 + 过滤替换商品**：后端 role 白名单/推断/旧稿与模板读取补齐（4 用例）；前端图层行缩略图（本地 JWT blob / 远程 CDN 直链 / 文字棋盘格）+「商品1/图片3/背景1」语义名、操作按钮悬停浮现不遮点击、属性过滤器 7 项、商品「替换」上传素材写回 src、右键「修改图层属性」六项子菜单（当前项✓）。TDD 前端 7 用例 + 后端 4 用例；真机 18 行、10 张缩略图、过滤商品 1 项、属性切 LOGO 写回并联动、切回商品、console 0；后端 337 passed/1 skipped + 前端 275 passed + tsc 0。待提交/push。
+- [x] **167 图层属性 role + 缩略图语义名 + 过滤替换商品**：后端 role 白名单/推断/旧稿与模板读取补齐（4 用例）；前端图层行缩略图（本地 JWT blob / 远程 CDN 直链 / 文字棋盘格）+「商品1/图片3/背景1」语义名、操作按钮悬停浮现不遮点击、属性过滤器 7 项、商品「替换」上传素材写回 src、右键「修改图层属性」六项子菜单（当前项✓）。TDD 前端 7 用例 + 后端 4 用例；真机 18 行、10 张缩略图、过滤商品 1 项、属性切 LOGO 写回并联动、切回商品、console 0；后端 337 passed/1 skipped + 前端 275 passed + tsc 0。已提交 `1175151` 并 push（第 3 次重试成功）。
 
 ## 已完成队列（2026-12-11，「我的包含空间/收藏夹，空间含模板/素材继续完成」+ 参照图）
 > 文件白名单：`frontend/src/components/MinePanel.*`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/components/MinePanel.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/mine-panel-complete.png`。

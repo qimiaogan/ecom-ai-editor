@@ -7,7 +7,7 @@
 - **后端 TDD（4 用例）**：`LayerIn.role` 白名单（商品/图片/文字/背景/LOGO/参与智能配色）；`true_layers.infer_role/ensure_roles` 按名称+类型推断老稿属性，读取文档/模板列表/套用结果即补齐（不写库、不改 revision），新增层写入 role；非法 role 422。
 - **前端 TDD（7 用例）**：新增 `lib/layerRoles.ts`（枚举/推断/属性+层内序号语义名）；`TrueLayer.role`；`LayerContextMenu`「修改图层属性」改为六项子菜单（当前项 ✓，与参照图一致）；`EditorPage` 图层行改为缩略图（本地素材走 JWT blob、公开 CDN 直链、文字层棋盘格）+语义名，操作按钮悬停浮现（不遮图层名点击）；右侧新增属性过滤器（全部/六属性），商品行提供「替换」→ 上传为本人素材 → `src=asset_id` 写回文档；远程 JPEG CDN 不再走素材接口（404 根因）。
 - **真机验证**（Vite + agent-browser，JWT 注入，1440×1000）：`/editor?template=ling-1817908166164226050` 18 层显示 文字1-8/图片1-8/商品1/背景1，10 张图片缩略图 naturalWidth>0；选「商品」只剩 商品1 且出现替换按钮；右键→修改图层属性展开 6 项（商品✓），切到 LOGO 写回后图层变 LOGO1 且过滤联动，已切回商品；图层名 getBoundingClientRect 187px 完整显示、无横向溢出；console error=0。截图 `layer-roles-browser.png`、`layers-thumbs-final.png`。
-- 门禁：后端 **337 passed/1 skipped**、前端 **275 passed/35 文件** + tsc 0。待提交/push。
+- 门禁：后端 **337 passed/1 skipped**、前端 **275 passed/35 文件** + tsc 0。已本地提交 `1175151` 并 push 到 `feature/agent-layer-eval`（第 3 次重试成功）。
 
 
 ## 2026-12-11 我的面板继续完成（任务 166）
