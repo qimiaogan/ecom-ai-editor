@@ -1288,8 +1288,9 @@ export default function EditorPage() {
               // 整图显示当前页合成图时，历史工具的叠加层必须排除：否则历史结果会盖住当前页（袋鼠盖水壶）。
               layers={activeId ? layers : []}
               layerUrls={activeId ? layerUrls : {}}
-              transform={transform}
-              onTransformChange={onTransformChange}
+              // 当前页合成预览不是那张被手动变换的上传图：不能继承全局 retouch.transform 残留的旋转/缩放。
+              transform={activeId ? transform : IDENTITY_TRANSFORM}
+              onTransformChange={activeId ? onTransformChange : undefined}
               pointMode={pointMode}
               points={points}
               onPointsChange={setPoints}

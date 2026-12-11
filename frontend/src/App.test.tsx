@@ -741,6 +741,24 @@ describe("图层稿模式（与整图并存）", () => {
     expect(host?.getAttribute("data-stack-order")).toBe("");
   });
 
+  it("@page 当前页整图预览忽略残留 transform，不倾斜不裁切", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    // 用户此前手动旋转/放大过上传图，retouch.transform 残留了非单位变换。
+    localStorage.setItem("retouch.transform", JSON.stringify({ x: 0, y: 0, scale: 1.3, rotation: -12 }));
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    await waitFor(() => expect(screen.getByTestId("canvas-after").getAttribute("src")).toBe("blob:preview"));
+    // 当前页合成预览不是那张被手动变换的上传图：必须单位变换，不继承残留旋转/缩放。
+    const tf = document.querySelector(".canvas-transform") as HTMLElement;
+    expect(tf).toBeTruthy();
+    // 只允许单位变换 rotate(0deg)/scale(1)，不得出现残留的 -12deg / 1.3。
+    const style = tf.getAttribute("style") || "";
+    expect(style).not.toMatch(/rotate\((?!0deg\)|0\.0deg\))/);
+    expect(style).not.toMatch(/scale\((?!1\)|1\.0\))/);
+  });
+
   it("@layers 切整图时显示当前图层页的合成图，不再空白", async () => {
     (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
     window.history.pushState({}, "", "/editor?template=t1");

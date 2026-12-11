@@ -1,6 +1,14 @@
 # HANDOFF
 
-更新时间：2026-12-11（任务 173：整图错图+双滚动条修复，前端 289 passed / 后端沿用 343 passed 1 skipped；真机三断点已验证）
+更新时间：2026-12-11（任务 174：当前页整图斜图+裁切修复，前端 290 passed；真机三断点已验证）
+
+## 2026-12-11 当前页整图斜图+裁切修复（任务 174）
+- 用户截图反馈「整图是斜的，而且显示不全」。真机注入 `retouch.transform={x:0,y:0,scale:1.3,rotation:-12}` 后点整图复现同样症状（水壶倾斜约 -12° 且被裁切）。
+- **根因**：`EditorPage` 的 `transform` 从全局单一 localStorage key `retouch.transform` 恢复（注释写"按 result_id 存"，实现却未分图）。用户此前手动旋转/放大过某张上传图，残留的非单位变换被套用到模板「当前页合成预览」——那是后端合成的另一张图，不该继承上传图的手动变换。
+- **修复**：传 `BeforeAfterSlider` 的 `transform` 在无 `activeId`（当前页预览）时用 `IDENTITY_TRANSFORM`，并把 `onTransformChange` 设为 undefined 禁止变换手柄把操作写回全局 key；有 `activeId`（上传图/工具结果）时保留手动变换能力。
+- **TDD**：新增 1 条 App 用例——注入残留 transform 切整图，断言 `.canvas-transform` 的 style 不含非单位 `rotate`/`scale`（修复前红灯命中 `rotate(-12deg)`/`scale(1.3)`）。
+- **真机验证**（agent-browser + Vite，1440/768/375 三断点）：应用样式稳定为 `transform: translate(0px, 0px) rotate(0deg) scale(1)`，水壶正向完整不裁切；`.konva-host` sh=ch/sw=cw 无滚动；图片 naturalWidth=800；console 0。证据 `docs/evidence/skew-repro-before.png`（修复前斜图）、`skew-fixed-{1440,768,375}.png`。
+- 门禁：前端 **290 passed/38 文件** + tsc 0；后端本轮无改动（沿用 343 passed/1 skipped）。待提交/push。
 
 ## 2026-12-11 整图错图 + 双滚动条修复（任务 173）
 - 用户发两张截图质疑「一个是水壶一个是袋鼠？而且出现两个滚动条是啥意思」，明确要求真机视觉验证。真机量测定位**两个独立根因**：

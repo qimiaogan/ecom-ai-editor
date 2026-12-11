@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–173 全部 `[x]`（137 为合并/跳过项）；任务 173 修复整图错图（历史袋鼠盖住当前页水壶）+ 画布双滚动条。
+- **已做**：任务 01–174 全部 `[x]`（137 为合并/跳过项）；任务 174 修复当前页整图被残留 transform 旋转致斜图+裁切。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户截图「整图是斜的，而且显示不全」）
+> 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/skew-repro-before.png`、`skew-fixed-1440.png`、`skew-fixed-768.png`、`skew-fixed-375.png`。
+
+- [x] **174 当前页整图斜图+裁切修复**：用户截图反馈整图水壶是斜的且显示不全。真机注入 `retouch.transform={rotation:-12,scale:1.3}` 复现同样症状，定位根因：`transform` 是全局单一 localStorage key（注释写"按 result_id 存"但实现未分图），用户此前手动旋转/放大过上传图，残留的非单位变换被套到模板的当前页合成预览上——预览不是那张被变换的图，不该继承。修复：`EditorPage` 传 `BeforeAfterSlider` 的 `transform` 在无 `activeId`（当前页预览）时用 `IDENTITY_TRANSFORM`，`onTransformChange` 传 undefined 禁止手柄写回全局。TDD 1 用例（注入残留 transform 切整图，断言 `.canvas-transform` style 不含非单位 rotate/scale）。真机：1440/768/375 三断点应用样式均 `rotate(0deg) scale(1)`、水壶正向完整、host 无滚动、console 0。门禁：前端 **290 passed/38 文件** + tsc 0（后端无改动）。证据 `skew-repro-before.png`（修复前斜图）、`skew-fixed-{1440,768,375}.png`。待提交/push。
 
 ## 已完成队列（2026-12-11，用户两张截图「水壶 vs 袋鼠」+「两个滚动条」，要求真机视觉验证）
 > 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/components/KonvaDocumentCanvas.tsx/test.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/whole-image-vs-scrollbar-fixed.png`、`whole-image-waterbottle-final.png`、`whole-waterbottle-768.png`、`whole-waterbottle-375.png`。
