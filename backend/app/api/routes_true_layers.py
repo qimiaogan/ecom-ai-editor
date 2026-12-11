@@ -121,6 +121,7 @@ class ApplyIn(BaseModel):
     image_id: str
     page_id: str | None = None
     revision: int | None = None
+    mode: str = Field("replace_page", pattern="^(replace_page|add_page|replace_all)$")
 
 
 class CompositeIn(BaseModel):
@@ -213,7 +214,7 @@ def apply_template(template_id: str, body: ApplyIn, user: str = Depends(get_curr
     # 套用模板只做图层深拷贝+DB 写入，无 AI 算力消耗，不占免费额度。
     # 配额仅用于 matting/composite/run_tool 等真实计算端点。
     try:
-        return true_layers.apply_template(user, template_id, body.image_id, body.page_id, body.revision)
+        return true_layers.apply_template(user, template_id, body.image_id, body.page_id, body.revision, body.mode)
     except KeyError as e:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(e))
     except ValueError as e:

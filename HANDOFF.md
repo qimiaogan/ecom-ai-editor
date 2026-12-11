@@ -1,6 +1,14 @@
 # HANDOFF
 
-更新时间：2026-12-11（任务 170：批量替换商品向导替代底部批量台，后端 341 passed 1 skipped / 前端 282 passed）
+更新时间：2026-12-11（任务 171：页面缩略图/模板新增覆盖/空白页与导入设计稿，后端 343 passed 1 skipped / 前端 285 passed）
+
+## 2026-12-11 页面功能修复（任务 171）
+- 用户反馈页面功能三处不可用：①不显示当前画布页面；②左侧模板点击应弹「添加为新页面/覆盖所有页面」；③右侧页面应能新增空白画布和导入设计稿（三张参照图）。
+- **后端 TDD（2 用例）**：`ApplyIn.mode` 支持 `replace_page/add_page/replace_all`；`true_layers.apply_template` 抽出 `_clone_template_page`，新增页把模板所有页面深拷贝追加到当前文档，覆盖全部页用模板所有页面替换当前文档（层 id 全新建），不扣配额。
+- **前端 TDD**：`PagePanel` 缩略图优先取 `srcMap[pageId]`（整页合成图），`+ 新增页` 改为下拉「添加页面 / 导入设计稿」，新增页改为真正空白画布（不再复制首页图层）；`EditorPage` 对每页调用 `api.previewLayerDocument` 生成 blob 缩略图并按 `image_id:page_id:revision` 缓存。模板卡片点击改为 `TemplateApplyDialog` 二选一，确认后 `applyTemplate(..., mode)` 复用当前文档；新增页选中最后一页，覆盖全部选中首页。`DesignImportDialog` 支持拖入/选择 PNG/JPG/WEBP（明确提示 PSD/Sketch 请先导出 PNG），逐张上传并生成带适配图片层的新页面。
+- **真机验证**：模板稿右侧页面显示当前页合成缩略图 blob；点左侧模板弹「使用模板」二选一（截图），点「添加为新页面」页面数 1→2 且选中新页；页面菜单新增空白页 2→3；打开导入设计稿弹窗（截图）上传 PNG 后点「完成上传」页面数 3→4 且新页缩略图/画布正常；console error=0。截图 `page-template-apply-dialog.png`、`page-import-dialog.png`、`page-import-result.png`。
+- 门禁：后端 **343 passed/1 skipped**、前端 **285 passed/38 文件** + tsc 0。待提交/push。
+
 
 ## 2026-12-11 批量替换商品向导（任务 170）
 - 用户反馈「批量放画布底下没用又丑」，给三张参照图并主张「就这样替换商品就行了」，认可后实现：底部 `.workspace-lower`、工作区页签、`BatchConsole`、`加入批量` 全部移除；顶栏改为「批量替换商品」按钮，打开两步弹窗向导。

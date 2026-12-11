@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–170 全部 `[x]`（137 为合并/跳过项）；任务 170 用「批量替换商品」向导替代底部批量台。
+- **已做**：任务 01–171 全部 `[x]`（137 为合并/跳过项）；任务 171 修复页面缩略图、模板新增/覆盖与空白页/导入设计稿。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户反馈页面功能不可用并给三张参照图）
+> 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/components/PagePanel.tsx/css/test.tsx`、`frontend/src/components/TemplateApplyDialog.tsx/css/test.tsx`（新）、`frontend/src/components/DesignImportDialog.tsx/css/test.tsx`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/page-template-apply-dialog.png`、`page-import-dialog.png`、`page-import-result.png`。
+
+- [x] **171 页面功能修复**：页面缩略图改为整页合成预览（不扣配额、按 revision 缓存）；模板点击弹「添加为新页面/覆盖所有页面」，后端 `apply_template` 新增 mode 深拷贝；页面菜单新增空白页与导入设计稿弹窗（PNG/JPG/WEBP，PSD/Sketch 提示先导出）。TDD 后端 2 用例 + 前端组件用例；真机验证 1→2→3→4 页与弹窗、console 0；后端 343 passed/1 skipped + 前端 285 passed + tsc 0。待提交/push。
 
 ## 已完成队列（2026-12-11，用户给三张「批量导入商品」参照图并同意替换方案）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/components/BatchReplaceProducts.tsx/css/test.tsx`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/batch-replace-step1.png`、`batch-replace-step2.png`、`batch-replace-final.png`。

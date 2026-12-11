@@ -373,9 +373,23 @@ def create_template(user: str, name: str, pages: list[dict]) -> dict:
     return {"id": tid, "name": name, "owner": user, "pages": pages}
 
 
+def _clone_template_page(source: dict) -> dict:
+    page = dict(source)
+    page["id"] = uuid.uuid4().hex
+    page["layers"] = [
+        new_layer(**{**dict(layer), "id": uuid.uuid4().hex, "z": i})
+        for i, layer in enumerate(source.get("layers", []))
+    ]
+    return page
+
+
 def apply_template(user: str, template_id: str, image_id: str,
-                   page_id: str | None = None, expected_revision: int | None = None) -> dict:
-    """套用模板：深拷贝层组生成全新 id，写入目标页（不覆盖其他页）。"""
+                   page_id: str | None = None, expected_revision: int | None = None,
+                   mode: str = "replace_page") -> dict:
+    """套用模板：深拷贝层组生成全新 id。
+
+    replace_page：写入目标页；add_page：追加模板全部页面；replace_all：用模板全部页面替换当前文档。
+    """
     m = _models()
     with db.session_scope() as s:
         tpl = s.query(m.Template).filter(m.Template.id == template_id).first()
@@ -384,19 +398,23 @@ def apply_template(user: str, template_id: str, image_id: str,
         tpl_pages = ensure_roles(json.loads(tpl.pages_json))
     if not tpl_pages:
         raise ValueError("模板无页面")
+    if mode not in ("replace_page", "add_page", "replace_all"):
+        raise ValueError("未知套用模式")
     doc = get_document(user, image_id)
     pages = doc["pages"]
-    source = tpl_pages[0]
-    target = next((p for p in pages if p["id"] == page_id), None) or pages[0]
-    cloned = []
-    for i, layer in enumerate(source.get("layers", [])):
-        lw = dict(layer)
-        lw["id"] = uuid.uuid4().hex
-        lw["z"] = i
-        cloned.append(new_layer(**lw))
-    target["layers"] = cloned
-    target["width"] = source.get("width", target.get("width", 1080))
-    target["height"] = source.get("height", target.get("height", 1080))
-    target["background"] = source.get("background", target.get("background", "#ffffff"))
+    if mode == "replace_all":
+        pages = [_clone_template_page(p) for p in tpl_pages]
+    elif mode == "add_page":
+        pages = [*pages, *[_clone_template_page(p) for p in tpl_pages]]
+    else:
+        source = tpl_pages[0]
+        target = next((p for p in pages if p["id"] == page_id), None) or pages[0]
+        target["layers"] = [
+            new_layer(**{**dict(layer), "id": uuid.uuid4().hex, "z": i})
+            for i, layer in enumerate(source.get("layers", []))
+        ]
+        target["width"] = source.get("width", target.get("width", 1080))
+        target["height"] = source.get("height", target.get("height", 1080))
+        target["background"] = source.get("background", target.get("background", "#ffffff"))
     return update_document(user, image_id, pages,
                            expected_revision if expected_revision is not None else doc["revision"])

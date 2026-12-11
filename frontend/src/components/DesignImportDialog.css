@@ -1,0 +1,42 @@
+.design-import-mask {
+  position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center;
+  background: rgba(28, 31, 38, .45);
+}
+.design-import-dialog {
+  width: 860px; max-width: calc(100vw - 32px); max-height: calc(100vh - 60px);
+  display: flex; flex-direction: column; background: #fff; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .22);
+}
+.design-import-dialog header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid var(--line-soft, #e5e6eb);
+}
+.design-import-dialog header button { border: 0; background: transparent; font-size: 18px; cursor: pointer; }
+.design-import-body { display: grid; grid-template-columns: 260px 1fr; min-height: 420px; }
+.design-import-body aside { padding: 18px; border-right: 1px solid var(--line-soft, #e5e6eb); color: #4e5969; font-size: 12px; }
+.design-import-body aside h4 { margin: 0 0 14px; font-size: 14px; color: #1d2129; }
+.design-import-body aside p { margin: 14px 0 6px; font-weight: 600; }
+.design-import-body aside ul { margin: 0; padding-left: 16px; line-height: 1.8; }
+.design-import-body main { padding: 18px; display: flex; }
+.design-import-drop {
+  flex: 1; border: 1px dashed #165dff; border-radius: 10px; background: #f7f9ff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  color: #4e5969; font-size: 13px;
+}
+.design-import-file-icon {
+  width: 56px; height: 56px; border-radius: 14px; background: #165dff; color: #fff;
+  display: grid; place-items: center; font-weight: 700;
+}
+.design-import-hint label { color: #165dff; cursor: pointer; }
+.design-import-hint input { display: none; }
+.design-import-count { color: #165dff; }
+.design-import-dialog footer {
+  display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px;
+  border-top: 1px solid var(--line-soft, #e5e6eb);
+}
+.design-import-dialog footer button {
+  padding: 7px 14px; border: 1px solid var(--line-soft, #e5e6eb); border-radius: 7px;
+  background: #fff; color: #4e5969; cursor: pointer; font-size: 13px;
+}
+.design-import-dialog footer button.primary { border-color: #165dff; background: #165dff; color: #fff; }
+.design-import-dialog footer button:disabled { opacity: .5; cursor: not-allowed; }

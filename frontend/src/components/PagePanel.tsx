@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { TruePage } from "../api/client";
 import "./PagePanel.css";
 
@@ -7,28 +8,44 @@ interface Props {
   srcMap: Record<string, string>;
   onSelect: (id: string) => void;
   onAdd: () => void;
+  onImport: () => void;
   onDelete: (id: string) => void;
   onMove: (id: string, delta: number) => void;
 }
 
-/** 右侧「页面」面板：多张设计稿以缩略图卡片管理，支持新增/删除/排序/选中。 */
-export default function PagePanel({ pages, activeId, srcMap, onSelect, onAdd, onDelete, onMove }: Props) {
+/** 右侧「页面」面板：多张设计稿以缩略图卡片管理，支持新增/导入/删除/排序/选中。 */
+export default function PagePanel({
+  pages, activeId, srcMap, onSelect, onAdd, onImport, onDelete, onMove,
+}: Props) {
+  const [addOpen, setAddOpen] = useState(false);
   return (
     <div className="page-panel" data-testid="page-panel">
       <div className="page-panel-head">
         <strong>页面</strong>
-        <button data-testid="page-add" onClick={onAdd}>+ 新增页</button>
+        <div className="page-add-wrap">
+          <button data-testid="page-add" onClick={() => setAddOpen((v) => !v)}>+ 新增页</button>
+          {addOpen && (
+            <div className="page-add-menu" data-testid="page-add-menu">
+              <button data-testid="page-add-blank" onClick={() => { setAddOpen(false); onAdd(); }}>添加页面</button>
+              <button data-testid="page-add-import" onClick={() => { setAddOpen(false); onImport(); }}>导入设计稿</button>
+            </div>
+          )}
+        </div>
       </div>
       {pages.length === 0 && <p className="page-empty" data-testid="page-empty">暂无页面</p>}
       <div className="page-list">
         {pages.map((p, i) => {
-          const cover = p.layers.find((l) => l.type === "image" && l.src && srcMap[l.src])?.src;
+          const pageThumb = srcMap[p.id];
+          const cover = pageThumb
+            || p.layers.find((l) => l.type === "image" && l.src && srcMap[l.src])?.src;
+          const coverUrl = pageThumb || (cover ? srcMap[cover] : undefined);
           return (
             <div key={p.id} className={`page-item${p.id === activeId ? " active" : ""}`}
                  data-testid={`page-item-${p.id}`} onClick={() => onSelect(p.id)}>
               <span className="page-no">{i + 1}</span>
               <span className="page-thumb">
-                {cover ? <img src={srcMap[cover]} alt="" /> : <span style={{ background: p.background }} />}
+                {coverUrl ? <img data-testid={`page-thumb-${p.id}`} src={coverUrl} alt="" />
+                  : <span style={{ background: p.background }} />}
               </span>
               <span className="page-meta">
                 <strong>{p.name}</strong>

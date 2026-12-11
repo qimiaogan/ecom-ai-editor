@@ -320,6 +320,40 @@ def test_t2_template_apply_deep_copies_layers(client: TestClient) -> None:
     assert all(l["id"] != p["id"] for l in layers for p in pages[0]["layers"])
 
 
+def test_t2_template_apply_add_page_appends_without_touching_existing(client: TestClient) -> None:
+    page = true_layers.default_page()
+    page["name"] = "新页面"
+    page["layers"] = [true_layers.new_layer(type="text", name="新页文案", content="新页", x=10, z=0)]
+    tpl = client.post("/api/templates", json={"name": "单页模板", "pages": [page]}, headers=_hdr()).json()
+    iid = _upload_image(client)
+    before = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    r = client.post(f"/api/templates/{tpl['id']}/apply", json={
+        "image_id": iid, "mode": "add_page",
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    pages = r.json()["pages"]
+    assert len(pages) == len(before["pages"]) + 1
+    assert pages[0]["id"] == before["pages"][0]["id"]
+    assert any(l.get("content") == "新页" for l in pages[-1]["layers"])
+
+
+def test_t2_template_apply_replace_all_pages(client: TestClient) -> None:
+    p1, p2 = true_layers.default_page(), true_layers.default_page()
+    p1["name"], p2["name"] = "模板页1", "模板页2"
+    p2["layers"] = [true_layers.new_layer(type="text", name="模板页2文案", content="第二页", x=10, z=0)]
+    tpl = client.post("/api/templates", json={"name": "整套模板", "pages": [p1, p2]}, headers=_hdr()).json()
+    iid = _upload_image(client)
+    before = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    r = client.post(f"/api/templates/{tpl['id']}/apply", json={
+        "image_id": iid, "mode": "replace_all",
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    pages = r.json()["pages"]
+    assert [p["name"] for p in pages] == ["模板页1", "模板页2"]
+    assert all(p["id"] != old["id"] for p in pages for old in before["pages"])
+    assert any(l.get("content") == "第二页" for l in pages[1]["layers"])
+
+
 def test_t2_template_owner_isolated(client: TestClient) -> None:
     tpl = client.post("/api/templates", json={"name": "私密", "pages": [true_layers.default_page()]},
                       headers=_hdr("alice")).json()

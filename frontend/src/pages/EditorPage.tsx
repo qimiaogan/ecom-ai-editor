@@ -9,6 +9,8 @@ import MinePanel from "../components/MinePanel";
 import PagePanel from "../components/PagePanel";
 import ExportDialog from "../components/ExportDialog";
 import BatchReplaceProducts, { type BatchReplaceImage, type BatchReplaceMapping } from "../components/BatchReplaceProducts";
+import TemplateApplyDialog, { type TemplateApplyMode } from "../components/TemplateApplyDialog";
+import DesignImportDialog from "../components/DesignImportDialog";
 import AssetLibrary from "../components/AssetLibrary";
 import HistoryPanel from "../components/HistoryPanel";
 import AiInspectorPanel from "../components/AiInspectorPanel";
@@ -143,6 +145,9 @@ export default function EditorPage() {
     initialPrompt ? { text: initialPrompt, seq: 1 } : null
   );
   const [batchReplaceOpen, setBatchReplaceOpen] = useState(false);
+  const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [pageThumbs, setPageThumbs] = useState<Record<string, string>>({});
   // 真图层稿：与整图模式并存，模板套用/拖动/z 序/多页都在这里。
   const [canvasMode, setCanvasMode] = useState<CanvasMode>("image");
   const [trueDoc, setTrueDoc] = useState<TrueDocument | null>(null);
@@ -157,6 +162,7 @@ export default function EditorPage() {
   const [trueZoom, setTrueZoom] = useState(1);
   const trueDocRef = useRef<TrueDocument | null>(null);
   const wholePreviewRef = useRef<{ key: string; url: string } | null>(null);
+  const pagePreviewRef = useRef<Record<string, string>>({});
   const trueSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const truePage: TruePage | null =
     trueDoc?.pages.find((p) => p.id === truePageId) || trueDoc?.pages[0] || null;
@@ -167,6 +173,7 @@ export default function EditorPage() {
     : !activeId;
   const sortedTrueLayers = truePage ? [...truePage.layers].sort((a, b) => b.z - a.z) : [];
   const productLayers = sortedTrueLayers.filter((l) => getLayerRole(l) === "商品");
+  const pendingTemplateName = realTemplates.find((t) => t.id === pendingTemplateId)?.name || "该模板";
   const shownTrueLayers = layerRoleFilter === "全部"
     ? sortedTrueLayers
     : sortedTrueLayers.filter((l) => getLayerRole(l) === layerRoleFilter);
@@ -420,6 +427,27 @@ export default function EditorPage() {
 
   useEffect(() => { truePage?.layers.forEach((l) => { if (l.src) void loadTrueThumb(l.src); }); }, [truePage, loadTrueThumb]);
 
+  // 页面面板缩略图=整页合成图（不扣配额），随 revision 更新；同一版本只合成一次。
+  useEffect(() => {
+    if (!trueDoc) return;
+    let cancelled = false;
+    void (async () => {
+      const next: Record<string, string> = {};
+      await Promise.all(trueDoc.pages.map(async (p) => {
+        const key = `${trueDoc.image_id}:${p.id}:${trueDoc.revision}`;
+        const cached = pagePreviewRef.current[key];
+        if (cached) { next[p.id] = cached; return; }
+        try {
+          const url = await api.previewLayerDocument(trueDoc.image_id, p.id);
+          pagePreviewRef.current[key] = url;
+          next[p.id] = url;
+        } catch { /* 单页预览失败不影响页面列表 */ }
+      }));
+      if (!cancelled) setPageThumbs((prev) => ({ ...prev, ...next }));
+    })();
+    return () => { cancelled = true; };
+  }, [trueDoc]);
+
   // 样式栏连续修改会并发写同一 revision，必须串行化。
   const persistTruePages = useCallback((pages: TruePage[]) => {
     const current = trueDocRef.current;
@@ -550,8 +578,8 @@ export default function EditorPage() {
     if (!current) return;
     const base = current.pages[0];
     const np: TruePage = {
-      ...base, id: crypto.randomUUID(), name: `页面 ${current.pages.length + 1}`,
-      layers: base.layers.map((l) => ({ ...l, id: crypto.randomUUID() })),
+      id: crypto.randomUUID(), name: `页面 ${current.pages.length + 1}`,
+      width: base.width, height: base.height, background: base.background, layers: [],
     };
     persistTruePages([...current.pages, np]);
     setTruePageId(np.id);
@@ -622,19 +650,23 @@ export default function EditorPage() {
   }, [truePage?.width, canvasMode]);
 
   // 套用真模板为可编辑图层稿：URL 深链与左侧模板卡片共用同一条路径。
-  const applyTemplateById = useCallback(async (templateId: string) => {
+  const applyTemplateById = useCallback(async (
+    templateId: string, mode: "replace_page" | "add_page" | "replace_all" = "replace_page",
+  ) => {
     try {
-      const id = await api.uploadImage(await createBlankCanvasFile());
-      const base = await api.fetchLayerDocument(id);
+      const current = trueDocRef.current;
+      const reuse = current && mode !== "replace_page" ? current : null;
+      const id = reuse?.image_id ?? await api.uploadImage(await createBlankCanvasFile());
+      const base = reuse ?? await api.fetchLayerDocument(id);
       let next: TrueDocument = await api.applyTemplate(
-        templateId, id, base.pages[0]?.id ?? null, base.revision);
+        templateId, id, base.pages[0]?.id ?? null, base.revision, mode);
       const clean = sanitizeTemplateDoc(next);
       next = await api.updateLayerDocument(id, clean.pages, clean.revision);
       commitTrueDoc(next);
-      setTruePageId(next.pages[0]?.id ?? null);
+      setTruePageId(mode === "add_page" ? next.pages.at(-1)?.id ?? null : next.pages[0]?.id ?? null);
       setActiveRealTplId(templateId);
       setCanvasMode("layers");
-      notify(`已套用模板，可直接编辑图层`);
+      notify(mode === "add_page" ? "模板已添加为新页面" : "模板已覆盖所有页面，可直接编辑图层");
     } catch (e) { notify(`套用模板失败：${String(e)}`); }
   }, [commitTrueDoc, notify]);
 
@@ -828,6 +860,38 @@ export default function EditorPage() {
     }
     if (out.length) setAssetVersion((v) => v + 1);
     return out;
+  };
+
+  const importDesignFiles = async (files: File[]) => {
+    const current = trueDocRef.current;
+    if (!current) { notify("请先进入图层稿页面"); return; }
+    const base = current.pages[0];
+    const pages = [...current.pages];
+    try {
+      for (const file of files) {
+        const asset = await api.uploadBgAsset(file);
+        const iw = asset.width || base.width;
+        const ih = asset.height || base.height;
+        const scale = Math.min(base.width / iw, base.height / ih, 1);
+        const w = Math.max(1, Math.round(iw * scale));
+        const h = Math.max(1, Math.round(ih * scale));
+        const name = file.name.replace(/\.[^.]+$/, "");
+        const layer: TrueLayer = {
+          id: crypto.randomUUID(), type: "image", name, src: asset.asset_id, content: null,
+          x: Math.round((base.width - w) / 2), y: Math.round((base.height - h) / 2),
+          width: w, height: h, rotation: 0, opacity: 1, visible: true, locked: false, z: 0, blend: "normal",
+        };
+        pages.push({
+          id: crypto.randomUUID(), name, width: base.width, height: base.height,
+          background: "#ffffff", layers: [layer],
+        });
+      }
+      persistTruePages(pages);
+      setTruePageId(pages.at(-1)?.id ?? null);
+      setImportDialogOpen(false);
+      setCanvasMode("layers");
+      notify(`已导入 ${files.length} 个页面`);
+    } catch (e) { notify(`导入设计稿失败：${String(e)}`); }
   };
 
   const applyBatchReplace = async (mapping: BatchReplaceMapping[]) => {
@@ -1025,7 +1089,7 @@ export default function EditorPage() {
                 <>
                   <RealTemplateGallery templates={realTemplates}
                                        activeId={activeRealTplId}
-                                       onPick={(id) => void applyTemplateById(id)} />
+                                       onPick={setPendingTemplateId} />
                   <div className="ed-real-tpl-quick">
                     <div className="tc-group-title">快捷背景 · 写入 AI 描述</div>
                     <TemplateLibrary onApply={(prompt) => {
@@ -1266,9 +1330,11 @@ export default function EditorPage() {
           </div>
           <div id="page-panel" hidden={rightTab !== "pages"}>
             {rightTab === "pages" && (
-              <PagePanel pages={trueDoc?.pages || []} activeId={truePageId} srcMap={trueThumbs}
+              <PagePanel pages={trueDoc?.pages || []} activeId={truePageId}
+                         srcMap={{ ...trueThumbs, ...pageThumbs }}
                          onSelect={(id) => { setTruePageId(id); setCanvasMode("layers"); }}
-                         onAdd={addTruePage} onDelete={deleteTruePage} onMove={moveTruePage} />
+                         onAdd={addTruePage} onImport={() => setImportDialogOpen(true)}
+                         onDelete={deleteTruePage} onMove={moveTruePage} />
             )}
           </div>
           <div id="layer-panel" hidden={rightTab !== "layers"}>
@@ -1369,6 +1435,19 @@ export default function EditorPage() {
                               assets={mineAssets} favorites={mineFavorites} thumbs={mineThumbs}
                               onClose={() => setBatchReplaceOpen(false)}
                               onUpload={uploadBatchImages} onApply={applyBatchReplace} />
+      )}
+      {pendingTemplateId && (
+        <TemplateApplyDialog templateName={pendingTemplateName}
+                             onCancel={() => setPendingTemplateId(null)}
+                             onConfirm={(mode: TemplateApplyMode) => {
+                               const id = pendingTemplateId;
+                               setPendingTemplateId(null);
+                               void applyTemplateById(id, mode);
+                             }} />
+      )}
+      {importDialogOpen && (
+        <DesignImportDialog onImport={(files) => void importDesignFiles(files)}
+                            onClose={() => setImportDialogOpen(false)} />
       )}
       {aiPopupOpen && (
         <AiChatPopup onClose={() => setAiPopupOpen(false)}

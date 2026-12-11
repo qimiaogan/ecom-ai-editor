@@ -696,6 +696,7 @@ describe("图层稿模式（与整图并存）", () => {
     window.history.pushState({}, "", "/editor?template=t1");
     renderEditor();
     await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
+    (api.previewLayerDocument as unknown as ReturnType<typeof vi.fn>).mockClear();
 
     fireEvent.click(screen.getByTestId("ed-mode-image"));
     await waitFor(() => expect(api.previewLayerDocument).toHaveBeenCalledWith("img-1", "p1"));
@@ -751,8 +752,9 @@ describe("图层稿模式（与整图并存）", () => {
     const card = await screen.findByTestId("ed-real-tpl-t1");
     expect(card.textContent).toContain("测试模板");
     fireEvent.click(card);
+    fireEvent.click(screen.getByTestId("tpl-apply-replace"));
     await waitFor(() => expect(api.applyTemplate).toHaveBeenCalledWith(
-      "t1", "img-1", "p1", expect.any(Number)));
+      "t1", "img-1", "p1", expect.any(Number), "replace_all"));
     await waitFor(() => expect(screen.getByTestId("ed-mode-layers").getAttribute("aria-selected")).toBe("true"));
     // 套用后仍停留模板面板（不跳工具），且选中态落在套用的模板上。
     expect(screen.getByTestId("ed-panel-templates").hasAttribute("hidden")).toBe(false);

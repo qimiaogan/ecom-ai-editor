@@ -4,6 +4,17 @@
   padding: 4px 8px; border: 1px solid #1664ff; border-radius: 6px;
   background: #fff; color: #1664ff; cursor: pointer; font-size: 11px;
 }
+.page-add-wrap { position: relative; }
+.page-add-menu {
+  position: absolute; right: 0; top: 26px; z-index: 30; min-width: 120px;
+  padding: 4px 0; border: 1px solid #e5e6eb; border-radius: 8px;
+  background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.page-add-menu button {
+  display: block; width: 100%; padding: 7px 12px; border: 0; border-radius: 0;
+  background: #fff; color: #4e5969; text-align: left; font-size: 11px;
+}
+.page-add-menu button:hover { background: #f2f3f5; color: #1664ff; }
 .page-empty { color: #86909c; font-size: 11px; }
 .page-list { display: flex; flex-direction: column; gap: 8px; }
 .page-item {

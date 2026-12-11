@@ -61,9 +61,13 @@ export function createTemplate(name: string, pages: TruePage[]): Promise<TrueTem
     method: "POST", headers: JSON_HEADER, body: JSON.stringify({ name, pages }),
   });
 }
-export function applyTemplate(templateId: string, imageId: string, pageId: string | null, revision?: number): Promise<TrueDocument> {
+export function applyTemplate(
+  templateId: string, imageId: string, pageId: string | null, revision?: number,
+  mode: "replace_page" | "add_page" | "replace_all" = "replace_page",
+): Promise<TrueDocument> {
   return req(`/templates/${encodeURIComponent(templateId)}/apply`, {
-    method: "POST", headers: JSON_HEADER, body: JSON.stringify({ image_id: imageId, page_id: pageId, revision }),
+    method: "POST", headers: JSON_HEADER,
+    body: JSON.stringify({ image_id: imageId, page_id: pageId, revision, mode }),
   });
 }
 export function compositePage(imageId: string, pageId: string | null): Promise<{ result_id: string; url: string }> {

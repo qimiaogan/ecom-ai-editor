@@ -1,0 +1,21 @@
+.tpl-apply-mask {
+  position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center;
+  background: rgba(28, 31, 38, .45);
+}
+.tpl-apply-dialog {
+  width: 420px; max-width: calc(100vw - 32px); background: #fff; border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .22); overflow: hidden;
+}
+.tpl-apply-dialog header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid var(--line-soft, #e5e6eb);
+}
+.tpl-apply-dialog header button { border: 0; background: transparent; font-size: 18px; cursor: pointer; }
+.tpl-apply-dialog p { margin: 28px 18px 34px; font-size: 14px; color: #4e5969; }
+.tpl-apply-dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--line-soft, #e5e6eb); }
+.tpl-apply-dialog footer button {
+  padding: 7px 14px; border: 1px solid var(--line-soft, #e5e6eb); border-radius: 7px;
+  background: #fff; color: #4e5969; cursor: pointer; font-size: 13px;
+}
+.tpl-apply-dialog footer button.secondary { border-color: #165dff; color: #165dff; }
+.tpl-apply-dialog footer button.primary { border-color: #165dff; background: #165dff; color: #fff; }
