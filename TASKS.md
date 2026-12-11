@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–171 全部 `[x]`（137 为合并/跳过项）；任务 171 修复页面缩略图、模板新增/覆盖与空白页/导入设计稿。
+- **已做**：任务 01–172 全部 `[x]`（137 为合并/跳过项）；任务 172 修复整图异步加载空白。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户截图「整图为什么看不了」）
+> 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/whole-image-auto-fill.png`。
+
+- [x] **172 整图异步补图**：用 `wholeModeChosenRef` 记录用户主动选择整图，模板套用完成不再强制切回图层稿；`loadWholePreview` 在 trueDoc/页面/revision 变化后自动补合成图并去重；预览失败显示白色兜底而非棋盘格。TDD 1 用例；真机深链抢先点整图后 800×800 合成图加载成功、console 0；前端 286 passed + tsc 0，后端沿用 343 passed/1 skipped。待提交/push。
 
 ## 已完成队列（2026-12-11，用户反馈页面功能不可用并给三张参照图）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/components/PagePanel.tsx/css/test.tsx`、`frontend/src/components/TemplateApplyDialog.tsx/css/test.tsx`（新）、`frontend/src/components/DesignImportDialog.tsx/css/test.tsx`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/page-template-apply-dialog.png`、`page-import-dialog.png`、`page-import-result.png`。

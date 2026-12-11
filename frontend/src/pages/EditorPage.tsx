@@ -36,6 +36,7 @@ type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "ai" | "mine";
 // 画布模式：整图（工具台/翻转/对比/批量）与图层稿（真图层拖动/模板套用）并存，两套能力都不丢。
 type CanvasMode = "image" | "layers";
 type QuickTransform = "crop" | "flip_horizontal" | "flip_vertical" | "rotate_90" | "upscale";
+const BLANK_PAGE_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
 
 // 模板数据防御：
 // 1) 抓取的模板自带一张完整成品图（"模板画面"，800×800），它就是原稿；
@@ -162,6 +163,8 @@ export default function EditorPage() {
   const [trueZoom, setTrueZoom] = useState(1);
   const trueDocRef = useRef<TrueDocument | null>(null);
   const wholePreviewRef = useRef<{ key: string; url: string } | null>(null);
+  const wholePreviewPendingRef = useRef<string | null>(null);
+  const wholeModeChosenRef = useRef(false);
   const pagePreviewRef = useRef<Record<string, string>>({});
   const trueSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const truePage: TruePage | null =
@@ -665,7 +668,8 @@ export default function EditorPage() {
       commitTrueDoc(next);
       setTruePageId(mode === "add_page" ? next.pages.at(-1)?.id ?? null : next.pages[0]?.id ?? null);
       setActiveRealTplId(templateId);
-      setCanvasMode("layers");
+      // 用户可能在模板异步加载期间先点了「整图」：尊重选择，由整图补图 effect 接管。
+      setCanvasMode(wholeModeChosenRef.current ? "image" : "layers");
       notify(mode === "add_page" ? "模板已添加为新页面" : "模板已覆盖所有页面，可直接编辑图层");
     } catch (e) { notify(`套用模板失败：${String(e)}`); }
   }, [commitTrueDoc, notify]);
@@ -708,7 +712,7 @@ export default function EditorPage() {
         commitTrueDoc(next);
         setTruePageId(next.pages[0]?.id ?? null);
         setActiveRealTplId(key);
-        setCanvasMode("layers");
+        setCanvasMode(wholeModeChosenRef.current ? "image" : "layers");
       } catch (e) { notify(`套用模板失败：${String(e)}`); }
     })();
   }, [searchParams, authReady, commitTrueDoc, notify]);
@@ -786,22 +790,36 @@ export default function EditorPage() {
     void runCanvasTool(kind, params);
   };
 
-  // 图层稿切回整图：把当前页合成成一张完整图给对比视图，不再显示空白上传提示。
-  const switchToWholeImage = async () => {
-    if (canvasMode === "image") return;
-    if (!activeId && trueDoc) {
-      const key = `${trueDoc.image_id}:${truePage?.id ?? ""}:${trueDoc.revision}`;
-      const cached = wholePreviewRef.current;
-      if (cached?.key === key) {
-        setPickedResultUrl(cached.url);
-      } else {
-        try {
-          const url = await api.previewLayerDocument(trueDoc.image_id, truePage?.id ?? null);
-          wholePreviewRef.current = { key, url };
-          setPickedResultUrl(url);
-        } catch (e) { notify(`整图预览失败：${String(e)}`); }
-      }
+  // 整图视图的当前页合成预览；模板异步加载完成或换页后也会自动补上，不会停留在空白棋盘格。
+  const loadWholePreview = useCallback(async () => {
+    if (activeId || !trueDoc) return;
+    const key = `${trueDoc.image_id}:${truePage?.id ?? ""}:${trueDoc.revision}`;
+    const cached = wholePreviewRef.current;
+    if (cached?.key === key) { setPickedResultUrl(cached.url); return; }
+    if (wholePreviewPendingRef.current === key) return;
+    wholePreviewPendingRef.current = key;
+    try {
+      const url = await api.previewLayerDocument(trueDoc.image_id, truePage?.id ?? null);
+      wholePreviewRef.current = { key, url };
+      setPickedResultUrl(url);
+    } catch (e) {
+      wholePreviewRef.current = { key, url: BLANK_PAGE_DATA_URL };
+      setPickedResultUrl(BLANK_PAGE_DATA_URL);
+      notify(`整图预览失败，已显示空白画布：${String(e)}`);
+    } finally {
+      wholePreviewPendingRef.current = null;
     }
+  }, [activeId, trueDoc, truePage?.id, notify]);
+
+  useEffect(() => {
+    if (canvasMode !== "image" || activeId || !trueDoc) return;
+    const key = `${trueDoc.image_id}:${truePage?.id ?? ""}:${trueDoc.revision}`;
+    if (wholePreviewRef.current?.key !== key) void loadWholePreview();
+  }, [canvasMode, activeId, trueDoc, truePage?.id, loadWholePreview]);
+
+  const switchToWholeImage = async () => {
+    wholeModeChosenRef.current = true;
+    await loadWholePreview();
     setCanvasMode("image");
   };
 
@@ -1211,7 +1229,7 @@ export default function EditorPage() {
               <button role="tab" data-testid="ed-mode-image" aria-selected={canvasMode === "image"}
                       onClick={() => void switchToWholeImage()}>整图</button>
               <button role="tab" data-testid="ed-mode-layers" aria-selected={canvasMode === "layers"}
-                      onClick={() => setCanvasMode("layers")}>图层稿</button>
+                      onClick={() => { wholeModeChosenRef.current = false; setCanvasMode("layers"); }}>图层稿</button>
             </div>
           </div>
 

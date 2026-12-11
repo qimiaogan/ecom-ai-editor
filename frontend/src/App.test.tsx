@@ -691,6 +691,18 @@ describe("图层稿模式（与整图并存）", () => {
       .toContain("水平翻转");
   });
 
+  it("@page 先点整图再等模板加载完成，也会自动补上合成图", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    // 模板深链是异步套用；用户提前点整图时 trueDoc 还没到，加载完必须自动补图。
+    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    await waitFor(() => expect(screen.getByTestId("ed-mode-image").getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(api.previewLayerDocument).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByTestId("canvas-blank")).toBeNull());
+    await waitFor(() => expect(screen.getByTestId("canvas-after")).toBeTruthy());
+  });
+
   it("@layers 切整图时显示当前图层页的合成图，不再空白", async () => {
     (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
     window.history.pushState({}, "", "/editor?template=t1");
