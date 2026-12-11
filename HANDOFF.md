@@ -7,7 +7,7 @@
 - **后端 TDD**：新增 `POST /api/layers/preview`，复用 `_render_page_bytes` 合成当前页为 PNG 字节直接返回（`Cache-Control: no-store`），**不扣配额、不落库**；`composite` 导出改为共用同一渲染函数，避免预览/导出逻辑漂移。
 - **前端 TDD**：`previewLayerDocument(imageId, pageId)` 取 blob URL；点「整图」时若无上传图但有图层文档，按 `image_id:page_id:revision` 缓存并加载当前页合成图到对比视图（同 revision 来回切不重复请求），不再空白。工作区下方页签去掉与左侧重复的「素材」和 `asset-panel`，只留「画布/批量」；素材仍走左侧「素材」入口。`BatchConsole` 批量语义不变：多图同工具同参数、最多 50 张、产出 ZIP。
 - **真机验证**：模板页点「整图」后 `canvas-blank` 消失、`canvas-after` 显示合成 PNG（blob URL），下方页签只剩 画布/批量，左侧「素材」仍在；console error=0。截图 `whole-image-preview-and-tabs.png`。
-- 门禁：后端 **340 passed/1 skipped**、前端 **279 passed/35 文件** + tsc 0。待提交/push。
+- 门禁：后端 **340 passed/1 skipped**、前端 **279 passed/35 文件** + tsc 0。已提交 `ce767ec` 并 push 到 `feature/agent-layer-eval`。
 
 
 ## 2026-12-11 画布快速工具上下文化（任务 168）

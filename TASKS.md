@@ -11,7 +11,7 @@
 ## 已完成队列（2026-12-11，用户问「整图为什么不显示整图？批量/素材的意义」）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/whole-image-preview-and-tabs.png`。
 
-- [x] **169 整图预览 + 页签去重**：真机确认模板页点整图是空白；后端新增不计费、不落库的 `/api/layers/preview`（与导出共用渲染）；前端切整图时按 `image_id:page_id:revision` 缓存合成预览并显示对比视图；下方页签去掉重复素材，仅留画布/批量（批量=多图同工具同参数最多 50 张出 ZIP）。TDD 前端 2 用例 + 后端 1 用例；真机合成图显示、页签仅两项、console 0；后端 340 passed/1 skipped + 前端 279 passed + tsc 0。待提交/push。
+- [x] **169 整图预览 + 页签去重**：真机确认模板页点整图是空白；后端新增不计费、不落库的 `/api/layers/preview`（与导出共用渲染）；前端切整图时按 `image_id:page_id:revision` 缓存合成预览并显示对比视图；下方页签去掉重复素材，仅留画布/批量（批量=多图同工具同参数最多 50 张出 ZIP）。TDD 前端 2 用例 + 后端 1 用例；真机合成图显示、页签仅两项、console 0；后端 340 passed/1 skipped + 前端 279 passed + tsc 0。已提交 `ce767ec` 并 push。
 
 ## 已完成队列（2026-12-11，用户质疑「为啥还要上传，我操作的是画布里的东西」）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/components/TrueLayerCanvas.tsx`、`frontend/src/components/TrueLayerCanvas.test.tsx`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/layer-quick-tools-context.png`。
