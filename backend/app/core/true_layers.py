@@ -24,6 +24,36 @@ def _models():
     return models
 
 
+ROLES = ("商品", "图片", "文字", "背景", "LOGO", "参与智能配色")
+
+
+def infer_role(name: str | None, layer_type: str | None) -> str:
+    """图层属性推断：老稿无 role 时按名称/类型补全，供按属性过滤与替换。"""
+    n = str(name or "")
+    if layer_type == "text" or any(k in n for k in ("文案", "文字", "标题", "说明", "价格")):
+        return "文字"
+    if any(k in n for k in ("商品", "产品", "主图")):
+        return "商品"
+    if any(k in n for k in ("背景", "白底", "画面", "底图")):
+        return "背景"
+    if "LOGO" in n.upper() or any(k in n for k in ("标志", "品牌")):
+        return "LOGO"
+    if "配色" in n:
+        return "参与智能配色"
+    return "图片"
+
+
+def ensure_roles(pages: list[dict]) -> list[dict]:
+    """读旧稿时补齐图层属性，不写库、不改 revision。"""
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+        for layer in page.get("layers") or []:
+            if isinstance(layer, dict) and layer.get("role") not in ROLES:
+                layer["role"] = infer_role(layer.get("name"), layer.get("type"))
+    return pages
+
+
 def new_layer(**kw) -> dict:
     """构造一个完整图层元素，缺失字段给安全默认。"""
     typ = kw.get("type", "image")
@@ -32,10 +62,12 @@ def new_layer(**kw) -> dict:
     blend = kw.get("blend", "normal")
     if blend not in BLENDS:
         raise ValueError("混合模式非法")
+    role = kw.get("role")
     return {
         "id": str(kw.get("id") or uuid.uuid4().hex),
         "type": typ,
         "name": str(kw.get("name") or typ),
+        "role": role if role in ROLES else infer_role(str(kw.get("name") or ""), typ),
         "src": kw.get("src"),
         "content": kw.get("content"),
         "x": float(kw.get("x", 0)),
@@ -128,14 +160,14 @@ def get_document(user: str, image_id: str) -> dict:
                 pages = json.loads(raw)
                 if isinstance(pages, list) and pages:
                     return {"image_id": image_id, "revision": row.revision,
-                            "history_seq": row.history_seq, "pages": pages}
+                            "history_seq": row.history_seq, "pages": ensure_roles(pages)}
             except (ValueError, TypeError):
                 pass
         pages = _migrate_legacy(row.layers_json)
         row.pages_json = json.dumps(pages, ensure_ascii=False)
         s.flush()
         return {"image_id": image_id, "revision": row.revision,
-                "history_seq": row.history_seq, "pages": pages}
+                "history_seq": row.history_seq, "pages": ensure_roles(pages)}
 
 
 def update_document(user: str, image_id: str, pages: list[dict],
@@ -317,7 +349,7 @@ def list_templates(user: str) -> list[dict]:
         ).order_by(m.Template.created_at.desc()).all()
         items = []
         for r in rows:
-            pages = json.loads(r.pages_json)
+            pages = ensure_roles(json.loads(r.pages_json))
             item = {"id": r.id, "name": r.name, "owner": r.owner, "pages": pages,
                     "cover": _template_cover(r, pages),
                     "created_at": r.created_at,
@@ -347,7 +379,7 @@ def apply_template(user: str, template_id: str, image_id: str,
         tpl = s.query(m.Template).filter(m.Template.id == template_id).first()
         if tpl is None or (tpl.owner != SYSTEM_OWNER and tpl.owner != user):
             raise KeyError("模板不存在或无权使用")
-        tpl_pages = json.loads(tpl.pages_json)
+        tpl_pages = ensure_roles(json.loads(tpl.pages_json))
     if not tpl_pages:
         raise ValueError("模板无页面")
     doc = get_document(user, image_id)

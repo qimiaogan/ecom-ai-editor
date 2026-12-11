@@ -765,6 +765,91 @@ describe("图层稿模式（与整图并存）", () => {
     }
   });
 
+  it("@layers 图层行显示缩略图与属性语义名，可按属性过滤商品", async () => {
+    const roleTpl = {
+      ...TPL,
+      pages: [{ ...TPL.pages[0], layers: [
+        { id: "goods", type: "image", name: "商品位", src: "asset-goods", role: "商品",
+          content: null, x: 0, y: 0, width: 100, height: 100, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 3, blend: "normal" },
+        { id: "copy", type: "text", name: "文案1", src: null, role: "文字",
+          content: "活动", x: 0, y: 0, width: 100, height: 30, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 2, blend: "normal" },
+        { id: "remote", type: "image", name: "蒙版1", src: "https://img14.360buyimg.com/x.jpg", role: "图片",
+          content: null, x: 0, y: 0, width: 100, height: 100, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 1, blend: "normal" },
+        { id: "bg", type: "image", name: "模板画面", src: "/cover.jpg",
+          content: null, x: 0, y: 0, width: 800, height: 800, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 0, blend: "normal" },
+      ] }],
+    };
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [roleTpl] });
+    (api.applyTemplate as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      image_id: "img-1", revision: 1, history_seq: 0, pages: roleTpl.pages,
+    });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-layer-thumb-goods")).toBeTruthy());
+    expect(screen.getByTestId("ed-true-layer-goods").textContent).toBe("商品1");
+    expect(screen.getByTestId("ed-true-layer-copy").textContent).toBe("文字1");
+    await waitFor(() => expect(screen.getByTestId("ed-true-layer-thumb-goods").getAttribute("src")).toBe("blob:asset"));
+    // 模板真实图层是公开 CDN 图片，不鉴权直接作缩略图，不能走素材接口（会 404）。
+    expect(screen.getByTestId("ed-true-layer-thumb-remote").getAttribute("src"))
+      .toBe("https://img14.360buyimg.com/x.jpg");
+    const filter = screen.getByTestId("ed-layer-role-filter") as HTMLSelectElement;
+    fireEvent.change(filter, { target: { value: "商品" } });
+    expect(screen.getByTestId("ed-true-layer-goods")).toBeTruthy();
+    expect(screen.queryByTestId("ed-true-layer-copy")).toBeNull();
+    fireEvent.change(filter, { target: { value: "全部" } });
+    expect(screen.getByTestId("ed-true-layer-copy")).toBeTruthy();
+  });
+
+  it("@layers 属性子菜单修改图层属性后写回 role 与语义名", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-menu-l1")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("ed-true-menu-l1"));
+    fireEvent.click(await screen.findByTestId("layer-menu-props"));
+    fireEvent.click(await screen.findByTestId("layer-menu-role-LOGO"));
+    await waitFor(() => {
+      const call = (api.updateLayerDocument as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1);
+      const layer = (call?.[1][0].layers as { id: string; role: string; name: string }[]).find((l) => l.id === "l1");
+      expect(layer?.role).toBe("LOGO");
+      expect(layer?.name).toBe("LOGO1");
+    });
+  });
+
+  it("@layers 商品图层可直接替换为新上传素材", async () => {
+    (api.uploadBgAsset as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      asset_id: "asset-replaced", url: "/api/assets/background/asset-replaced", width: 100, height: 100,
+    });
+    const productTpl = {
+      ...TPL,
+      pages: [{ ...TPL.pages[0], layers: [
+        { ...TPL.pages[0].layers[0], id: "goods", type: "image", name: "商品位", role: "商品",
+          src: null, z: 1 },
+      ] }],
+    };
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [productTpl] });
+    (api.applyTemplate as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      image_id: "img-1", revision: 1, history_seq: 0, pages: productTpl.pages,
+    });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-layer-replace-goods")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("ed-layer-replace-goods"));
+    fireEvent.change(screen.getByTestId("ed-layer-replace-input"), {
+      target: { files: [new File(["x"], "new.png", { type: "image/png" })] },
+    });
+    await waitFor(() => expect(api.uploadBgAsset).toHaveBeenCalled());
+    await waitFor(() => {
+      const call = (api.updateLayerDocument as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1);
+      const layer = (call?.[1][0].layers as { id: string; src: string }[]).find((l) => l.id === "goods");
+      expect(layer?.src).toBe("asset-replaced");
+    });
+  });
+
   it("@layers 点显隐写回文档；整图模式隐藏真图层画布", async () => {
     (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
     window.history.pushState({}, "", "/editor?template=t1");

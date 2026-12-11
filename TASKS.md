@@ -1,12 +1,17 @@
 # TASKS
 
-## 当前状态（2026-12-10）
-- **已做**：任务 01–136 全部 `[x]`；任务 138–149 已完成（137 为合并/跳过项）；任务 150「统一编辑器设计」完成；任务 151–158 已完成编辑器统一 + 画布修复 + 图层坐标根治 + 点击模板不跳工具 + 左侧真模板库可选套用。
-- **下一步**：任务 166 按用户参照图继续完成我的面板：标题+关闭、上传下拉（电脑本地/手机扫码/URL链接）、真实缩略图、类型标签，保留分类与搜索。前端 268 passed + tsc 0，真机结构与截图一致、console 0。详见 `HANDOFF.md` 任务 166。
+## 当前状态（2026-12-11）
+- **已做**：任务 01–167 全部 `[x]`（137 为合并/跳过项）；任务 167 完成图层缩略图+属性 role+按属性过滤并直接替换商品。
+- **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户两张参照图：图层缩略图+语义名 / 图层属性子菜单）
+> 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/lib/layerRoles.*`（新）、`frontend/src/components/LayerContextMenu.*`、`frontend/src/components/LayerContextMenu.test.tsx`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`frontend/src/app.css`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/layer-roles-browser.png`、`docs/evidence/layers-thumbs-final.png`。
+
+- [x] **167 图层属性 role + 缩略图语义名 + 过滤替换商品**：后端 role 白名单/推断/旧稿与模板读取补齐（4 用例）；前端图层行缩略图（本地 JWT blob / 远程 CDN 直链 / 文字棋盘格）+「商品1/图片3/背景1」语义名、操作按钮悬停浮现不遮点击、属性过滤器 7 项、商品「替换」上传素材写回 src、右键「修改图层属性」六项子菜单（当前项✓）。TDD 前端 7 用例 + 后端 4 用例；真机 18 行、10 张缩略图、过滤商品 1 项、属性切 LOGO 写回并联动、切回商品、console 0；后端 337 passed/1 skipped + 前端 275 passed + tsc 0。待提交/push。
 
 ## 已完成队列（2026-12-11，「我的包含空间/收藏夹，空间含模板/素材继续完成」+ 参照图）
 > 文件白名单：`frontend/src/components/MinePanel.*`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/components/MinePanel.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/mine-panel-complete.png`。

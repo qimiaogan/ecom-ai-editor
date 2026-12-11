@@ -65,6 +65,7 @@ class LayerIn(BaseModel):
     id: str | None = Field(None, max_length=64)
     type: Literal["image", "text", "shape"] = "image"
     name: str = Field("图层", max_length=128)
+    role: Literal["商品", "图片", "文字", "背景", "LOGO", "参与智能配色"] | None = None
     src: str | None = Field(None, max_length=128)
     content: str | None = Field(None, max_length=4000)
     x: float = Field(0, ge=-100000, le=100000)

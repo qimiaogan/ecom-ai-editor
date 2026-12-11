@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import LayerContextMenu from "./LayerContextMenu";
 import type { TrueLayer } from "../api/client";
+import { LAYER_ROLES } from "../lib/layerRoles";
 
 const LAYER: TrueLayer = {
   id: "l1", type: "text", name: "店铺活动", src: null, content: "店铺活动",
@@ -15,7 +16,7 @@ describe("LayerContextMenu 每图层右键菜单", () => {
       onSelect: vi.fn(), onSaveToSpace: vi.fn(), onMask: vi.fn(), onCopy: vi.fn(),
       onCut: vi.fn(), onPaste: vi.fn(), onCopyStyle: vi.fn(), onProps: vi.fn(),
       onMove: vi.fn(), onAlign: vi.fn(), onOpacity: vi.fn(), onLock: vi.fn(),
-      onApplyColor: vi.fn(), onDelete: vi.fn(),
+      onApplyColor: vi.fn(), onRole: vi.fn(), onDelete: vi.fn(),
     }} />);
     const ids = ["select","save","mask","copy","cut","paste","copystyle","props","order","align","opacity","lock","color","delete"];
     for (const id of ids) expect(screen.getByTestId(`layer-menu-${id}`)).toBeTruthy();
@@ -27,7 +28,7 @@ describe("LayerContextMenu 每图层右键菜单", () => {
       onSelect: vi.fn(), onSaveToSpace: vi.fn(), onMask: vi.fn(), onCopy,
       onCut: vi.fn(), onPaste: vi.fn(), onCopyStyle: vi.fn(), onProps: vi.fn(),
       onMove: vi.fn(), onAlign: vi.fn(), onOpacity: vi.fn(), onLock: vi.fn(),
-      onApplyColor: vi.fn(), onDelete,
+      onApplyColor: vi.fn(), onRole: vi.fn(), onDelete,
     }} />);
     fireEvent.click(screen.getByTestId("layer-menu-copy"));
     expect(onCopy).toHaveBeenCalledWith(LAYER);
@@ -41,8 +42,26 @@ describe("LayerContextMenu 每图层右键菜单", () => {
       onSelect: vi.fn(), onSaveToSpace: vi.fn(), onMask: vi.fn(), onCopy: vi.fn(),
       onCut: vi.fn(), onPaste: vi.fn(), onCopyStyle: vi.fn(), onProps: vi.fn(),
       onMove: vi.fn(), onAlign: vi.fn(), onOpacity: vi.fn(), onLock: vi.fn(),
-      onApplyColor: vi.fn(), onDelete: vi.fn(),
+      onApplyColor: vi.fn(), onRole: vi.fn(), onDelete: vi.fn(),
     }} />);
     expect((screen.getByTestId("layer-menu-paste") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("@s4 修改图层属性展开六项属性子菜单并把选中项写回", () => {
+    const onRole = vi.fn();
+    render(<LayerContextMenu layer={LAYER} onClose={vi.fn()} actions={{
+      onSelect: vi.fn(), onSaveToSpace: vi.fn(), onMask: vi.fn(), onCopy: vi.fn(),
+      onCut: vi.fn(), onPaste: vi.fn(), onCopyStyle: vi.fn(), onProps: vi.fn(),
+      onMove: vi.fn(), onAlign: vi.fn(), onOpacity: vi.fn(), onLock: vi.fn(),
+      onApplyColor: vi.fn(), onRole, onDelete: vi.fn(),
+    }} />);
+    fireEvent.click(screen.getByTestId("layer-menu-props"));
+    expect(screen.getByTestId("layer-role-submenu")).toBeTruthy();
+    for (const role of LAYER_ROLES) {
+      expect(screen.getByTestId(`layer-menu-role-${role}`)).toBeTruthy();
+    }
+    expect(screen.getByTestId("layer-menu-role-文字").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByTestId("layer-menu-role-商品"));
+    expect(onRole).toHaveBeenCalledWith(LAYER, "商品");
   });
 });

@@ -9,6 +9,7 @@ let _apiKey = sessionStorage.getItem("rb_provider_key") || "";
 // ---- 真图层模型 ----
 export interface TrueLayer {
   id: string; type: "image" | "text" | "shape"; name: string;
+  role?: "商品" | "图片" | "文字" | "背景" | "LOGO" | "参与智能配色";
   src: string | null; content: string | null;
   x: number; y: number; width: number; height: number; rotation: number;
   opacity: number; visible: boolean; locked: boolean; z: number; blend: string;

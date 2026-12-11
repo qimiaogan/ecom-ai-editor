@@ -27,6 +27,7 @@ import { TEXT_GROUPS, TEXT_MATERIALS, TEXT_QUICK_STYLES } from "../data/textMate
 import type { TextStylePreset } from "../data/textMaterials";
 import type { HistoryItem, UploadedImage } from "../types";
 import { createBlankCanvasFile } from "../lib/blankCanvas";
+import { getLayerRole, layerDisplayName, LAYER_ROLES, type LayerRole } from "../lib/layerRoles";
 import "../app.css";
 
 type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "ai" | "mine";
@@ -126,6 +127,9 @@ export default function EditorPage() {
   // 每个图层的右键菜单与剪贴板。
   const [layerMenuId, setLayerMenuId] = useState<string | null>(null);
   const [layerClipboard, setLayerClipboard] = useState<TrueLayer | null>(null);
+  const [layerRoleFilter, setLayerRoleFilter] = useState<LayerRole | "全部">("全部");
+  const replaceLayerRef = useRef<string | null>(null);
+  const replaceInputRef = useRef<HTMLInputElement>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [assetVersion, setAssetVersion] = useState(0);
   // 左侧「我的」面板数据：空间文件 + 收藏夹。
@@ -158,6 +162,10 @@ export default function EditorPage() {
     trueDoc?.pages.find((p) => p.id === truePageId) || trueDoc?.pages[0] || null;
   const trueSelected: TrueLayer | null =
     truePage?.layers.find((l) => l.id === trueSelectedId) || null;
+  const sortedTrueLayers = truePage ? [...truePage.layers].sort((a, b) => b.z - a.z) : [];
+  const shownTrueLayers = layerRoleFilter === "全部"
+    ? sortedTrueLayers
+    : sortedTrueLayers.filter((l) => getLayerRole(l) === layerRoleFilter);
   const onLayersChange = useCallback((next: LayerView[]) => setLayers(next), []);
   const fileRef = useRef<HTMLInputElement>(null);
   const fileModeRef = useRef<"normal" | "batch">("normal");
@@ -396,7 +404,8 @@ export default function EditorPage() {
   const commitTrueDoc = useCallback((d: TrueDocument) => { trueDocRef.current = d; setTrueDoc(d); }, []);
 
   const loadTrueThumb = useCallback(async (src: string) => {
-    if (!src) return;
+    // 模板散层的 src 可能是京东公开 CDN URL，浏览器可直接显示；走素材接口反而 404。
+    if (!src || /^https?:\/\//i.test(src)) return;
     setTrueThumbs((prev) => {
       if (prev[src]) return prev;
       void (async () => {
@@ -472,6 +481,18 @@ export default function EditorPage() {
     setTrueSelectedId(clone.id);
   }, [truePage, persistTruePages]);
 
+  // 按属性过滤商品后可直接替换：上传为本人素材，src 指向素材 id（画布/缩略图走 JWT blob）。
+  const replaceLayerImage = async (file: File) => {
+    const id = replaceLayerRef.current;
+    if (!id) return;
+    try {
+      const asset = await api.uploadBgAsset(file);
+      patchTrueLayer(id, { src: asset.asset_id });
+      notify("图层图片已替换");
+    } catch (e) { notify(`替换失败：${String(e)}`); }
+    finally { replaceLayerRef.current = null; }
+  };
+
   const layerActions: LayerActions = {
     onSelect: (l) => setTrueSelectedId(l.id),
     onSaveToSpace: (l) => {
@@ -517,6 +538,11 @@ export default function EditorPage() {
         : { ...p, background: l.color! });
       persistTruePages(pages);
       notify("已将图层颜色应用至画布背景");
+    },
+    onRole: (l, role) => {
+      const others = (truePage?.layers || []).filter((x) => x.id !== l.id && getLayerRole(x) === role).length;
+      patchTrueLayer(l.id, { role, name: `${role}${others + 1}` });
+      notify(`图层属性已设为「${role}」`);
     },
     onDelete: (l) => removeTrueLayer(l.id),
   };
@@ -1192,29 +1218,54 @@ export default function EditorPage() {
             {canvasMode === "layers" ? (
               <div className="ed-true-layers" data-testid="ed-true-layers">
                 <h2>图层稿</h2>
-                {truePage ? [...truePage.layers].sort((a, b) => b.z - a.z).map((l) => (
+                <div className="ed-layer-filter">
+                  <label htmlFor="ed-layer-role-filter">属性</label>
+                  <select id="ed-layer-role-filter" data-testid="ed-layer-role-filter"
+                          value={layerRoleFilter}
+                          onChange={(e) => setLayerRoleFilter(e.target.value as LayerRole | "全部")}>
+                    <option value="全部">全部</option>
+                    {LAYER_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
+                  </select>
+                  <span>{shownTrueLayers.length} 层</span>
+                </div>
+                {shownTrueLayers.length ? shownTrueLayers.map((l) => {
+                  const role = getLayerRole(l);
+                  const name = layerDisplayName(l, truePage?.layers || []);
+                  const thumb = !l.src ? undefined
+                    : /^https?:\/\//i.test(l.src) || l.src.startsWith("/") ? l.src
+                    : trueThumbs[l.src];
+                  return (
                   <div key={l.id} className={`ed-true-layer-row${l.id === trueSelectedId ? " active" : ""}`}
                        onContextMenu={(e) => { e.preventDefault(); setTrueSelectedId(l.id); setLayerMenuId(l.id); }}>
-                    <button data-testid={`ed-true-layer-${l.id}`}
-                            className={l.id === trueSelectedId ? "active" : ""}
+                    <img className="ed-true-layer-thumb" data-testid={`ed-true-layer-thumb-${l.id}`}
+                         src={thumb} alt="" />
+                    <button data-testid={`ed-true-layer-${l.id}`} className="ed-true-layer-name"
                             onClick={() => setTrueSelectedId(l.id)}>
-                      {l.name}
+                      {name}
                     </button>
-                    <button aria-label={`${l.name} 显隐`} data-testid={`ed-true-vis-${l.id}`}
-                            title={l.visible ? "隐藏" : "显示"}
-                            onClick={() => patchTrueLayer(l.id, { visible: !l.visible })}>
-                      {l.visible ? "显" : "隐"}
-                    </button>
-                    <button aria-label={`${l.name} 上移`} data-testid={`ed-true-up-${l.id}`} title="上移一层"
-                            onClick={() => moveTrueLayer(l.id, 1)}>↑</button>
-                    <button aria-label={`${l.name} 下移`} data-testid={`ed-true-down-${l.id}`} title="下移一层"
-                            onClick={() => moveTrueLayer(l.id, -1)}>↓</button>
-                    <button aria-label={`${l.name} 更多操作`} data-testid={`ed-true-menu-${l.id}`} title="更多操作"
-                            onClick={(e) => { e.stopPropagation(); setTrueSelectedId(l.id); setLayerMenuId(l.id); }}>···</button>
-                    <button aria-label={`${l.name} 删除`} data-testid={`ed-true-del-${l.id}`} title="删除图层"
-                            onClick={() => removeTrueLayer(l.id)}>✕</button>
+                    <div className="ed-true-layer-actions">
+                      {role === "商品" && (
+                        <button data-testid={`ed-layer-replace-${l.id}`} title="替换商品图片"
+                                aria-label={`${name} 替换`}
+                                onClick={() => { replaceLayerRef.current = l.id; replaceInputRef.current?.click(); }}>替换</button>
+                      )}
+                      <button aria-label={`${name} 显隐`} data-testid={`ed-true-vis-${l.id}`}
+                              title={l.visible ? "隐藏" : "显示"}
+                              onClick={() => patchTrueLayer(l.id, { visible: !l.visible })}>
+                        {l.visible ? "显" : "隐"}
+                      </button>
+                      <button aria-label={`${name} 上移`} data-testid={`ed-true-up-${l.id}`} title="上移一层"
+                              onClick={() => moveTrueLayer(l.id, 1)}>↑</button>
+                      <button aria-label={`${name} 下移`} data-testid={`ed-true-down-${l.id}`} title="下移一层"
+                              onClick={() => moveTrueLayer(l.id, -1)}>↓</button>
+                      <button aria-label={`${name} 更多操作`} data-testid={`ed-true-menu-${l.id}`} title="更多操作"
+                              onClick={(e) => { e.stopPropagation(); setTrueSelectedId(l.id); setLayerMenuId(l.id); }}>···</button>
+                      <button aria-label={`${name} 删除`} data-testid={`ed-true-del-${l.id}`} title="删除图层"
+                              onClick={() => removeTrueLayer(l.id)}>✕</button>
+                    </div>
                   </div>
-                )) : <p className="ed-hint">暂无图层</p>}
+                  );
+                }) : <p className="ed-hint">暂无图层</p>}
               </div>
             ) : (
               <LayerPanel history={history} activeId={selectedLayerId} onPick={onLayerPick}
@@ -1236,6 +1287,15 @@ export default function EditorPage() {
         aria-label="选择商品图片"
         data-testid="upload-input"
         onChange={(e) => e.target.files && void onUpload(e.target.files[0])}
+      />
+      <input
+        ref={replaceInputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        aria-label="替换商品图层图片"
+        data-testid="ed-layer-replace-input"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) void replaceLayerImage(f); e.target.value = ""; }}
       />
       {toast && <div className="toast">{toast}</div>}
       {layerMenuId && truePage && (() => {

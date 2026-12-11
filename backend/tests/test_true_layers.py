@@ -88,6 +88,61 @@ def test_t1_text_style_rejects_bad_color(client: TestClient) -> None:
     assert r.status_code == 422
 
 
+def test_t_role_inferred_and_persisted(client: TestClient) -> None:
+    """图层属性：未指定时按名称/类型推断，显式指定时原样落库，非法值 422。"""
+    iid = _upload_image(client)
+    cases = [
+        ({"type": "text", "name": "文案1", "content": "x"}, "文字"),
+        ({"type": "image", "name": "商品位", "src": None}, "商品"),
+        ({"type": "image", "name": "模板画面", "src": None}, "背景"),
+        ({"type": "image", "name": "品牌LOGO", "src": None}, "LOGO"),
+        ({"type": "image", "name": "图层9", "src": None}, "图片"),
+        ({"type": "image", "name": "商品位", "src": None, "role": "参与智能配色"}, "参与智能配色"),
+    ]
+    for layer, expected in cases:
+        r = client.post("/api/layers/add", json={"image_id": iid, "layer": layer}, headers=_hdr())
+        assert r.status_code == 200, r.text
+        assert r.json()["pages"][0]["layers"][-1]["role"] == expected
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    assert [l["role"] for l in doc["pages"][0]["layers"]] == [
+        "背景", "文字", "商品", "背景", "LOGO", "图片", "参与智能配色",
+    ]
+    bad = client.post("/api/layers/add", json={
+        "image_id": iid, "layer": {"type": "image", "role": "随便"},
+    }, headers=_hdr())
+    assert bad.status_code == 422
+
+
+def test_t_role_backfilled_on_existing_documents(client: TestClient) -> None:
+    """旧稿没有 role 字段时读取即推断，供前端按属性过滤；不改 revision。"""
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    from app.models import LayerDocument
+    with db.session_scope() as s:
+        row = s.query(LayerDocument).filter_by(user="alice", image_id=iid).first()
+        pages = json.loads(row.pages_json)
+        pages[0]["layers"] = [
+            {"id": "g1", "type": "image", "name": "商品1", "z": 0},
+            {"id": "g2", "type": "text", "name": "文案1", "z": 1},
+        ]
+        row.pages_json = json.dumps(pages, ensure_ascii=False)
+        rev = row.revision
+    got = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    assert [l["role"] for l in got["pages"][0]["layers"]] == ["商品", "文字"]
+    assert got["revision"] == rev
+
+
+def test_t_role_on_template_list_and_apply(client: TestClient) -> None:
+    """模板列表与套用结果同样带属性，导入的历史模板无需重灌数据。"""
+    iid = _upload_image(client)
+    items = client.get("/api/templates", headers=_hdr()).json()["items"]
+    tpl = next(t for t in items if t["pages"][0]["layers"])
+    assert all("role" in l for l in tpl["pages"][0]["layers"])
+    r = client.post(f"/api/templates/{tpl['id']}/apply", json={"image_id": iid}, headers=_hdr())
+    assert r.status_code == 200, r.text
+    assert all("role" in l for l in r.json()["pages"][0]["layers"])
+
+
 def test_t1_revision_conflict(client: TestClient) -> None:
     iid = _upload_image(client)
     r = client.post("/api/layers/add", json={
