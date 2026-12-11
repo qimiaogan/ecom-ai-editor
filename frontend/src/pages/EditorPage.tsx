@@ -1459,8 +1459,16 @@ export default function EditorPage() {
                   return (
                   <div key={l.id} className={`ed-true-layer-row${l.id === trueSelectedId ? " active" : ""}`}
                        onContextMenu={(e) => { e.preventDefault(); setTrueSelectedId(l.id); setLayerMenuId(l.id); }}>
-                    <img className="ed-true-layer-thumb" data-testid={`ed-true-layer-thumb-${l.id}`}
-                         src={thumb} alt="" />
+                    {l.type === "text" ? (
+                      <span className="ed-true-layer-thumb ed-true-layer-thumb-text"
+                            data-testid={`ed-true-layer-thumb-${l.id}`}
+                            title={String(l.content || "")}>
+                        {String(l.content || "文字")}
+                      </span>
+                    ) : (
+                      <img className="ed-true-layer-thumb" data-testid={`ed-true-layer-thumb-${l.id}`}
+                           src={thumb || undefined} alt="" />
+                    )}
                     <button data-testid={`ed-true-layer-${l.id}`} className="ed-true-layer-name"
                             onClick={() => setTrueSelectedId(l.id)}>
                       {name}

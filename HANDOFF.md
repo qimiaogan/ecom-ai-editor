@@ -1,6 +1,13 @@
 # HANDOFF
 
-更新时间：2026-12-11（任务 178：页面右键菜单 + 预览入口迁移，前端 294 passed；真机全流程已验证）
+更新时间：2026-12-11（任务 179：图层列表缩略图补全，前端 295 passed；真机已验证）
+
+## 2026-12-11 图层列表缩略图补全（任务 179）
+- 用户截图反馈图层面板里文字层缩略图全是空白棋盘格，要求「图片显示图片，文字要显示是什么文字」。根因：图层行统一用 `<img src={thumb}>`，文字层无 `src` → `thumb=undefined` → 空白透明格。
+- **修复**：`EditorPage` 图层行按类型分支——文字层用 `<span class="ed-true-layer-thumb ed-true-layer-thumb-text">` 直接显示 `l.content` 的真实文字（保留 `data-testid=ed-true-layer-thumb-${id}` 与 title 全文），图片层保持 `<img src={trueThumbs[l.src]}>`（http CDN 直接用、本地经 asset/result API 加载）。`app.css` 文字缩略图样式：浅底、9px 小字、两行截断、居中、word-break。
+- **TDD**：新增 1 条 App 用例（mock applyTemplate 返回文字层+图片层，断言文字层缩略图 textContent 含"店铺活动"、图片层 img src 为 blob），`mockResolvedValueOnce` 避免污染后续用例。全量 **295 passed/38 文件** + tsc 0。
+- **真机验证**：截图 `docs/evidence/layer-thumbs-text-fixed.png` 显示图层面板文字层缩略图为实际文字（¥999/活动到手价/领店铺券减20元/店铺活动/食品级材料等）、图片层为真实京东 CDN 缩略图；DOM 量测文字层为 SPAN 含文字、图片层为 IMG 含真实 src；经页面右键打开预览弹窗仍正常 800×800，未受本改动影响。
+- 后端本轮无改动（沿用 350 passed/1 skipped）。待提交/push。
 
 ## 2026-12-11 页面右键菜单 + 预览入口迁移（任务 178）
 - 用户提议把预览入口从画布 tab 移到「页面」右键菜单，并补上其截图里的页面操作；确认两点：右键菜单及截图功能都加、画布顶部整图 tab 去掉。

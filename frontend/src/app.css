@@ -204,6 +204,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   border: 1px solid var(--line-soft);
   background: repeating-conic-gradient(#f2f3f5 0% 25%, #fff 0% 50%) 50% / 12px 12px;
 }
+.ed-true-layer-thumb-text {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; padding: 2px; box-sizing: border-box;
+  background: #fff; color: #1d2329; font-size: 9px; line-height: 1.25;
+  word-break: break-all; text-align: center;
+}
 .ed-true-layer-name {
   flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }

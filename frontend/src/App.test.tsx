@@ -699,6 +699,30 @@ describe("图层稿模式（与整图并存）", () => {
       .toContain("水平翻转");
   });
 
+  it("@layers 文字层缩略图显示文字内容，图片层缩略图显示图片", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    (api.applyTemplate as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      image_id: "img-1", revision: 1, history_seq: 0,
+      pages: [{ id: "p1", name: "页1", width: 800, height: 800, background: "#fff", layers: [
+        ...TPL.pages[0].layers,
+        { id: "li1", type: "image", name: "图片", src: "bg-asset:img1", content: null,
+          x: 0, y: 0, width: 100, height: 100, rotation: 0, opacity: 1,
+          visible: true, locked: false, z: 1, blend: "normal" },
+      ] }],
+    });
+    (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:layer-thumb");
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-layer-l1")).toBeTruthy());
+    // 文字层：缩略图位置显示实际文字，不是空白棋盘格。
+    const textThumb = screen.getByTestId("ed-true-layer-thumb-l1");
+    expect(textThumb.textContent).toContain("店铺活动");
+    // 图片层：缩略图是真实图片 src。
+    await waitFor(() => expect(
+      (screen.getByTestId("ed-true-layer-thumb-li1") as HTMLImageElement).getAttribute("src")
+    ).toBe("blob:layer-thumb"));
+  });
+
   it("@page 深链模板加载完成后，从页面右键打开预览自动补上合成图", async () => {
     (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
     window.history.pushState({}, "", "/editor?template=t1");
