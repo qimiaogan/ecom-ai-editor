@@ -352,6 +352,20 @@ def test_t3_composite_merges_visible_layers(client: TestClient) -> None:
     assert store.get_bytes(f"res:{rid}")
 
 
+def test_t3_preview_returns_png_without_quota(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """整图预览只合成当前页给画布看：返回 PNG 字节，且不扣 AI 配额。"""
+    from app.api import routes_true_layers as routes_tl
+
+    iid = _upload_image(client)
+    calls: list[tuple[str, int]] = []
+    monkeypatch.setattr(routes_tl.store, "consume_quota", lambda u, n=1: calls.append((u, n)) or True)
+    r = client.post("/api/layers/preview", json={"image_id": iid}, headers=_hdr())
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"].startswith("image/png")
+    assert Image.open(io.BytesIO(r.content)).size == (1080, 1080)
+    assert calls == [], "预览不应消耗导出配额"
+
+
 def test_t3_composite_format_and_blend(client: TestClient) -> None:
     iid = _upload_image(client)
     doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()

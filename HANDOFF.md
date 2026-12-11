@@ -1,6 +1,14 @@
 # HANDOFF
 
-更新时间：2026-12-11（任务 168：画布快速工具改为作用于选中图层，后端 339 passed 1 skipped / 前端 277 passed）
+更新时间：2026-12-11（任务 169：整图显示当前页合成图 + 去掉重复素材页签，后端 340 passed 1 skipped / 前端 279 passed）
+
+## 2026-12-11 整图预览与页签去重（任务 169）
+- 用户问「整图为什么不显示整图？为什么要加批量跟素材，素材不是左侧就有吗，批量的作用是什么」。真机复现：模板进图层稿后点「整图」，`canvas-blank` 空白，因为整图模式原本只认上传图（`activeId`），没有把当前图层页合成出来。
+- **后端 TDD**：新增 `POST /api/layers/preview`，复用 `_render_page_bytes` 合成当前页为 PNG 字节直接返回（`Cache-Control: no-store`），**不扣配额、不落库**；`composite` 导出改为共用同一渲染函数，避免预览/导出逻辑漂移。
+- **前端 TDD**：`previewLayerDocument(imageId, pageId)` 取 blob URL；点「整图」时若无上传图但有图层文档，按 `image_id:page_id:revision` 缓存并加载当前页合成图到对比视图（同 revision 来回切不重复请求），不再空白。工作区下方页签去掉与左侧重复的「素材」和 `asset-panel`，只留「画布/批量」；素材仍走左侧「素材」入口。`BatchConsole` 批量语义不变：多图同工具同参数、最多 50 张、产出 ZIP。
+- **真机验证**：模板页点「整图」后 `canvas-blank` 消失、`canvas-after` 显示合成 PNG（blob URL），下方页签只剩 画布/批量，左侧「素材」仍在；console error=0。截图 `whole-image-preview-and-tabs.png`。
+- 门禁：后端 **340 passed/1 skipped**、前端 **279 passed/35 文件** + tsc 0。待提交/push。
+
 
 ## 2026-12-11 画布快速工具上下文化（任务 168）
 - 用户质疑「为什么要先上传，我操作的是画布里的东西」，并追问是否真机验证。真机复现：`/editor?template=ling-1817908166164226050` 图层稿画布 18 层，状态「暂无图片」、5 个快速工具全禁用——工具条只绑 `activeId`（整图上传图），没接图层稿，是流程接线错误。

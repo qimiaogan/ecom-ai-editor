@@ -69,6 +69,16 @@ export function applyTemplate(templateId: string, imageId: string, pageId: strin
 export function compositePage(imageId: string, pageId: string | null): Promise<{ result_id: string; url: string }> {
   return req("/layers/composite", { method: "POST", headers: JSON_HEADER, body: JSON.stringify({ image_id: imageId, page_id: pageId }) });
 }
+/** 整图模式预览：合成当前页直接拿 PNG blob，不落库、不扣配额。 */
+export async function previewLayerDocument(imageId: string, pageId: string | null): Promise<string> {
+  const res = await fetch(`${BASE}/layers/preview`, {
+    method: "POST",
+    headers: baseHeaders(JSON_HEADER),
+    body: JSON.stringify({ image_id: imageId, page_id: pageId }),
+  });
+  if (!res.ok) throw new Error(`图层预览失败：${res.status}`);
+  return URL.createObjectURL(await res.blob());
+}
 export function matting(
   imageId: string, pageId: string | null,
   strokes: [number, number, number, number][], revision?: number,

@@ -104,6 +104,7 @@ vi.mock("./api/client", () => ({
   updateLayerDocument: vi.fn(async (_id: string, pages: unknown, revision: number) => ({
     image_id: "img-1", revision: revision + 1, history_seq: 0, pages,
   })),
+  previewLayerDocument: vi.fn(async () => "blob:preview"),
   applyTemplate: vi.fn(async () => ({
     image_id: "img-1", revision: 1, history_seq: 0,
     pages: [{ id: "p1", name: "页1", width: 800, height: 800, background: "#fff", layers: [
@@ -217,6 +218,13 @@ describe("App 工作台修图直达", () => {
         expect(document.querySelector(`.canvas-actions button[aria-label="${name}"]`)).toBeTruthy();
       }
     });
+  });
+
+  it("@ui 工作区只留画布/批量，素材不重复出现在下方", () => {
+    renderEditor();
+    const tabs = [...document.querySelectorAll(".workspace-tabs [role=tab]")].map((b) => b.textContent);
+    expect(tabs).toEqual(["画布", "批量"]);
+    expect(document.getElementById("asset-panel")).toBeNull();
   });
 
   it("@e3 AI tab 执行后写回画布结果", async () => {
@@ -675,8 +683,9 @@ describe("App 新工作台三栏布局（用户设计稿）", () => {
     expect(document.getElementById("layer-panel")?.hasAttribute("hidden")).toBe(true);
 
     const lowerTabs = screen.getByRole("tablist", { name: "工作区面板" });
-    fireEvent.click(within(lowerTabs).getByRole("tab", { name: "素材" }));
-    expect(document.getElementById("asset-panel")?.hasAttribute("hidden")).toBe(false);
+    expect(within(lowerTabs).queryByRole("tab", { name: "素材" })).toBeNull();
+    fireEvent.click(screen.getByTestId("ed-left-assets"));
+    expect(screen.getByTestId("ed-panel-assets").hasAttribute("hidden")).toBe(false);
   });
 
   it("工具栏上传后“加入批量”把当前图送入批量面板", async () => {
@@ -732,6 +741,23 @@ describe("图层稿模式（与整图并存）", () => {
     // 整图能力仍在：翻转等按钮不能因进入图层稿而消失。
     expect([...document.querySelectorAll(".canvas-actions button")].map((b) => b.textContent))
       .toContain("水平翻转");
+  });
+
+  it("@layers 切整图时显示当前图层页的合成图，不再空白", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
+
+    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    await waitFor(() => expect(api.previewLayerDocument).toHaveBeenCalledWith("img-1", "p1"));
+    await waitFor(() => expect(screen.getByTestId("canvas-after")).toBeTruthy());
+    expect(screen.queryByTestId("canvas-blank")).toBeNull();
+
+    // 同一份文档来回切模式不重复合成；状态仍恢复到图层稿。
+    fireEvent.click(screen.getByTestId("ed-mode-layers"));
+    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    await waitFor(() => expect(api.previewLayerDocument).toHaveBeenCalledTimes(1));
   });
 
   it("@layers 画布快速工具作用于选中图层，无需先上传整图", async () => {

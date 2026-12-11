@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–168 全部 `[x]`（137 为合并/跳过项）；任务 168 修复画布快速工具只认上传图、不作用于选中图层的流程错误。
+- **已做**：任务 01–169 全部 `[x]`（137 为合并/跳过项）；任务 169 让整图显示当前图层页合成图，并去掉工作区重复的素材页签。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户问「整图为什么不显示整图？批量/素材的意义」）
+> 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/whole-image-preview-and-tabs.png`。
+
+- [x] **169 整图预览 + 页签去重**：真机确认模板页点整图是空白；后端新增不计费、不落库的 `/api/layers/preview`（与导出共用渲染）；前端切整图时按 `image_id:page_id:revision` 缓存合成预览并显示对比视图；下方页签去掉重复素材，仅留画布/批量（批量=多图同工具同参数最多 50 张出 ZIP）。TDD 前端 2 用例 + 后端 1 用例；真机合成图显示、页签仅两项、console 0；后端 340 passed/1 skipped + 前端 279 passed + tsc 0。待提交/push。
 
 ## 已完成队列（2026-12-11，用户质疑「为啥还要上传，我操作的是画布里的东西」）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/components/TrueLayerCanvas.tsx`、`frontend/src/components/TrueLayerCanvas.test.tsx`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/layer-quick-tools-context.png`。

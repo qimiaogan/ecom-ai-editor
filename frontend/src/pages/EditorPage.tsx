@@ -116,7 +116,7 @@ export default function EditorPage() {
   const [layerDocVersion, setLayerDocVersion] = useState(0);
   const [layers, setLayers] = useState<LayerView[]>([]);
   const [layerUrls, setLayerUrls] = useState<Record<string, string>>({});
-  const [centerTab, setCenterTab] = useState<"canvas" | "batch" | "assets">("canvas");
+  const [centerTab, setCenterTab] = useState<"canvas" | "batch">("canvas");
   const [rightTab, setRightTab] = useState<"layers" | "pages" | "history">(
     searchParams.get("view") === "history" ? "history" : "layers");
   const [leftTab, setLeftTab] = useState<EditorLeftTab>("tools");
@@ -158,6 +158,7 @@ export default function EditorPage() {
   const trueStageRef = useRef<HTMLDivElement>(null);
   const [trueZoom, setTrueZoom] = useState(1);
   const trueDocRef = useRef<TrueDocument | null>(null);
+  const wholePreviewRef = useRef<{ key: string; url: string } | null>(null);
   const trueSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const truePage: TruePage | null =
     trueDoc?.pages.find((p) => p.id === truePageId) || trueDoc?.pages[0] || null;
@@ -764,6 +765,25 @@ export default function EditorPage() {
     void runCanvasTool(kind, params);
   };
 
+  // 图层稿切回整图：把当前页合成成一张完整图给对比视图，不再显示空白上传提示。
+  const switchToWholeImage = async () => {
+    if (canvasMode === "image") return;
+    if (!activeId && trueDoc) {
+      const key = `${trueDoc.image_id}:${truePage?.id ?? ""}:${trueDoc.revision}`;
+      const cached = wholePreviewRef.current;
+      if (cached?.key === key) {
+        setPickedResultUrl(cached.url);
+      } else {
+        try {
+          const url = await api.previewLayerDocument(trueDoc.image_id, truePage?.id ?? null);
+          wholePreviewRef.current = { key, url };
+          setPickedResultUrl(url);
+        } catch (e) { notify(`整图预览失败：${String(e)}`); }
+      }
+    }
+    setCanvasMode("image");
+  };
+
   const onHistoryPick = useCallback((id: string, url: string) => {
     setResultId(id);
     setSelectedLayerId(id);
@@ -1119,7 +1139,7 @@ export default function EditorPage() {
             )}
             <div className="ed-mode-switch" role="tablist" aria-label="画布模式">
               <button role="tab" data-testid="ed-mode-image" aria-selected={canvasMode === "image"}
-                      onClick={() => setCanvasMode("image")}>整图</button>
+                      onClick={() => void switchToWholeImage()}>整图</button>
               <button role="tab" data-testid="ed-mode-layers" aria-selected={canvasMode === "layers"}
                       onClick={() => setCanvasMode("layers")}>图层稿</button>
             </div>
@@ -1128,8 +1148,6 @@ export default function EditorPage() {
                       onClick={() => setCenterTab("canvas")}>画布</button>
               <button role="tab" aria-selected={centerTab === "batch"}
                       onClick={() => setCenterTab("batch")}>批量</button>
-              <button role="tab" aria-selected={centerTab === "assets"}
-                      onClick={() => setCenterTab("assets")}>素材</button>
             </div>
           </div>
 
@@ -1242,10 +1260,6 @@ export default function EditorPage() {
                   <BatchConsole images={images} onDone={onBatchDone} addRequest={addRequest}
                                 onAddImages={() => openUpload("batch")}
                                 onAddCurrent={addToBatch} />
-                </div>
-                <div id="asset-panel" hidden={centerTab !== "assets"}>
-                  <AssetLibrary selectedId={selectedAssetId} onSelect={setSelectedAssetId}
-                                onChange={() => setAssetVersion((v) => v + 1)} />
                 </div>
               </>
             )}

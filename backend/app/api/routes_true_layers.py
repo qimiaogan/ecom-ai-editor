@@ -9,6 +9,7 @@ from typing import Literal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
 from pydantic import BaseModel, Field, model_validator
 from PIL import Image, ImageDraw, ImageOps
 
@@ -126,6 +127,11 @@ class CompositeIn(BaseModel):
     image_id: str
     page_id: str | None = None
     format: str = Field("PNG", pattern="^(PNG|JPEG|WEBP)$")
+
+
+class PreviewIn(BaseModel):
+    image_id: str
+    page_id: str | None = None
 
 
 class StrokeIn(BaseModel):
@@ -309,14 +315,8 @@ def matting(body: MattingIn, user: str = Depends(get_current_user)):
         raise HTTPException(status.HTTP_409_CONFLICT, str(e))
 
 
-@router.post("/api/layers/composite")
-def composite(body: CompositeIn, user: str = Depends(get_current_user)):
-    """按 z 顺序合成页面所有可见图层，返回新 result_id。"""
-    _guard(user, body.image_id)
-    if not store.consume_quota(user, 1):
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额不足")
-    doc = true_layers.get_document(user, body.image_id)
-    page = next((p for p in doc["pages"] if p["id"] == body.page_id), None) or doc["pages"][0]
+def _render_page_bytes(user: str, page: dict, fmt: str = "PNG") -> bytes:
+    """把一页图层合成为图片字节；预览与导出共用，避免两套渲染逻辑漂移。"""
     w, h = int(page.get("width", 1080)), int(page.get("height", 1080))
     if not (64 <= w <= 4096 and 64 <= h <= 4096):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "页面尺寸超出范围")
@@ -389,10 +389,34 @@ def composite(body: CompositeIn, user: str = Depends(get_current_user)):
         if rotation:
             im = im.rotate(rotation, expand=True, resample=Image.Resampling.BICUBIC)
         _paste_blended(canvas, im, x, y, opacity, blend)
-    rid = uuid.uuid4().hex
     buf = io.BytesIO()
-    fmt = body.format.upper()
     out = canvas.convert("RGB") if fmt != "PNG" else canvas
     out.save(buf, fmt)
-    store.put_bytes(f"res:{rid}", buf.getvalue(), owner=user)
+    return buf.getvalue()
+
+
+@router.post("/api/layers/composite")
+def composite(body: CompositeIn, user: str = Depends(get_current_user)):
+    """按 z 顺序合成页面所有可见图层，返回新 result_id（正式导出，计配额）。"""
+    _guard(user, body.image_id)
+    if not store.consume_quota(user, 1):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "今日配额不足")
+    doc = true_layers.get_document(user, body.image_id)
+    page = next((p for p in doc["pages"] if p["id"] == body.page_id), None) or doc["pages"][0]
+    data = _render_page_bytes(user, page, body.format.upper())
+    rid = uuid.uuid4().hex
+    store.put_bytes(f"res:{rid}", data, owner=user)
     return {"result_id": rid, "url": f"/api/results/{rid}"}
+
+
+@router.post("/api/layers/preview")
+def preview(body: PreviewIn, user: str = Depends(get_current_user)):
+    """整图模式的可视预览：合成当前页直接回 PNG，不落库、不扣配额。"""
+    _guard(user, body.image_id)
+    doc = true_layers.get_document(user, body.image_id)
+    page = next((p for p in doc["pages"] if p["id"] == body.page_id), None) or doc["pages"][0]
+    return Response(
+        content=_render_page_bytes(user, page, "PNG"),
+        media_type="image/png",
+        headers={"Cache-Control": "no-store"},
+    )
