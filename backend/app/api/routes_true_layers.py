@@ -11,12 +11,12 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, model_validator
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageOps
 
 from app.api.deps import get_current_user
 from app.core import store, true_layers
 from app.core.config import get_settings
-from app.edits import segment
+from app.edits import segment, text_font
 from app.edits import mask as mask_ops
 
 router = APIRouter(tags=["true-layers"])
@@ -316,6 +316,15 @@ def matting(body: MattingIn, user: str = Depends(get_current_user)):
         raise HTTPException(status.HTTP_409_CONFLICT, str(e))
 
 
+def _hex_color(value: object, default: tuple[int, int, int, int] = (29, 36, 41, 255)) -> tuple[int, int, int, int]:
+    """解析 #RRGGBB / #RRGGBBAA 为 RGBA；非法值回退默认深色。"""
+    if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?", value):
+        return default
+    r, g, b = int(value[1:3], 16), int(value[3:5], 16), int(value[5:7], 16)
+    a = int(value[7:9], 16) if len(value) == 9 else 255
+    return (r, g, b, a)
+
+
 def _render_page_bytes(user: str, page: dict, fmt: str = "PNG") -> bytes:
     """把一页图层合成为图片字节；预览与导出共用，避免两套渲染逻辑漂移。"""
     w, h = int(page.get("width", 1080)), int(page.get("height", 1080))
@@ -333,12 +342,20 @@ def _render_page_bytes(user: str, page: dict, fmt: str = "PNG") -> bytes:
         blend = layer.get("blend", "normal")
         src = layer.get("src")
 
-        # 文字层：先画到透明 tile，统一走 blend/opacity 合成路径。
+        # 文字层：真字体 + 样式画到透明 tile，统一走 blend/opacity 合成路径。
         if layer.get("type") == "text":
             tw = max(1, min(4096, int(float(layer.get("width", 200)))))
             th = max(1, min(4096, int(float(layer.get("height", 48)))))
-            tile = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-            ImageDraw.Draw(tile).text((0, 0), str(layer.get("content") or ""), fill=(0, 0, 0, 255))
+            content = str(layer.get("content") or "")
+            font = text_font.resolve_font(
+                str(layer.get("font_family") or "Arial"),
+                str(layer.get("font_weight") or "normal"),
+                int(float(layer.get("font_size", 48))),
+            )
+            fill = _hex_color(layer.get("color"))
+            align = str(layer.get("align") or "left")
+            underline = layer.get("text_decoration") == "underline"
+            tile = text_font.render_text_tile(content, tw, th, font, fill, align, underline)
             if layer.get("flip_h"):
                 tile = ImageOps.mirror(tile)
             if layer.get("flip_v"):

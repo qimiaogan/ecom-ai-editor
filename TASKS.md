@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–174 全部 `[x]`（137 为合并/跳过项）；任务 174 修复当前页整图被残留 transform 旋转致斜图+裁切。
+- **已做**：任务 01–175 全部 `[x]`（137 为合并/跳过项）；任务 175 修复合成预览/导出的中文方块字与文字样式丢失。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户截图「丢了很多样式，导出一定要正常」）
+> 文件白名单：`backend/app/edits/text_font.py`（新）、`backend/app/api/routes_true_layers.py`、`backend/tests/test_text_font.py`（新）、`backend/Dockerfile`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/chinese-font-render-fixed.png`、`chinese-font-export.png`。
+
+- [x] **175 中文方块字 + 文字样式丢失修复**：用户截图反馈整图里中文全是方块、样式丢失，提出「做不了就不要，但导出必须正常，或降级成预览弹窗别影响其他功能」。先只读调研给出判断：预览与导出共用 `_render_page_bytes`，导出同样是方块，降级弹窗不解决根因；根因是文字层用 PIL 默认字体（无中文）且硬编码黑色、忽略 font_size/color/align 等全部字段——是没实现，不是坏了。用户同意「进行处理」后实现：新增 `app/edits/text_font.py` 跨平台字体解析（Windows 微软雅黑/黑体/宋体、Linux/Docker Noto CJK、项目 assets/fonts 兜底，family 关键字/粗体优先，缺字体回退默认不崩），`resolve_font/text_origin/render_text_tile` 支持字号/颜色(#RRGGBB[AA])/对齐/下划线；`_render_page_bytes` 文字层接入真字体与样式；`backend/Dockerfile` apt 安装 fonts-noto-cjk 保证私有化部署不方块。TDD 6 用例（中文 bbox>60px 非方块、字号生效、粗体回退、md5/HarmonyOS 未知 family 回退、align 位移、color+underline 像素）。真机：预览截图中文全部清晰（店铺活动/食品级材料/5分钟沸腾/1.7L大容量/¥999 等），导出 PNG 800×800 同样中文正常样式完整。门禁：后端 **349 passed/1 skipped**（原 343 + 6）、compileall 0。证据 `chinese-font-render-fixed.png`（预览）、`chinese-font-export.png`（导出）。待提交/push。
 
 ## 已完成队列（2026-12-11，用户截图「整图是斜的，而且显示不全」）
 > 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/skew-repro-before.png`、`skew-fixed-1440.png`、`skew-fixed-768.png`、`skew-fixed-375.png`。

@@ -1,6 +1,13 @@
 # HANDOFF
 
-更新时间：2026-12-11（任务 174：当前页整图斜图+裁切修复，前端 290 passed；真机三断点已验证）
+更新时间：2026-12-11（任务 175：中文方块字+样式丢失修复，后端 349 passed/1 skipped；真机预览+导出均验证）
+
+## 2026-12-11 中文方块字 + 文字样式丢失修复（任务 175）
+- 用户截图反馈整图里中文全是方块、样式丢失，提出「做不了就不要了，但导出图片一定要正常，或降级成预览弹窗别影响其他功能」。先只读调研给出判断并被采纳：预览 `/api/layers/preview` 与导出 `/api/layers/composite` **共用 `_render_page_bytes`**，导出同样是方块，降级弹窗治标不治本；根因是文字层用 PIL 默认字体（无中文→方块）且 `fill` 硬编码黑色、`font_size/color/align/underline` 全部字段被忽略——是**没实现**不是坏了，能做且改动集中。
+- **实现**：新增 `backend/app/edits/text_font.py`——跨平台中文字体解析（Windows 微软雅黑/黑体/宋体、Linux/Docker Noto CJK、`backend/assets/fonts` 兜底；按 family 关键字与 bold 优先；任一字体缺失回退默认不崩），`resolve_font` LRU 缓存、`text_origin` 处理 left/center/right、`render_text_tile` 画真字体+下划线+颜色。`_render_page_bytes` 文字层接入：新增 `_hex_color` 解析 `#RRGGBB[AA]`，按 font_family/font_weight/font_size/color/align/text_decoration 渲染。`backend/Dockerfile` 增加 `apt-get install fonts-noto-cjk`，私有化部署中文同样正常。
+- **TDD**：新增 `tests/test_text_font.py` 6 用例（36px「中文测试」bbox>60px 非方块、字号 16→64 字形变宽、粗体回退安全、md5/HarmonyOS 未知 family 回退可显示中文、align 起点 left<center<right、color 红色像素>50 + underline 像素差异>20）。红灯先行（模块不存在）→ 全绿。
+- **真机验证**：重启后端加载新代码，浏览器深链模板点整图，截图 `chinese-font-render-fixed.png` 显示「店铺活动/食品级材料/5分钟沸腾/1.7L大容量/活动到手价 ¥999」等中文全部清晰、粗体/金色底黑字/白字样式完整。另用一次性脚本走「登录→上传→套模板→composite 导出→下载」全链路，导出图 `chinese-font-export.png`（800×800）中文与样式同样正常，确认**导出图片正常**。临时脚本已删除。
+- 门禁：后端 **349 passed/1 skipped**（原 343 + 6）、`compileall` 0。前端本轮无改动（沿用 290 passed）。待提交/push。
 
 ## 2026-12-11 当前页整图斜图+裁切修复（任务 174）
 - 用户截图反馈「整图是斜的，而且显示不全」。真机注入 `retouch.transform={x:0,y:0,scale:1.3,rotation:-12}` 后点整图复现同样症状（水壶倾斜约 -12° 且被裁切）。
