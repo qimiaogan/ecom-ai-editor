@@ -1452,7 +1452,9 @@ export default function EditorPage() {
                 </div>
                 {shownTrueLayers.length ? shownTrueLayers.map((l) => {
                   const role = getLayerRole(l);
-                  const name = layerDisplayName(l, truePage?.layers || []);
+                  // 文字层显示实际文案（参照设计稿），其余层显示「属性+序号」。
+                  const name = l.type === "text" && l.content
+                    ? String(l.content) : layerDisplayName(l, truePage?.layers || []);
                   const thumb = !l.src ? undefined
                     : /^https?:\/\//i.test(l.src) || l.src.startsWith("/") ? l.src
                     : trueThumbs[l.src];
@@ -1462,9 +1464,7 @@ export default function EditorPage() {
                     {l.type === "text" ? (
                       <span className="ed-true-layer-thumb ed-true-layer-thumb-text"
                             data-testid={`ed-true-layer-thumb-${l.id}`}
-                            title={String(l.content || "")}>
-                        {String(l.content || "文字")}
-                      </span>
+                            title={String(l.content || "文字图层")}>T</span>
                     ) : (
                       <img className="ed-true-layer-thumb" data-testid={`ed-true-layer-thumb-${l.id}`}
                            src={thumb || undefined} alt="" />

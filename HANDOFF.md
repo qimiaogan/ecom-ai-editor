@@ -4,9 +4,9 @@
 
 ## 2026-12-11 图层列表缩略图补全（任务 179）
 - 用户截图反馈图层面板里文字层缩略图全是空白棋盘格，要求「图片显示图片，文字要显示是什么文字」。根因：图层行统一用 `<img src={thumb}>`，文字层无 `src` → `thumb=undefined` → 空白透明格。
-- **修复**：`EditorPage` 图层行按类型分支——文字层用 `<span class="ed-true-layer-thumb ed-true-layer-thumb-text">` 直接显示 `l.content` 的真实文字（保留 `data-testid=ed-true-layer-thumb-${id}` 与 title 全文），图片层保持 `<img src={trueThumbs[l.src]}>`（http CDN 直接用、本地经 asset/result API 加载）。`app.css` 文字缩略图样式：浅底、9px 小字、两行截断、居中、word-break。
-- **TDD**：新增 1 条 App 用例（mock applyTemplate 返回文字层+图片层，断言文字层缩略图 textContent 含"店铺活动"、图片层 img src 为 blob），`mockResolvedValueOnce` 避免污染后续用例。全量 **295 passed/38 文件** + tsc 0。
-- **真机验证**：截图 `docs/evidence/layer-thumbs-text-fixed.png` 显示图层面板文字层缩略图为实际文字（¥999/活动到手价/领店铺券减20元/店铺活动/食品级材料等）、图片层为真实京东 CDN 缩略图；DOM 量测文字层为 SPAN 含文字、图片层为 IMG 含真实 src；经页面右键打开预览弹窗仍正常 800×800，未受本改动影响。
+- **修复（含用户二次反馈的视觉改版）**：首版把 `l.content` 硬塞进 38×38 缩略图小格（9px 字两行），用户给参照图指出太丑。最终：`EditorPage` 图层行按类型分支——文字层用**黄底白 T 图标** span（保留 data-testid、title 为全文），**名称改为直接显示 `l.content` 文案**（其余层仍「属性+序号」）；图片层保持 `<img src={trueThumbs[l.src]}>`。`app.css` 改为参照图风格：圆角浅灰卡片行（gap 6px、圆角 12px、hover/active 态）、40px 白色圆角缩略图框、T 图标 `#ffb400` 黄底白字。
+- **TDD**：新增 1 条 App 用例（文字层图标 class + 名称含"店铺活动"、图片层 img src 为 blob），迁移 1 条旧用例（文字层名称断言从"文字1"改为 content"活动"），`mockResolvedValueOnce` 避免污染后续用例。全量 **295 passed/38 文件** + tsc 0。
+- **真机验证**：截图 `docs/evidence/layer-thumbs-redesign.png` 显示文字层为黄色 T 图标 + 文案名（¥999/活动到手价/领店铺券减20元/活动时间：12.01-12.12），图片层为真实京东 CDN 缩略图，整体圆角卡片贴近参照图；预览弹窗仍正常 800×800，未受本改动影响。首版截图 `layer-thumbs-text-fixed.png` 留档。
 - 后端本轮无改动（沿用 350 passed/1 skipped）。待提交/push。
 
 ## 2026-12-11 页面右键菜单 + 预览入口迁移（任务 178）

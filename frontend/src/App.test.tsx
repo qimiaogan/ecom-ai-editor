@@ -714,9 +714,10 @@ describe("图层稿模式（与整图并存）", () => {
     window.history.pushState({}, "", "/editor?template=t1");
     renderEditor();
     await waitFor(() => expect(screen.getByTestId("ed-true-layer-l1")).toBeTruthy());
-    // 文字层：缩略图位置显示实际文字，不是空白棋盘格。
+    // 文字层：黄色 T 图标 + 名称显示实际文字内容（不是通用名"文案1"），不是空白格。
     const textThumb = screen.getByTestId("ed-true-layer-thumb-l1");
-    expect(textThumb.textContent).toContain("店铺活动");
+    expect(textThumb.classList.contains("ed-true-layer-thumb-text")).toBe(true);
+    expect(screen.getByTestId("ed-true-layer-l1").textContent).toContain("店铺活动");
     // 图片层：缩略图是真实图片 src。
     await waitFor(() => expect(
       (screen.getByTestId("ed-true-layer-thumb-li1") as HTMLImageElement).getAttribute("src")
@@ -877,7 +878,7 @@ describe("图层稿模式（与整图并存）", () => {
     }
   });
 
-  it("@layers 图层行显示缩略图与属性语义名，可按属性过滤商品", async () => {
+  it("@layers 图层行显示缩略图：图片用语义名、文字用文案内容，可按属性过滤商品", async () => {
     const roleTpl = {
       ...TPL,
       pages: [{ ...TPL.pages[0], layers: [
@@ -903,7 +904,7 @@ describe("图层稿模式（与整图并存）", () => {
     renderEditor();
     await waitFor(() => expect(screen.getByTestId("ed-true-layer-thumb-goods")).toBeTruthy());
     expect(screen.getByTestId("ed-true-layer-goods").textContent).toBe("商品1");
-    expect(screen.getByTestId("ed-true-layer-copy").textContent).toBe("文字1");
+    expect(screen.getByTestId("ed-true-layer-copy").textContent).toBe("活动");
     await waitFor(() => expect(screen.getByTestId("ed-true-layer-thumb-goods").getAttribute("src")).toBe("blob:asset"));
     // 模板真实图层是公开 CDN 图片，不鉴权直接作缩略图，不能走素材接口（会 404）。
     expect(screen.getByTestId("ed-true-layer-thumb-remote").getAttribute("src"))

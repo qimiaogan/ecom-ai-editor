@@ -9,9 +9,9 @@
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
 
 ## 已完成队列（2026-12-11，用户截图「图层没显示全，文字要显示是什么文字」）
-> 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/app.css`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/layer-thumbs-text-fixed.png`。
+> 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/app.css`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/layer-thumbs-{text-fixed,redesign}.png`。
 
-- [x] **179 图层列表缩略图补全**：用户截图显示图层面板里文字层缩略图全是空白棋盘格，要求「图片显示图片，文字要显示是什么文字」。根因：图层行统一用 `<img src={thumb}>`，文字层无 `src` 故 `thumb=undefined` 显示空白。修复：`EditorPage` 图层行按类型分支——文字层用 `<span class=ed-true-layer-thumb-text>` 显示 `l.content` 实际文字（保留 data-testid），图片层保持 `<img src={trueThumbs[l.src]}>`；`app.css` 给文字缩略图加浅底 9px 两行截断样式（title 显示全文）。TDD 1 用例（文字层缩略图 textContent 含"店铺活动"、图片层 src 为 blob）。真机：图层面板文字层显示 ¥999/活动到手价/领店铺券减20元/店铺活动等文字，图片层显示真实 CDN 缩略图；预览弹窗仍正常 800×800 不受影响。门禁：前端 **295 passed/38 文件** + tsc 0（后端沿用 350 passed/1 skipped）。证据 `layer-thumbs-text-fixed.png`。待提交/push。
+- [x] **179 图层列表缩略图补全 + 视觉改版**：用户截图显示图层面板里文字层缩略图全是空白棋盘格，要求「图片显示图片，文字要显示是什么文字」；首版把文字硬塞进 38×38 小格太丑，用户给参照图（黄底白 T 图标 + 名称显示文案 + 圆角卡片）后改版。根因：图层行统一用 `<img src={thumb}>`，文字层无 `src` 故 `thumb=undefined` 显示空白。最终实现：`EditorPage` 图层行按类型分支——文字层用黄底白 T 图标 span（保留 data-testid、title 全文），名称改为显示 `l.content` 实际文案（其余层仍「属性+序号」）；图片层保持 `<img src={trueThumbs[l.src]}>`；`app.css` 改为圆角浅灰卡片行（gap 6px、圆角 12px、hover/active 态）、缩略图 40px 白框圆角、T 图标黄底白字。TDD 1 用例 + 迁移 1 个旧语义名用例（文字层名称断言改为 content）。真机：图层面板文字层为黄色 T 图标 + ¥999/活动到手价/领店铺券减20元/活动时间等文案，图片层显示真实 CDN 缩略图，视觉贴近参照图；预览弹窗仍正常 800×800。门禁：前端 **295 passed/38 文件** + tsc 0（后端沿用 350 passed/1 skipped）。证据 `layer-thumbs-redesign.png`（改版后）、`layer-thumbs-text-fixed.png`（首版）。待提交/push。
 
 ## 已完成队列（2026-12-11，用户提议「预览入口放页面右键菜单，去掉整图 tab」）
 > 文件白名单：`frontend/src/components/PagePanel.tsx/css/test.tsx`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/page-{context-menu,menu-1440,menu-375,menu-preview-result}.png`。
