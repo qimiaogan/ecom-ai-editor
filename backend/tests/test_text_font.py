@@ -57,3 +57,24 @@ def test_font6_render_applies_color_and_underline() -> None:
     assert len(red) > 50, f"color 未生效：红色像素仅 {len(red)}"
     diff = sum(1 for a, b in zip(pixels(plain), pixels(underlined)) if a != b)
     assert diff > 20, f"underline 未生效：差异像素仅 {diff}"
+
+
+def test_font7_small_tile_does_not_clip_glyph_bottom() -> None:
+    """48px 字放进 45px tile（模板真实数据）时不得裁掉字形下缘。"""
+    font = text_font.resolve_font("HarmonyOS_Sans_SC", "normal", 48)
+    text = "领店铺券减20元"
+    # 足够高的参考 tile：完整保留字形。
+    roomy = text_font.render_text_tile(text, 340, 90, font, (255, 255, 255, 255), "center", False)
+    tight = text_font.render_text_tile(text, 340, 45, font, (255, 255, 255, 255), "center", False)
+
+    def ink_height(img: Image.Image) -> int:
+        px = img.convert("RGBA").load()
+        rows = [yy for yy in range(img.height)
+                if any(px[xx, yy][3] > 16 for xx in range(img.width))]
+        return (max(rows) - min(rows) + 1) if rows else 0
+
+    roomy_h, tight_h = ink_height(roomy), ink_height(tight)
+    assert roomy_h > 30, f"参考字形高度异常：{roomy_h}"
+    assert tight_h >= roomy_h - 2, (
+        f"字形被裁：45px tile 墨迹高 {tight_h}，完整参考 {roomy_h}"
+    )

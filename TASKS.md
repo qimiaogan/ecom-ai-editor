@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–176 全部 `[x]`（137 为合并/跳过项）；任务 176 整图改为只读预览弹窗，预览与导出同源保证一比一。
+- **已做**：任务 01–177 全部 `[x]`（137 为合并/跳过项）；任务 177 修复 48px 字塞 45px tile 导致字形下缘被裁。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户截图「字体没显示全」——字形下缘被裁）
+> 文件白名单：`backend/app/edits/text_font.py`、`backend/app/api/routes_true_layers.py`、`backend/tests/test_text_font.py`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/font-clip-fixed-preview.png`、`font-clip-direct.png`。
+
+- [x] **177 字形下缘被裁修复**：用户成品截图反馈「领店铺券减20元」字体没显示全。定位根因：模板文字层字号 48px 但设计稿 height 仅 45px，`render_text_tile` 直接按 45px 建 tile，48px 字形实际行高（bbox 8~52）下缘被裁（真测完整参考墨迹高 44，45px tile 仅 37）。修复：`render_text_tile` 改用 `font.getbbox(text)` + metrics 计算所需墨迹高度，tile 按实际行高扩展并把字形垂直居中；`_render_page_bytes` paste 时按 `(tile.height-th)//2` 上移，保持视觉中心对齐原设计位置。TDD 1 用例（48px 字入 45px tile 墨迹高度与完整参考一致）。真机：预览弹窗截图底部「领店铺券减20元」字形完整清晰不再被裁；直接渲染该层 PNG 确认字形完整。门禁：后端 **350 passed/1 skipped**、前端沿用 291 passed。证据 `font-clip-fixed-preview.png`、`font-clip-direct.png`。待提交/push。
 
 ## 已完成队列（2026-12-11，用户确认「整图=只读预览弹窗」，要求预览/导出/成品一比一）
 > 文件白名单：`frontend/src/components/CompositionPreviewDialog.tsx/css`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/api/client.ts`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/composition-preview-{1440,768,375}-final.png`。

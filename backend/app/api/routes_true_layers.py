@@ -356,6 +356,8 @@ def _render_page_bytes(user: str, page: dict, fmt: str = "PNG") -> bytes:
             align = str(layer.get("align") or "left")
             underline = layer.get("text_decoration") == "underline"
             tile = text_font.render_text_tile(content, tw, th, font, fill, align, underline)
+            # tile 可能按字体行高扩展过：上移半个差值，让字形中心仍对齐设计稿的图层中心。
+            paste_y = y - (tile.height - th) // 2
             if layer.get("flip_h"):
                 tile = ImageOps.mirror(tile)
             if layer.get("flip_v"):
@@ -363,7 +365,7 @@ def _render_page_bytes(user: str, page: dict, fmt: str = "PNG") -> bytes:
             rot = float(layer.get("rotation", 0))
             if rot:
                 tile = tile.rotate(rot, expand=True, resample=Image.Resampling.BICUBIC)
-            _paste_blended(canvas, tile, x, y, opacity, blend)
+            _paste_blended(canvas, tile, x, paste_y, opacity, blend)
             continue
 
         if not src:

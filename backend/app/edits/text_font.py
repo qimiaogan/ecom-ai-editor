@@ -102,17 +102,27 @@ def render_text_tile(
     text: str, tile_w: int, tile_h: int, font: FontType, fill: tuple[int, int, int, int],
     align: str, underline: bool,
 ) -> Image.Image:
-    """把文字画到透明 tile，支持对齐与下划线；坐标相对 tile 左上角。"""
-    tile = Image.new("RGBA", (tile_w, tile_h), (0, 0, 0, 0))
+    """把文字画到透明 tile，支持对齐与下划线；坐标相对 tile 左上角。
+
+    字体的 ascent+descent 常大于设计稿给的 tile 高度（如 48px 字配 45px 高），
+    此时按实际行高扩展 tile 并让字形垂直居中，避免下缘被裁。调用方需按
+    (tile.height - tile_h) // 2 上移粘贴位置，保持视觉中心不变。
+    """
+    ascent, descent = font.getmetrics()
+    # 用实际文本的 bbox 下界（metrics 可能不含撇捺下伸），确保任何字形都不被裁。
+    text_bbox = font.getbbox(text) if text else (0, 0, 0, 0)
+    ink_h = max(ascent + descent, text_bbox[3] - text_bbox[1]) + 4
+    draw_h = max(tile_h, ink_h)
+    tile = Image.new("RGBA", (tile_w, draw_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(tile)
-    # 文字按 ascender 下沉，避免顶到 tile 上沿被裁。
-    ascent, _ = font.getmetrics()
-    y = max(0, (tile_h - min(tile_h, ascent)) // 2)
-    ox, oy = text_origin(text, tile_w, 0, y, align, font)
+    # 基线放在使字形整体在 tile 内垂直居中的位置（bbox 上界可能为负，需一并计入）。
+    top = text_bbox[1]
+    base_y = max(0, (draw_h - ink_h) // 2) - top
+    ox, oy = text_origin(text, tile_w, 0, base_y, align, font)
     draw.text((ox, oy), text, font=font, fill=fill)
     if underline:
         bbox = draw.textbbox((ox, oy), text, font=font)
-        line_y = min(tile_h - 1, bbox[3])
+        line_y = min(draw_h - 1, bbox[3])
         draw.line((ox, line_y, min(tile_w - 1, bbox[2]), line_y), fill=fill, width=max(1, ascent // 12))
     return tile
 
