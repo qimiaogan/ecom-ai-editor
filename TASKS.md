@@ -11,7 +11,7 @@
 ## 已完成队列（2026-12-11，用户质疑「为啥还要上传，我操作的是画布里的东西」）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/components/TrueLayerCanvas.tsx`、`frontend/src/components/TrueLayerCanvas.test.tsx`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/layer-quick-tools-context.png`。
 
-- [x] **168 画布快速工具上下文化**：真机复现图层稿 18 层但工具条禁用；后端图层新增 flip_h/flip_v 并让合成导出遵循镜像；前端工具条按模式分派（整图→runTool；图层稿→选中层写回 flip/rotation/裁剪/放大），状态栏显示「图层稿 · N 层 / 已选 商品1」，未选/锁定禁用；TrueLayerCanvas 内层 Group 镜像。TDD 前端 2 用例 + 后端 2 用例；真机点商品1解禁、水平翻转持久化、放大可见、console 0；后端 339 passed/1 skipped + 前端 277 passed + tsc 0。待提交/push。
+- [x] **168 画布快速工具上下文化**：真机复现图层稿 18 层但工具条禁用；后端图层新增 flip_h/flip_v 并让合成导出遵循镜像；前端工具条按模式分派（整图→runTool；图层稿→选中层写回 flip/rotation/裁剪/放大），状态栏显示「图层稿 · N 层 / 已选 商品1」，未选/锁定禁用；TrueLayerCanvas 内层 Group 镜像。TDD 前端 2 用例 + 后端 2 用例；真机点商品1解禁、水平翻转持久化、放大可见、console 0；后端 339 passed/1 skipped + 前端 277 passed + tsc 0。已提交 `9edfc3c` 并 push（第 2 次重试成功）。
 
 ## 已完成队列（2026-12-11，用户两张参照图：图层缩略图+语义名 / 图层属性子菜单）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/lib/layerRoles.*`（新）、`frontend/src/components/LayerContextMenu.*`、`frontend/src/components/LayerContextMenu.test.tsx`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`frontend/src/app.css`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/layer-roles-browser.png`、`docs/evidence/layers-thumbs-final.png`。
