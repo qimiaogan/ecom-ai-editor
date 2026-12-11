@@ -83,6 +83,16 @@ export async function previewLayerDocument(imageId: string, pageId: string | nul
   if (!res.ok) throw new Error(`图层预览失败：${res.status}`);
   return URL.createObjectURL(await res.blob());
 }
+/** 导出当前页 PNG：与预览走同一渲染端点，保证成品与预览字节一比一。 */
+export async function exportLayerPreviewBlob(imageId: string, pageId: string | null): Promise<Blob> {
+  const res = await fetch(`${BASE}/layers/preview`, {
+    method: "POST",
+    headers: baseHeaders(JSON_HEADER),
+    body: JSON.stringify({ image_id: imageId, page_id: pageId }),
+  });
+  if (!res.ok) throw new Error(`导出预览失败：${res.status}`);
+  return res.blob();
+}
 export function matting(
   imageId: string, pageId: string | null,
   strokes: [number, number, number, number][], revision?: number,

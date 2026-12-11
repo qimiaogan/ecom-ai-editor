@@ -11,6 +11,7 @@ import ExportDialog from "../components/ExportDialog";
 import BatchReplaceProducts, { type BatchReplaceImage, type BatchReplaceMapping } from "../components/BatchReplaceProducts";
 import TemplateApplyDialog, { type TemplateApplyMode } from "../components/TemplateApplyDialog";
 import DesignImportDialog from "../components/DesignImportDialog";
+import CompositionPreviewDialog from "../components/CompositionPreviewDialog";
 import AssetLibrary from "../components/AssetLibrary";
 import HistoryPanel from "../components/HistoryPanel";
 import AiInspectorPanel from "../components/AiInspectorPanel";
@@ -148,6 +149,8 @@ export default function EditorPage() {
   const [batchReplaceOpen, setBatchReplaceOpen] = useState(false);
   const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [compositionPreviewOpen, setCompositionPreviewOpen] = useState(false);
+  const [compositionExporting, setCompositionExporting] = useState(false);
   const [pageThumbs, setPageThumbs] = useState<Record<string, string>>({});
   // 真图层稿：与整图模式并存，模板套用/拖动/z 序/多页都在这里。
   const [canvasMode, setCanvasMode] = useState<CanvasMode>("image");
@@ -188,6 +191,23 @@ export default function EditorPage() {
     setToast(m);
     setTimeout(() => setToast(null), 2500);
   }, []);
+
+  const exportComposition = useCallback(async () => {
+    if (!trueDoc) return;
+    setCompositionExporting(true);
+    try {
+      const blob = await api.exportLayerPreviewBlob(trueDoc.image_id, truePageId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const page = trueDoc.pages.find((p) => p.id === truePageId);
+      a.download = `${page?.name || "page"}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      notify("已导出当前页 PNG（与预览一致）");
+    } catch { notify("导出失败，请检查登录状态"); }
+    finally { setCompositionExporting(false); }
+  }, [trueDoc, truePageId, notify]);
 
   // 启动时用演示账号自动登录（本地开发；生产改为正式登录页）。
   // 本地残留的 token 必须先验活：否则子面板会带着失效 token 请求，工具清单直接 401。
@@ -813,11 +833,18 @@ export default function EditorPage() {
   }, [activeId, trueDoc, truePage?.id, notify]);
 
   useEffect(() => {
-    if (canvasMode !== "image" || activeId || !trueDoc) return;
+    if (activeId || !trueDoc) return;
+    if (canvasMode !== "image" && !compositionPreviewOpen) return;
     void loadWholePreview();
-  }, [canvasMode, activeId, trueDoc, truePage?.id, loadWholePreview]);
+  }, [canvasMode, compositionPreviewOpen, activeId, trueDoc, truePage?.id, loadWholePreview]);
 
   const switchToWholeImage = async () => {
+    if (!activeId && trueDoc) {
+      // 模板图层稿：整图是只读合成预览，弹窗展示即可；主画布始终是当前页图层稿，不被预览占据。
+      setCompositionPreviewOpen(true);
+      await loadWholePreview();
+      return;
+    }
     wholeModeChosenRef.current = true;
     await loadWholePreview();
     setCanvasMode("image");
@@ -1468,6 +1495,15 @@ export default function EditorPage() {
       {importDialogOpen && (
         <DesignImportDialog onImport={(files) => void importDesignFiles(files)}
                             onClose={() => setImportDialogOpen(false)} />
+      )}
+      {compositionPreviewOpen && (
+        <CompositionPreviewDialog
+          url={activeId ? (activeUrl || pickedResultUrl || toolResultUrl) : pickedResultUrl}
+          loading={!activeId && !pickedResultUrl}
+          exporting={compositionExporting}
+          onExport={() => void exportComposition()}
+          onClose={() => setCompositionPreviewOpen(false)}
+        />
       )}
       {aiPopupOpen && (
         <AiChatPopup onClose={() => setAiPopupOpen(false)}

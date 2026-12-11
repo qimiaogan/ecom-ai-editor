@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–175 全部 `[x]`（137 为合并/跳过项）；任务 175 修复合成预览/导出的中文方块字与文字样式丢失。
+- **已做**：任务 01–176 全部 `[x]`（137 为合并/跳过项）；任务 176 整图改为只读预览弹窗，预览与导出同源保证一比一。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户确认「整图=只读预览弹窗」，要求预览/导出/成品一比一）
+> 文件白名单：`frontend/src/components/CompositionPreviewDialog.tsx/css`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/api/client.ts`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/composition-preview-{1440,768,375}-final.png`。
+
+- [x] **176 整图改为只读预览弹窗 + 预览/导出一比一**：用户连续质疑整图模式的意义，经多轮讨论确认产品定位——「看整图=看当前页最终成品效果」，是只读校验动作，不该承担编辑职责（错图/斜图/裁切/方块字都源于此）。用户确认方案：主画布固定图层稿（编辑态），整图改为「预览成品」弹窗；预览与导出必须一比一。实现：新增 `CompositionPreviewDialog`（只读大图 + 同源导出按钮 + 关闭；窄屏隐藏长提示避免竖排），`EditorPage` 模板稿（无 activeId）点整图开弹窗而不切 canvasMode，上传图工具链 image 模式不变；新增 `api.exportLayerPreviewBlob` 走 `/layers/preview` 同端点同参数，弹窗导出与预览字节完全同源。TDD：迁移 5 个整图契约到弹窗语义 + 新增同源导出契约用例（291 passed）。真机：预览 blob 两次请求 SHA-256 完全一致（25b3bf…、487395 字节），端点确定性验证通过；点弹窗导出按钮 toast 成功；1440/768/375 三断点成品图完整显示（底部「领店铺券减20元」「¥999」全可见无裁切）、窄屏无竖排挤压、图片 naturalWidth=800。三断点截图见证据目录。门禁：前端 **291 passed/38 文件** + tsc 0（后端沿用 349 passed/1 skipped）。待提交/push。
 
 ## 已完成队列（2026-12-11，用户截图「丢了很多样式，导出一定要正常」）
 > 文件白名单：`backend/app/edits/text_font.py`（新）、`backend/app/api/routes_true_layers.py`、`backend/tests/test_text_font.py`（新）、`backend/Dockerfile`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/chinese-font-render-fixed.png`、`chinese-font-export.png`。
