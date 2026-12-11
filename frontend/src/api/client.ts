@@ -12,6 +12,7 @@ export interface TrueLayer {
   role?: "商品" | "图片" | "文字" | "背景" | "LOGO" | "参与智能配色";
   src: string | null; content: string | null;
   x: number; y: number; width: number; height: number; rotation: number;
+  flip_h?: boolean; flip_v?: boolean;
   opacity: number; visible: boolean; locked: boolean; z: number; blend: string;
   font_family?: string; font_size?: number; font_weight?: "normal" | "bold";
   font_style?: "normal" | "italic"; text_decoration?: "none" | "underline";

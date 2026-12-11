@@ -221,19 +221,22 @@ function LayerNode({ layer, src, nodes, onSelect, onChange, interactive = true }
       locked={layer.locked}
       clipX={0} clipY={0} clipWidth={layer.width} clipHeight={layer.height}
     >
-      {layer.type === "text" ? (
-        <Text text={text} width={layer.width} height={layer.height}
-              wrap="word" lineHeight={1.2}
-              fontFamily={layer.font_family || "Arial"}
-              fontSize={fitSize}
-              fontStyle={`${layer.font_weight === "bold" ? "bold" : "normal"} ${layer.font_style === "italic" ? "italic" : "normal"}`}
-              textDecoration={layer.text_decoration === "underline" ? "underline" : ""}
-              fill={layer.color || "#1d2129"} align={layer.align || "left"} />
-      ) : image ? (
-        <KonvaImage image={image} width={layer.width} height={layer.height} />
-      ) : (
-        <Rect width={layer.width} height={layer.height} fill="#d9d9d9" stroke="#8c8c8c" strokeDasharray={[4, 4]} />
-      )}
+      <Group x={layer.flip_h ? layer.width : 0} y={layer.flip_v ? layer.height : 0}
+             scaleX={layer.flip_h ? -1 : 1} scaleY={layer.flip_v ? -1 : 1}>
+        {layer.type === "text" ? (
+          <Text text={text} width={layer.width} height={layer.height}
+                wrap="word" lineHeight={1.2}
+                fontFamily={layer.font_family || "Arial"}
+                fontSize={fitSize}
+                fontStyle={`${layer.font_weight === "bold" ? "bold" : "normal"} ${layer.font_style === "italic" ? "italic" : "normal"}`}
+                textDecoration={layer.text_decoration === "underline" ? "underline" : ""}
+                fill={layer.color || "#1d2129"} align={layer.align || "left"} />
+        ) : image ? (
+          <KonvaImage image={image} width={layer.width} height={layer.height} />
+        ) : (
+          <Rect width={layer.width} height={layer.height} fill="#d9d9d9" stroke="#8c8c8c" strokeDasharray={[4, 4]} />
+        )}
+      </Group>
     </Group>
   );
 }

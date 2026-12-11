@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, model_validator
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 from app.api.deps import get_current_user
 from app.core import store, true_layers
@@ -73,6 +73,8 @@ class LayerIn(BaseModel):
     width: float = Field(200, ge=1, le=4096)
     height: float = Field(200, ge=1, le=4096)
     rotation: float = Field(0, ge=-360, le=360)
+    flip_h: bool = False
+    flip_v: bool = False
     opacity: float = Field(1.0, ge=0, le=1)
     visible: bool = True
     locked: bool = False
@@ -336,6 +338,10 @@ def composite(body: CompositeIn, user: str = Depends(get_current_user)):
             th = max(1, min(4096, int(float(layer.get("height", 48)))))
             tile = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
             ImageDraw.Draw(tile).text((0, 0), str(layer.get("content") or ""), fill=(0, 0, 0, 255))
+            if layer.get("flip_h"):
+                tile = ImageOps.mirror(tile)
+            if layer.get("flip_v"):
+                tile = ImageOps.flip(tile)
             rot = float(layer.get("rotation", 0))
             if rot:
                 tile = tile.rotate(rot, expand=True, resample=Image.Resampling.BICUBIC)
@@ -375,6 +381,10 @@ def composite(body: CompositeIn, user: str = Depends(get_current_user)):
         if not (1 <= iw <= 4096 and 1 <= ih <= 4096):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "图层尺寸超出范围")
         im = im.resize((max(1, iw), max(1, ih)), Image.Resampling.LANCZOS)
+        if layer.get("flip_h"):
+            im = ImageOps.mirror(im)
+        if layer.get("flip_v"):
+            im = ImageOps.flip(im)
         rotation = float(layer.get("rotation", 0))
         if rotation:
             im = im.rotate(rotation, expand=True, resample=Image.Resampling.BICUBIC)

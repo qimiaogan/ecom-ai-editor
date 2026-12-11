@@ -1,6 +1,14 @@
 # HANDOFF
 
-更新时间：2026-12-11（任务 167：图层缩略图+属性 role+按属性过滤并直接替换商品，后端 337 passed 1 skipped / 前端 275 passed）
+更新时间：2026-12-11（任务 168：画布快速工具改为作用于选中图层，后端 339 passed 1 skipped / 前端 277 passed）
+
+## 2026-12-11 画布快速工具上下文化（任务 168）
+- 用户质疑「为什么要先上传，我操作的是画布里的东西」，并追问是否真机验证。真机复现：`/editor?template=ling-1817908166164226050` 图层稿画布 18 层，状态「暂无图片」、5 个快速工具全禁用——工具条只绑 `activeId`（整图上传图），没接图层稿，是流程接线错误。
+- **后端 TDD（2 用例）**：`LayerIn` 增 `flip_h/flip_v` 白名单布尔字段，`new_layer` 补默认；`/api/layers/composite` 图片层与文字层按字段做 `ImageOps.mirror/flip`，导出与画布一致。
+- **前端 TDD（2 用例）**：`TrueLayer` 增 flip 字段；`TrueLayerCanvas` 内容用内层 Group 镜像（外层帧保持拖拽/Transformer 不变）；`EditorPage` 工具条按 `canvasMode` 分派——整图仍走 `runCanvasTool`，图层稿作用于 `trueSelected`：水平/垂直翻转写 flip 字段、旋转 90° 写 rotation、裁剪居中到 80% 高、放大 2x 围绕中心放大，全部经 `persistTruePages` 写回。状态栏改「图层稿 · N 层 / 已选 商品1」，未选层或锁定层禁用。
+- **真机验证**：同一模板刷新后状态「图层稿 · 18 层」、按钮禁用；点商品1后状态「已选 商品1」、5 按钮启用；点水平翻转 toast「图层已水平翻转」，API 文档该层 `flip_h=true`；点放大 2x toast 且画布商品镜像放大可见，console error=0。截图 `layer-quick-tools-context.png`。
+- 门禁：后端 **339 passed/1 skipped**、前端 **277 passed/35 文件** + tsc 0。待提交/push。
+
 
 ## 2026-12-11 图层属性与过滤替换（任务 167）
 - 用户给两张参照图：①图层行按「缩略图 + 商品1/图片3/背景1」显示；②「修改图层属性」子菜单含 商品/图片/背景/LOGO/参与智能配色，目的是「方便过滤商品出来直接替换」。

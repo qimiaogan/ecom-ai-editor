@@ -33,6 +33,7 @@ import "../app.css";
 type EditorLeftTab = "tools" | "templates" | "text" | "assets" | "ai" | "mine";
 // 画布模式：整图（工具台/翻转/对比/批量）与图层稿（真图层拖动/模板套用）并存，两套能力都不丢。
 type CanvasMode = "image" | "layers";
+type QuickTransform = "crop" | "flip_horizontal" | "flip_vertical" | "rotate_90" | "upscale";
 
 // 模板数据防御：
 // 1) 抓取的模板自带一张完整成品图（"模板画面"，800×800），它就是原稿；
@@ -162,6 +163,9 @@ export default function EditorPage() {
     trueDoc?.pages.find((p) => p.id === truePageId) || trueDoc?.pages[0] || null;
   const trueSelected: TrueLayer | null =
     truePage?.layers.find((l) => l.id === trueSelectedId) || null;
+  const quickDisabled = canvasMode === "layers"
+    ? !trueSelected || Boolean(trueSelected.locked)
+    : !activeId;
   const sortedTrueLayers = truePage ? [...truePage.layers].sort((a, b) => b.z - a.z) : [];
   const shownTrueLayers = layerRoleFilter === "全部"
     ? sortedTrueLayers
@@ -714,6 +718,52 @@ export default function EditorPage() {
     }
   }, [activeId, onToolResult, notify]);
 
+  // 图层稿里工具条作用于「当前选中图层」：用户操作的是画布里的东西，不应要求先上传整图。
+  const applyLayerTransform = (kind: QuickTransform) => {
+    if (!trueSelected || trueSelected.locked) return;
+    const l = trueSelected;
+    switch (kind) {
+      case "flip_horizontal":
+        patchTrueLayer(l.id, { flip_h: !l.flip_h });
+        notify(l.flip_h ? "已恢复水平方向" : "图层已水平翻转");
+        break;
+      case "flip_vertical":
+        patchTrueLayer(l.id, { flip_v: !l.flip_v });
+        notify(l.flip_v ? "已恢复垂直方向" : "图层已垂直翻转");
+        break;
+      case "rotate_90":
+        patchTrueLayer(l.id, { rotation: (l.rotation + 90) % 360 });
+        notify("图层已顺时针旋转 90°");
+        break;
+      case "crop": {
+        const h = Math.max(1, Math.round(l.height * 0.8));
+        patchTrueLayer(l.id, { y: Math.round(l.y + (l.height - h) / 2), height: h });
+        notify("图层已居中裁剪至 80% 高度");
+        break;
+      }
+      case "upscale": {
+        const w = Math.min(4096, Math.round(l.width * 2));
+        const h = Math.min(4096, Math.round(l.height * 2));
+        patchTrueLayer(l.id, {
+          x: Math.round(l.x - (w - l.width) / 2), y: Math.round(l.y - (h - l.height) / 2),
+          width: w, height: h,
+        });
+        notify("图层已放大 2 倍");
+        break;
+      }
+    }
+  };
+
+  const runQuickTransform = (kind: QuickTransform) => {
+    if (canvasMode === "layers") { applyLayerTransform(kind); return; }
+    const params: Record<string, unknown> =
+      kind === "crop" ? { box: [0, 0, activeImage?.width || 800, Math.round((activeImage?.height || 600) * 0.8)] }
+      : kind === "rotate_90" ? { direction: "cw" }
+      : kind === "upscale" ? { scale: 2, sharpen: true }
+      : {};
+    void runCanvasTool(kind, params);
+  };
+
   const onHistoryPick = useCallback((id: string, url: string) => {
     setResultId(id);
     setSelectedLayerId(id);
@@ -1042,7 +1092,12 @@ export default function EditorPage() {
 
         <main className="workspace">
           <div className="workspace-toolbar">
-            <span className="toolbar-status">{images.length ? `${images.length} 张图片` : "暂无图片"}</span>
+            <span className="toolbar-status">
+              {canvasMode === "layers"
+                ? (trueSelected ? `已选 ${layerDisplayName(trueSelected, truePage?.layers || [])}`
+                  : `图层稿 · ${truePage?.layers.length ?? 0} 层`)
+                : (images.length ? `${images.length} 张图片` : "暂无图片")}
+            </span>
             {selectedText ? (
               <TextToolbar text={selectedText} onChange={patchEditorText}
                            onDelete={deleteEditorText} onMove={moveEditorText}
@@ -1050,16 +1105,16 @@ export default function EditorPage() {
                            onPasteStyle={pasteTextStyle} />
             ) : (
               <div className="canvas-actions">
-                <button aria-label="裁剪" title="居中裁剪 80%" disabled={!activeId}
-                        onClick={() => void runCanvasTool("crop", { box: [0, 0, activeImage?.width || 800, (activeImage?.height || 600) * 0.8 | 0] })}>裁剪</button>
-                <button aria-label="水平翻转" disabled={!activeId}
-                        onClick={() => void runCanvasTool("flip_horizontal", {})}>水平翻转</button>
-                <button aria-label="垂直翻转" disabled={!activeId}
-                        onClick={() => void runCanvasTool("flip_vertical", {})}>垂直翻转</button>
-                <button aria-label="旋转 90 度" disabled={!activeId}
-                        onClick={() => void runCanvasTool("rotate_90", { direction: "cw" })}>旋转 90°</button>
-                <button aria-label="放大两倍" disabled={!activeId}
-                        onClick={() => void runCanvasTool("upscale", { scale: 2, sharpen: true })}>放大 2x</button>
+                <button aria-label="裁剪" title="居中裁剪 80%" disabled={quickDisabled}
+                        onClick={() => runQuickTransform("crop")}>裁剪</button>
+                <button aria-label="水平翻转" disabled={quickDisabled}
+                        onClick={() => runQuickTransform("flip_horizontal")}>水平翻转</button>
+                <button aria-label="垂直翻转" disabled={quickDisabled}
+                        onClick={() => runQuickTransform("flip_vertical")}>垂直翻转</button>
+                <button aria-label="旋转 90 度" disabled={quickDisabled}
+                        onClick={() => runQuickTransform("rotate_90")}>旋转 90°</button>
+                <button aria-label="放大两倍" disabled={quickDisabled}
+                        onClick={() => runQuickTransform("upscale")}>放大 2x</button>
               </div>
             )}
             <div className="ed-mode-switch" role="tablist" aria-label="画布模式">

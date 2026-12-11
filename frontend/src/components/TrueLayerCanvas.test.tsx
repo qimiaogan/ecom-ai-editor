@@ -16,6 +16,8 @@ vi.mock("react-konva", () => {
     if (typeof ref === "function") (ref as (n: unknown) => void)(node);
     else if (ref && typeof ref === "object") (ref as { current: unknown }).current = node;
     return <div data-konva="Group" data-x={props.x} data-y={props.y}
+                data-frame={String(props.draggable !== undefined)}
+                data-flip-h={String(props.scaleX === -1)} data-flip-v={String(props.scaleY === -1)}
                 data-draggable={String(props.draggable)}
                 onClick={() => (onClick as () => void)?.()}
                 onDragEnd={() => (onDragEnd as (e: unknown) => void)?.({ target: node })}>{children as React.ReactNode}</div>;
@@ -53,6 +55,13 @@ const layer = (id: string, z: number): TrueLayer => ({
   id, type: "image", name: id, src: null, content: null,
   x: z * 10, y: 0, width: 100, height: 80, rotation: 0,
   opacity: 1, visible: true, locked: false, z, blend: "normal",
+});
+
+it("@t4 图层镜像字段让画布内容节点双向翻转", () => {
+  const flipped = { ...layer("mirror", 1), flip_h: true, flip_v: true };
+  render(<TrueLayerCanvas layers={[flipped]} width={200} height={200}
+                          selectedId={null} onSelect={vi.fn()} onChange={vi.fn()} zoom={1} />);
+  expect(document.querySelector('[data-konva="Group"][data-flip-h="true"][data-flip-v="true"]')).toBeTruthy();
 });
 
 describe("TrueLayerCanvas（@t4 真实交互）", () => {
@@ -105,7 +114,7 @@ describe("TrueLayerCanvas（@t4 真实交互）", () => {
       <TrueLayerCanvas layers={[layer("b", 2), layer("a", 1)]} width={200} height={200}
                        selectedId={null} onSelect={vi.fn()} onChange={vi.fn()} zoom={1} />,
     );
-    const groups = container.querySelectorAll('[data-konva="Group"]');
+    const groups = container.querySelectorAll('[data-konva="Group"][data-frame="true"]');
     expect(groups.length).toBe(2);
     expect(groups[0].getAttribute("data-x")).toBe("10");
     expect(groups[1].getAttribute("data-x")).toBe("20");
@@ -118,7 +127,7 @@ describe("TrueLayerCanvas（@t4 真实交互）", () => {
       <TrueLayerCanvas layers={[layer("a", 1)]} width={200} height={200}
                        selectedId="a" onSelect={onSelect} onChange={onChange} zoom={1} />,
     );
-    const g = container.querySelector('[data-konva="Group"]') as HTMLElement;
+    const g = container.querySelector('[data-konva="Group"][data-frame="true"]') as HTMLElement;
     g.click();
     expect(onSelect).toHaveBeenCalledWith("a");
     g.dispatchEvent(new MouseEvent("dragend", { bubbles: true }));
@@ -193,8 +202,8 @@ describe("TrueLayerCanvas（@t4 真实交互）", () => {
                        width={200} height={200} selectedId={null} onSelect={vi.fn()} onChange={vi.fn()} zoom={1}
                        pointMode points={[[5, 6, 1]]} onPointAdd={vi.fn()} comparePos={60} />,
     );
-    expect(container.querySelectorAll('[data-konva="Group"]').length).toBe(1);
-    expect(container.querySelector('[data-konva="Group"]')?.getAttribute("data-draggable")).toBe("false");
+    expect(container.querySelectorAll('[data-konva="Group"][data-frame="true"]').length).toBe(1);
+    expect(container.querySelector('[data-konva="Group"][data-frame="true"]')?.getAttribute("data-draggable")).toBe("false");
     expect(container.querySelector('[data-konva="Circle"]')).not.toBeNull();
     expect(screen.getByTestId("true-canvas-compare").style.width).toBe("60%");
   });

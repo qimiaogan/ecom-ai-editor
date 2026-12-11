@@ -734,6 +734,39 @@ describe("图层稿模式（与整图并存）", () => {
       .toContain("水平翻转");
   });
 
+  it("@layers 画布快速工具作用于选中图层，无需先上传整图", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
+    const btn = (name: string) => document.querySelector(`.canvas-actions button[aria-label="${name}"]`) as HTMLButtonElement;
+    // 没选图层时禁用，避免误作用于不存在的整图。
+    expect(btn("水平翻转").disabled).toBe(true);
+    expect(screen.getByText("图层稿 · 1 层")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("ed-true-layer-l1"));
+    await waitFor(() => expect(btn("水平翻转").disabled).toBe(false));
+    expect(screen.getByText("已选 文字1")).toBeTruthy();
+
+    const latest = () => {
+      const call = (api.updateLayerDocument as unknown as ReturnType<typeof vi.fn>).mock.calls.at(-1);
+      const pages = call?.[1] as { layers: Record<string, unknown>[] }[] | undefined;
+      return pages?.[0]?.layers.find((l: Record<string, unknown>) => l.id === "l1")!;
+    };
+    fireEvent.click(btn("水平翻转"));
+    await waitFor(() => expect(latest().flip_h).toBe(true));
+    fireEvent.click(btn("垂直翻转"));
+    await waitFor(() => expect(latest().flip_v).toBe(true));
+    fireEvent.click(btn("旋转 90 度"));
+    await waitFor(() => expect(latest().rotation).toBe(90));
+    fireEvent.click(btn("裁剪"));
+    await waitFor(() => expect(latest().height).toBe(24));
+    fireEvent.click(btn("放大两倍"));
+    await waitFor(() => expect(latest().width).toBe(200));
+    // 整图工具没被误触发：这些操作全部落在图层文档上。
+    expect(api.runTool).not.toHaveBeenCalled();
+  });
+
   it("@templates 左侧模板面板可选真模板套用为图层稿（对齐 /design）", async () => {
     login.mockResolvedValue({ access_token: "token-real-tpl", token_type: "bearer" });
     (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });

@@ -75,6 +75,8 @@ def new_layer(**kw) -> dict:
         "width": float(kw.get("width", 200)),
         "height": float(kw.get("height", 200)),
         "rotation": float(kw.get("rotation", 0)),
+        "flip_h": bool(kw.get("flip_h", False)),
+        "flip_v": bool(kw.get("flip_v", False)),
         "opacity": min(1.0, max(0.0, float(kw.get("opacity", 1.0)))),
         "visible": bool(kw.get("visible", True)),
         "locked": bool(kw.get("locked", False)),

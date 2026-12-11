@@ -46,6 +46,21 @@ def test_t1_document_has_pages_and_rich_layers(client: TestClient) -> None:
         assert key in base, key
 
 
+def test_t1_flip_fields_persist(client: TestClient) -> None:
+    """画布快速翻转必须写进图层文档，导出与画布才不会不一致。"""
+    iid = _upload_image(client)
+    doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
+    pages = doc["pages"]
+    pages[0]["layers"][0]["flip_h"] = True
+    pages[0]["layers"][0]["flip_v"] = True
+    r = client.put("/api/layers/document", json={
+        "image_id": iid, "revision": doc["revision"], "pages": pages,
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    layer = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()["pages"][0]["layers"][0]
+    assert layer["flip_h"] is True and layer["flip_v"] is True
+
+
 def test_t1_add_layer_is_independent_element(client: TestClient) -> None:
     iid = _upload_image(client)
     doc = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()
@@ -388,6 +403,31 @@ def test_t3_composite_pixel_semantics(client: TestClient) -> None:
     assert pure_black == 0, f"opacity 未生效：出现 {pure_black} 个纯黑像素（半透明黑块应为灰）"
     assert gray >= 3000, f"opacity 未生效：灰像素仅 {gray}（60x60 黑块按 50% 混白底应约 3600 灰）"
     assert white >= total * 0.9, f"透明区域被污染：纯白仅 {white}/{total}"
+
+
+def test_t3_composite_honors_flip_h(client: TestClient) -> None:
+    """画布镜像与导出必须一致：flip_h 的图层在合成结果里左右对调。"""
+    iid = _upload_image(client)
+    page = client.get("/api/layers/document", params={"image_id": iid}, headers=_hdr()).json()["pages"][0]
+    tile = Image.new("RGBA", (60, 60))
+    for x in range(60):
+        for y in range(60):
+            tile.putpixel((x, y), (255, 0, 0, 255) if x < 30 else (0, 0, 255, 255))
+    buf = io.BytesIO()
+    tile.save(buf, format="PNG")
+    src = f"bg-asset:{uuid.uuid4().hex}"
+    store.put_bytes(src, buf.getvalue(), owner="alice")
+    r = client.post("/api/layers/add", json={
+        "image_id": iid, "page_id": page["id"],
+        "layer": {"type": "image", "name": "镜像块", "src": src,
+                  "x": 100, "y": 100, "width": 60, "height": 60,
+                  "flip_h": True, "z": 9},
+    }, headers=_hdr())
+    assert r.status_code == 200, r.text
+    out = client.post("/api/layers/composite", json={"image_id": iid}, headers=_hdr()).json()
+    im = Image.open(io.BytesIO(store.get_bytes(f"res:{out['result_id']}"))).convert("RGB")
+    assert im.getpixel((110, 130)) == (0, 0, 255), "flip_h 未生效：左侧仍是红色"
+    assert im.getpixel((150, 130)) == (255, 0, 0), "flip_h 未生效：右侧仍是蓝色"
 
 
 @pytest.mark.parametrize("blend,expected_solid", [
