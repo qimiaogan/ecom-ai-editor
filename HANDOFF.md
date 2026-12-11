@@ -8,7 +8,7 @@
 - **后端回归**：友好素材 id（如 `new-year-gift`）原先合成报 404「图层素材标识非法」；裸 id 白名单放宽为 `[A-Za-z0-9_-]{1,64}` 并优先按 `bg-asset:` 鉴权，真机写回后整图预览 200 且图片加载成功。
 - **前端 TDD**：新增 `BatchReplaceProducts.tsx/css/test.tsx`（4 用例：商品列表/顺序映射/上传数量/重复 `ref_asset_id` 只选一张）；选中态按唯一 `key` 去重，避免同素材 id 的多张卡一起高亮。App 测试同步移除批量台契约，新增顶栏入口→选图→写回端到端用例。
 - **真机验证**：模板页 18 层 → 点「批量替换商品」弹窗第一步仅列「商品1」→ 第二步选素材 → 完成 toast「已替换 1 个商品图层」，图层 `src` 写回，切整图预览 PNG 加载成功；重复素材 id 场景 40 张卡点击后仅 1 张 selected/1 个角标；console error=0。截图 `batch-replace-step1.png`、`batch-replace-step2.png`、`batch-replace-final.png`。
-- 门禁：后端 **341 passed/1 skipped**、前端 **282 passed/36 文件** + tsc 0。待提交/push。
+- 门禁：后端 **341 passed/1 skipped**、前端 **282 passed/36 文件** + tsc 0。已提交 `9805b0c` 并 push 到 `feature/agent-layer-eval`（第 10 次重试成功）。
 
 
 ## 2026-12-11 整图预览与页签去重（任务 169）

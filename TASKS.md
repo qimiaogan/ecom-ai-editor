@@ -11,7 +11,7 @@
 ## 已完成队列（2026-12-11，用户给三张「批量导入商品」参照图并同意替换方案）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/components/BatchReplaceProducts.tsx/css/test.tsx`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/batch-replace-step1.png`、`batch-replace-step2.png`、`batch-replace-final.png`。
 
-- [x] **170 批量替换商品向导取代底部批量台**：删除 workspace-lower/工作区页签/BatchConsole/加入批量；顶栏入口打开两步弹窗（商品图层选择→素材/收藏/上传按序映射→写回 src）。后端裸素材 id 放宽为 `[A-Za-z0-9_-]{1,64}`，修复友好 id 合成 404；前端选中态按唯一 key 去重。TDD 前端 4 组件用例 + 1 端到端 + 后端 1 用例；真机走通并截图、console 0；后端 341 passed/1 skipped + 前端 282 passed + tsc 0。待提交/push。
+- [x] **170 批量替换商品向导取代底部批量台**：删除 workspace-lower/工作区页签/BatchConsole/加入批量；顶栏入口打开两步弹窗（商品图层选择→素材/收藏/上传按序映射→写回 src）。后端裸素材 id 放宽为 `[A-Za-z0-9_-]{1,64}`，修复友好 id 合成 404；前端选中态按唯一 key 去重。TDD 前端 4 组件用例 + 1 端到端 + 后端 1 用例；真机走通并截图、console 0；后端 341 passed/1 skipped + 前端 282 passed + tsc 0。已提交 `9805b0c` 并 push（第 10 次重试成功）。
 
 ## 已完成队列（2026-12-11，用户问「整图为什么不显示整图？批量/素材的意义」）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/whole-image-preview-and-tabs.png`。
