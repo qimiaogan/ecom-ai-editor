@@ -1,6 +1,15 @@
 # HANDOFF
 
-更新时间：2026-12-11（任务 172：整图异步补图与预览失败兜底，后端 343 passed 1 skipped / 前端 286 passed）
+更新时间：2026-12-11（任务 173：整图错图+双滚动条修复，前端 289 passed / 后端沿用 343 passed 1 skipped；真机三断点已验证）
+
+## 2026-12-11 整图错图 + 双滚动条修复（任务 173）
+- 用户发两张截图质疑「一个是水壶一个是袋鼠？而且出现两个滚动条是啥意思」，明确要求真机视觉验证。真机量测定位**两个独立根因**：
+  - **错图**：整图模式 DOM `canvas-after` 其实已是当前页水壶合成图（800×800 blob），但 demo 账号 48 条历史结果经 `LayerPanel`→`BeforeAfterSlider` 变成 Konva `stack`，视觉层（`.konva-host` z-index:1）把历史袋鼠画在最上层，盖住了水壶。这是「DOM 断言全绿、真机视觉错」的典型——用户看到的是 Konva canvas，不是 DOM img。
+  - **双滚动条**：`KonvaDocumentCanvas` 的 Stage 按原图 800×800 `width/height` 渲染，而 `.konva-host` 容器仅 555×416 且 `overflow:auto`，撑出内层滚动条（真机量测 host scrollHeight=800/clientHeight=416）。
+- **修复**：① `EditorPage` 整图当前页预览模式（`!activeId`）给 `BeforeAfterSlider` 传空 `layers/layerUrls`，历史工具层不再叠加到当前页；② `KonvaDocumentCanvas` 用 ResizeObserver 量 host 尺寸，`viewZoom=zoom*min(hostW/natW,hostH/natH,1)` 让 Stage 自适应容器，点选坐标换算同步用 `viewZoom`；整图 effect 每次调用 `loadWholePreview()`，缓存命中也把当前页预览顶回 `pickedResultUrl`（历史结果不能占优）。
+- **TDD**：新增 2 条回归用例——Konva `@fit` 大图按容器缩放到 50×50；App `@page` 注入 history+localStorage 历史层后切整图，断言 `data-stack-order=""`（未修复时为 `hist-r1`，真机为 48 层）。
+- **真机验证**（agent-browser + Vite，1440/768/375 三断点）：点整图后 `data-stack-order` 由 48 层→空、截图显示当前页水壶（黑金电热水壶海报）而非袋鼠；`.konva-host/.canvas-stage/.workspace/root/body` 全部 `scrollV=false & scrollH=false`；图片 `naturalWidth=800` 正常加载；console error=0。证据 `docs/evidence/whole-image-vs-scrollbar-fixed.png`（修复前袋鼠）、`whole-image-waterbottle-final.png`、`whole-waterbottle-{768,375}.png`。
+- 门禁：前端 **289 passed/38 文件** + tsc 0；后端本轮无改动（沿用 343 passed/1 skipped）。待提交/push。
 
 ## 2026-12-11 整图空白修复（任务 172）
 - 用户反馈点「整图」显示空白棋盘格。根因：模板深链是异步套用，用户提前点整图时 `trueDoc` 尚未就绪，加载完后深链逻辑强制切回图层稿，整图没有后续补图。

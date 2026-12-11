@@ -44,6 +44,22 @@ describe("KonvaDocumentCanvas 多层叠加", () => {
     expect(container.querySelectorAll('[data-konva="Image"]').length).toBe(2);
   });
 
+  it("@fit 大图按容器缩放，避免画布内部滚动条", () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(50);
+    const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(50);
+    const { container } = render(
+      <KonvaDocumentCanvas beforeUrl={null} afterUrl="blob:large" comparePos={0}
+                           transform={{ x: 0, y: 0, scale: 1, rotation: 0 }}
+                           afterOpacity={1} pointMode={false} points={[]} zoom={1}
+                           onPointAdd={vi.fn()} />,
+    );
+    const stage = container.querySelector('[data-konva="Stage"]') as HTMLElement;
+    expect(Number(stage.getAttribute("width"))).toBe(50);
+    expect(Number(stage.getAttribute("height"))).toBe(50);
+    width.mockRestore();
+    height.mockRestore();
+  });
+
   it("@s3 未传 stack 时保持单图行为（向后兼容）", () => {
     const { container } = render(
       <KonvaDocumentCanvas beforeUrl={null} afterUrl="blob:only" comparePos={0}

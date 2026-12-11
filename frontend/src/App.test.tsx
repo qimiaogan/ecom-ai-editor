@@ -703,6 +703,44 @@ describe("图层稿模式（与整图并存）", () => {
     await waitFor(() => expect(screen.getByTestId("canvas-after")).toBeTruthy());
   });
 
+  it("@page 整图始终显示当前页，不被历史结果图覆盖", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:history-result");
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    await waitFor(() => expect(screen.getByTestId("canvas-after").getAttribute("src")).toBe("blob:preview"));
+
+    fireEvent.click(screen.getByTestId("ed-mode-layers"));
+    fireEvent.click(screen.getByTestId("result-r1"));
+
+    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    await waitFor(() => expect(screen.getByTestId("canvas-after").getAttribute("src")).toBe("blob:preview"));
+  });
+
+  it("@page 整图预览不叠加历史结果层，避免历史图盖住当前页水壶", async () => {
+    (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
+    // 真机历史层来自 history + localStorage 残留：切整图后 LayerPanel 挂载，把它们变成 Konva stack。
+    (api.listHistory as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { result_id: "hist-r1", tool: "background_replace" },
+    ]);
+    localStorage.setItem("retouch.layers", JSON.stringify({
+      order: ["base", "hist-r1"], states: {}, activeId: null,
+    }));
+    (api.fetchResultUrl as unknown as ReturnType<typeof vi.fn>).mockResolvedValue("blob:history-result");
+    window.history.pushState({}, "", "/editor?template=t1");
+    renderEditor();
+    await waitFor(() => expect(screen.getByTestId("ed-true-canvas")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("ed-mode-image"));
+    // 历史层确实进了 layerUrls（未修复时这会喂给 Konva stack）。
+    await waitFor(() => expect(api.fetchResultUrl).toHaveBeenCalledWith("hist-r1"));
+    await waitFor(() => expect(screen.getByTestId("canvas-after").getAttribute("src")).toBe("blob:preview"));
+    // 整图当前页预览模式：Konva 视觉层不得叠加历史结果，否则袋鼠盖住水壶。
+    const host = document.querySelector('[data-testid="konva-stage-host"]');
+    expect(host?.getAttribute("data-stack-order")).toBe("");
+  });
+
   it("@layers 切整图时显示当前图层页的合成图，不再空白", async () => {
     (api.listTemplates as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ items: [TPL] });
     window.history.pushState({}, "", "/editor?template=t1");

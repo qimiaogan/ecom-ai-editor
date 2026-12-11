@@ -61,19 +61,37 @@ export default function KonvaDocumentCanvas({
   const hostRef = useRef<HTMLDivElement>(null);
   const source = before || after;
   const [natural, setNatural] = useState({ w: 1, h: 1 });
+  const [hostSize, setHostSize] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
     if (!source) { setNatural({ w: 1, h: 1 }); return; }
     setNatural({ w: source.naturalWidth || 1, h: source.naturalHeight || 1 });
   }, [source]);
 
+  // 画布必须适配工作区：大图不再按原始像素撑出内层滚动条。
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    const update = () => setHostSize({ w: el.clientWidth, h: el.clientHeight });
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const fit = hostSize.w > 0 && hostSize.h > 0
+    ? Math.min(hostSize.w / natural.w, hostSize.h / natural.h, 1)
+    : 1;
+  const viewZoom = zoom * fit;
+
   const handleClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
     if (!pointMode) return;
     const stage = e.target.getStage();
     const p = stage?.getPointerPosition();
     if (!p) return;
-    const x = Math.round(p.x / zoom);
-    const y = Math.round(p.y / zoom);
+    const x = Math.round(p.x / viewZoom);
+    const y = Math.round(p.y / viewZoom);
     const label = e.evt.button === 2 ? 0 : 1;
     onPointAdd(x, y, label);
   };
@@ -81,8 +99,8 @@ export default function KonvaDocumentCanvas({
   return (
     <div ref={hostRef} className="konva-host" data-testid="konva-stage-host"
          data-stack-order={stackOrder.join(",")}>
-      <Stage width={natural.w * zoom} height={natural.h * zoom}
-             scaleX={zoom} scaleY={zoom}
+      <Stage width={natural.w * viewZoom} height={natural.h * viewZoom}
+             scaleX={viewZoom} scaleY={viewZoom}
              onMouseDown={handleClick} onContextMenu={(e) => { e.evt.preventDefault(); handleClick(e); }}>
         {before && (
           <Layer listening={false}>

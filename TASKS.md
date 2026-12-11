@@ -1,12 +1,17 @@
 # TASKS
 
 ## 当前状态（2026-12-11）
-- **已做**：任务 01–172 全部 `[x]`（137 为合并/跳过项）；任务 172 修复整图异步加载空白。
+- **已做**：任务 01–173 全部 `[x]`（137 为合并/跳过项）；任务 173 修复整图错图（历史袋鼠盖住当前页水壶）+ 画布双滚动条。
 - **下一步**：无待做队列；团队功能按用户要求等后续设计再实现；手机扫码上传待后端配对端点。
 - **剩余**：部分模板封面 404、图层稿撤销/重做、抠图并入 `/editor`；团队功能待用户后续设计再实现；手机扫码上传待后端配对端点。
 - **全自治授权**：用户 2026-12-11 明确「接下来操作都不需要确认」——提交/push 不再追问。
 - **未做**：无。
 - **已知偏差（non-blocking）**：① 专区总量 20356 条（本次导出 2000 条、去重 1980、按 `--limit 600` 入库），全量入库不现实（封面约 10GB），后续可分批扩量；② 真实模板的图层结构仍只有「封面 + 商品位 + 文案位」三个隐藏占位层——135 的签名方向被用户回传证伪，136 已定位到用错接口并改成多端点探测（Node 模拟通过），真实图层要等使用者再跑一次 RB136 命令（见移交项）；③ 前端 build 时 IDE 安全删除守卫拦截 vite 清空含 601 个文件的 `dist/templates-crawled`（threshold 500），用「移动旧 dist 到系统临时目录再重建」处理，构建本身通过。环境无 `ruff`，改用 `python -m compileall` 做语法门。
+
+## 已完成队列（2026-12-11，用户两张截图「水壶 vs 袋鼠」+「两个滚动条」，要求真机视觉验证）
+> 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/components/KonvaDocumentCanvas.tsx/test.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/whole-image-vs-scrollbar-fixed.png`、`whole-image-waterbottle-final.png`、`whole-waterbottle-768.png`、`whole-waterbottle-375.png`。
+
+- [x] **173 整图错图 + 双滚动条修复**：用户截图质疑「一个是水壶一个是袋鼠」且画布出现两个滚动条。真机量测定位**两个独立根因**：① 整图显示当前页水壶合成图（DOM `canvas-after` 是对的），但 demo 账号 48 条历史结果经 `LayerPanel`→`BeforeAfterSlider` 构造为 Konva `stack`（视觉层 z-index 更高），最上层袋鼠盖住水壶——单测只看 DOM 所以全绿，是典型「单测绿、真机错」；② `KonvaDocumentCanvas` 的 Stage 按原图 800×800 渲染而容器仅 555×416，`.konva-host` `overflow:auto` 撑出内层滚动条。修复：① 整图当前页预览模式（`!activeId`）给 `BeforeAfterSlider` 传空 `layers/layerUrls`，历史层绝不叠到当前页；② 新增 ResizeObserver 量 host 尺寸，`viewZoom=zoom*min(hostW/natW,hostH/natH,1)` 自适应缩放 Stage，点选坐标换算同步用 viewZoom。TDD 2 用例（Konva @fit 大图缩放到容器 + App 整图预览不叠加历史层，后者用 history+localStorage 注入历史层）。真机验证：`data-stack-order` 由 48 层→空、截图显示当前页水壶而非袋鼠、`.konva-host/.canvas-stage/root/body` 全部 `scrollV=false/scrollH=false`（修复前 host sh=800/ch=416）、1440/768/375 三断点画布无溢出且图片 naturalWidth=800、console 0。门禁：前端 **289 passed/38 文件** + tsc 0（后端本轮无改动）。证据 `whole-image-vs-scrollbar-fixed.png`（修复前袋鼠）、`whole-image-waterbottle-final.png`（修复后水壶）、`whole-waterbottle-{768,375}.png`。待提交/push。
 
 ## 已完成队列（2026-12-11，用户截图「整图为什么看不了」）
 > 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/whole-image-auto-fill.png`。

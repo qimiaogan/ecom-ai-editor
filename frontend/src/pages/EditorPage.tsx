@@ -795,6 +795,7 @@ export default function EditorPage() {
     if (activeId || !trueDoc) return;
     const key = `${trueDoc.image_id}:${truePage?.id ?? ""}:${trueDoc.revision}`;
     const cached = wholePreviewRef.current;
+    // 整图始终以当前页为准：即使之前点过历史结果，也要把合成图顶回去，不能显示另一张图。
     if (cached?.key === key) { setPickedResultUrl(cached.url); return; }
     if (wholePreviewPendingRef.current === key) return;
     wholePreviewPendingRef.current = key;
@@ -813,8 +814,7 @@ export default function EditorPage() {
 
   useEffect(() => {
     if (canvasMode !== "image" || activeId || !trueDoc) return;
-    const key = `${trueDoc.image_id}:${truePage?.id ?? ""}:${trueDoc.revision}`;
-    if (wholePreviewRef.current?.key !== key) void loadWholePreview();
+    void loadWholePreview();
   }, [canvasMode, activeId, trueDoc, truePage?.id, loadWholePreview]);
 
   const switchToWholeImage = async () => {
@@ -1285,8 +1285,9 @@ export default function EditorPage() {
               beforeUrl={activeUrl}
               afterUrl={pickedResultUrl || toolResultUrl}
               activeId={selectedLayerId}
-              layers={layers}
-              layerUrls={layerUrls}
+              // 整图显示当前页合成图时，历史工具的叠加层必须排除：否则历史结果会盖住当前页（袋鼠盖水壶）。
+              layers={activeId ? layers : []}
+              layerUrls={activeId ? layerUrls : {}}
               transform={transform}
               onTransformChange={onTransformChange}
               pointMode={pointMode}
