@@ -6,7 +6,7 @@
 - 用户反馈点「整图」显示空白棋盘格。根因：模板深链是异步套用，用户提前点整图时 `trueDoc` 尚未就绪，加载完后深链逻辑强制切回图层稿，整图没有后续补图。
 - **前端 TDD**：`wholeModeChosenRef` 记录用户是否主动选择整图；模板套用（左侧与深链）完成后尊重该选择，不再强制回图层稿。抽出 `loadWholePreview`，整图模式在 `trueDoc/truePageId/revision` 变化后自动补上当前页合成图；请求按 key 去重；单页预览失败时显示白色兜底图并提示，不再是空白棋盘格。
 - **真机验证**：深链打开后立即点整图，等待模板加载完成画布出现 800×800 合成图（`canvas-after` naturalWidth=800），console error=0。截图 `whole-image-auto-fill.png`。
-- 门禁：后端 **343 passed/1 skipped**（本轮无后端改动）、前端 **286 passed/38 文件** + tsc 0。待提交/push。
+- 门禁：后端 **343 passed/1 skipped**（本轮无后端改动）、前端 **286 passed/38 文件** + tsc 0。已提交 `4c74e57` 并 push 到 `feature/agent-layer-eval`。
 
 
 ## 2026-12-11 页面功能修复（任务 171）

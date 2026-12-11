@@ -11,7 +11,7 @@
 ## 已完成队列（2026-12-11，用户截图「整图为什么看不了」）
 > 文件白名单：`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/whole-image-auto-fill.png`。
 
-- [x] **172 整图异步补图**：用 `wholeModeChosenRef` 记录用户主动选择整图，模板套用完成不再强制切回图层稿；`loadWholePreview` 在 trueDoc/页面/revision 变化后自动补合成图并去重；预览失败显示白色兜底而非棋盘格。TDD 1 用例；真机深链抢先点整图后 800×800 合成图加载成功、console 0；前端 286 passed + tsc 0，后端沿用 343 passed/1 skipped。待提交/push。
+- [x] **172 整图异步补图**：用 `wholeModeChosenRef` 记录用户主动选择整图，模板套用完成不再强制切回图层稿；`loadWholePreview` 在 trueDoc/页面/revision 变化后自动补合成图并去重；预览失败显示白色兜底而非棋盘格。TDD 1 用例；真机深链抢先点整图后 800×800 合成图加载成功、console 0；前端 286 passed + tsc 0，后端沿用 343 passed/1 skipped。已提交 `4c74e57` 并 push。
 
 ## 已完成队列（2026-12-11，用户反馈页面功能不可用并给三张参照图）
 > 文件白名单：`backend/app/api/routes_true_layers.py`、`backend/app/core/true_layers.py`、`backend/tests/test_true_layers.py`、`frontend/src/api/client.ts`、`frontend/src/components/PagePanel.tsx/css/test.tsx`、`frontend/src/components/TemplateApplyDialog.tsx/css/test.tsx`（新）、`frontend/src/components/DesignImportDialog.tsx/css/test.tsx`（新）、`frontend/src/pages/EditorPage.tsx`、`frontend/src/App.test.tsx`、`HANDOFF.md`、`TASKS.md`、`docs/evidence/page-template-apply-dialog.png`、`page-import-dialog.png`、`page-import-result.png`。
